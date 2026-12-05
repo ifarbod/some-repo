@@ -1,0 +1,39 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+name: macOS
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    name: macOS ${{ matrix.arch }} (${{ matrix.mode }})
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x86_64]
+        mode: [releasedbg]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Configure
+        run: xmake f -y -c -p macosx -a ${{ matrix.arch }} -m ${{ matrix.mode }} --target_minver=13.3
+
+      - name: Build
+        run: xmake -y -j$(sysctl -n hw.ncpu)
+
+      - name: Test
+        run: xmake run

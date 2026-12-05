@@ -1,0 +1,186 @@
+// SPDX-FileCopyrightText: 2026 iFarbod
+//
+// SPDX-License-Identifier: LicenseRef-Proprietary
+
+#include "ib/test.hpp"
+#include "ib/thread.hpp"
+#include "ib/sync/ringbuf.hpp"
+
+namespace ib::sync::ringbuf::test
+{
+
+IB_TEST(base)
+{
+    auto mq = RingBuf<u32>::with_capacity(4);
+
+    const auto r0 = mq.pop();
+    ib::assert_eq(r0, Option<u32>{});
+
+    for (auto i = 0U; i < 4U; ++i)
+    {
+        ib::assert_eq(mq.push(i), Option<u32>{});
+    }
+
+    for (auto i = 0U; i < 4U; ++i)
+    {
+        const auto val = mq.pop();
+        ib::assert_eq(val, Option{i});
+    }
+
+    ib::assert_eq(mq.pop(), Option<u32>{});
+}
+
+IB_TEST(push_full)
+{
+    const auto cap = 4U;
+    auto mq = RingBuf<u32>::with_capacity(cap);
+    for (auto i = 0U; i < cap; ++i)
+    {
+        ib::assert_eq(mq.push(i), Option<u32>{});
+    }
+    ib::assert_eq(mq.is_empty(), false);
+    ib::assert_eq(mq.is_full(), true);
+
+    auto val = cap + 1;
+    ib::assert_eq(mq.push(val), Option{cap + 1});  // full
+    ib::assert_eq(mq.is_full(), true);
+
+    for (auto i = 0U; i < cap; ++i)
+    {
+        const auto val = mq.pop();
+        ib::assert_eq(val, Option{i});
+
+        ib::assert_eq(mq.is_full(), false);
+        ib::assert_eq(mq.push(cap + i), Option<u32>{});
+        ib::assert_eq(mq.is_full(), true);
+    }
+
+    for (auto i = 0U; i < cap; ++i)
+    {
+        ib::assert_eq(mq.pop(), Option{cap + i});
+    }
+}
+
+IB_TEST(clear)
+{
+    auto mq = RingBuf<i32>::with_capacity(5);
+    for (auto i = 0; i < 5; ++i)
+    {
+        static_cast<void>(mq.push(i));
+    }
+
+    mq.clear();
+    ib::assert_eq(mq.pop(), Option<i32>{});
+
+    ib::assert_eq(mq.push(42), Option<i32>{});
+    const auto val = mq.pop();
+    ib::assert_eq(val, Option{42});
+}
+
+IB_TEST(fifo_order)
+{
+    auto mq = RingBuf<i32>::with_capacity(16);
+
+    for (auto i = 0; i < 10; ++i)
+    {
+        static_cast<void>(mq.push(i));
+    }
+
+    for (auto i = 0; i < 10; ++i)
+    {
+        const auto val = mq.pop();
+        ib::assert_eq(val, Option{i});
+    }
+}
+
+IB_TEST(mpmc_s1r1)
+{
+    static const auto CNT = 100U;
+    auto mq = RingBuf<u32>::with_capacity(100);
+
+    auto recv_cnt = 0U;
+    auto recv_sum = 0U;
+
+    auto sender = [&]()
+    {
+        for (auto i = 0U; i < CNT; ++i)
+        {
+            while (mq.push(i).is_some())
+            {
+                thread::yield_now();
+            }
+        }
+    };
+
+    auto receiver = [&]()
+    {
+        for (auto i = 0U; i < CNT; ++i)
+        {
+            auto val = mq.pop();
+            while (!val)
+            {
+                thread::yield_now();
+                val = mq.pop();
+            }
+            recv_cnt += 1;
+            recv_sum += *val;
+        }
+    };
+
+    {
+        auto scope = thread::Scope{};
+        scope.spawn([&]() { sender(); });
+        scope.spawn([&]() { receiver(); });
+    }
+
+    ib::assert_eq(recv_cnt, CNT);
+    ib::assert_eq(recv_sum, CNT * (CNT - 1) / 2);
+}
+
+IB_TEST(mpmc_s2r2)
+{
+    static const auto CNT = 50;
+    auto mq = RingBuf<i32>::with_capacity(100);
+
+    auto recv_cnt = Atomic{0U};
+    auto recv_sum = Atomic{0};
+
+    auto sender = [&](i32 k)
+    {
+        for (auto i = 0; i < CNT; ++i)
+        {
+            while (mq.push(k * i).is_some())
+            {
+                thread::yield_now();
+            }
+        }
+    };
+
+    auto receiver = [&]()
+    {
+        for (auto i = 0; i < CNT; ++i)
+        {
+            auto val = mq.pop();
+            while (!val)
+            {
+                thread::yield_now();
+                val = mq.pop();
+            }
+            recv_cnt.fetch_add(1);
+            recv_sum.fetch_add(*val);
+        }
+    };
+
+    {
+        auto scope = thread::Scope{};
+        scope.spawn([&]() { sender(+1); });
+        scope.spawn([&]() { sender(-1); });
+        scope.spawn([&]() { receiver(); });
+        scope.spawn([&]() { receiver(); });
+    }
+
+    ib::assert_eq(recv_cnt.load(), 2 * u32{CNT});
+    ib::assert_eq(recv_sum.load(), 0);
+}
+
+}  // namespace ib::sync::ringbuf::test

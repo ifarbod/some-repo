@@ -1,0 +1,25 @@
+# hiddern
+.xmake
+.cache
+
+# build dir
+build/
+build-wsl/
+out/
+
+# tmp files
+*.a
+*.so
+*.lib
+*.pyc
+
+# build tooling
+compile_commands.json
+
+# test
+*.log
+*.dat
+*.raw
+
+# others
+CLAUDE.md

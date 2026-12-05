@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: 2026 iFarbod
+//
+// SPDX-License-Identifier: LicenseRef-Proprietary
+
+#pragma once
+
+#include "ib/core.hpp"
+
+namespace ib::ffi
+{
+
+struct Func
+{
+    void (*m_func)();
+
+public:
+    template <typename F>
+    operator F() const
+    {
+        return reinterpret_cast<F>(m_func);
+    }
+};
+
+class Library
+{
+    using Symbol = void (*)();
+    void* m_handle{nullptr};
+
+public:
+    Library();
+    ~Library();
+    Library(Library&& other);
+    Library& operator=(Library&& other);
+
+    static auto load(Str path) -> Option<Library>;
+
+public:
+    auto func(Str name) const -> Func;
+};
+
+}  // namespace ib::ffi

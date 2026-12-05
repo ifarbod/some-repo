@@ -1,0 +1,91 @@
+// SPDX-FileCopyrightText: 2026 iFarbod
+//
+// SPDX-License-Identifier: LicenseRef-Proprietary
+
+#pragma once
+
+#include "ib/core/trait.hpp"
+
+namespace ib::mem
+{
+
+struct Layout
+{
+    usize size{0};
+    usize align{1};
+
+public:
+    template <typename T>
+    static auto of() -> Layout
+    {
+        return {.size = sizeof(T), .align = alignof(T)};
+    }
+
+    template <typename T>
+    static auto for_value(const T&) -> Layout
+    {
+        return {.size = sizeof(T), .align = alignof(T)};
+    }
+
+    template <typename T>
+    static auto array(usize n) -> Layout
+    {
+        return {.size = n * sizeof(T), .align = alignof(T)};
+    }
+};
+
+template <typename T>
+inline auto move(T& x) -> T&&
+{
+    return static_cast<T&&>(x);
+}
+
+template <typename T>
+inline void drop(T& x)
+{
+    x.~T();
+}
+
+template <typename T>
+inline void swap(T& x, T& y)
+{
+    if constexpr (requires { x.swap(y); })
+    {
+        x.swap(y);
+    }
+    else
+    {
+        auto z = static_cast<T&&>(x);
+        x = static_cast<T&&>(y);
+        y = static_cast<T&&>(z);
+    }
+}
+
+template <typename T>
+inline void assign(T& dst, T src)
+{
+    dst = static_cast<T&&>(src);
+}
+
+template <typename T>
+inline auto replace(T& dst, T src) -> T
+{
+    auto tmp = static_cast<T&&>(dst);
+    dst = static_cast<T&&>(src);
+    return tmp;
+}
+
+template <typename T>
+inline auto take(T& dst) -> T
+{
+    auto res = static_cast<T&&>(dst);
+    dst = T{};
+    return res;
+}
+
+}  // namespace ib::mem
+
+namespace ib
+{
+using mem::Layout;
+}  // namespace ib

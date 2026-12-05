@@ -1,0 +1,104 @@
+// SPDX-FileCopyrightText: 2026 iFarbod
+//
+// SPDX-License-Identifier: LicenseRef-Proprietary
+
+#pragma once
+
+#include "ib/macros.hpp"
+
+#include "ib/core/mod.hpp"
+
+namespace ib::trait
+{
+
+template <typename U>
+struct Type
+{
+    using T = U;
+};
+
+template <typename T>
+using arg_t = typename Type<T>::T;
+
+template <auto X>
+struct const_t
+{
+    static constexpr auto VALUE = X;
+};
+
+template <typename T>
+concept enum_ = __is_enum(T);
+
+template <typename T>
+concept class_ = __is_class(T);
+
+#if COMPILER(CLANG) || COMPILER(GCC)
+template <typename T, typename U>
+concept same_ = __is_same(T, U);
+#else
+template <typename T, typename U>
+concept same_ = __is_convertible_to(Type<T>*, Type<U>*);
+#endif
+
+template <typename T, typename U>
+concept not_ = !same_<T, U>;
+
+template <typename T, typename... U>
+concept any_ = (same_<T, U> || ...);
+
+template <typename T>
+concept sint_ = any_<T, signed char, short, int, long, long long>;
+
+template <typename T>
+concept uint_ = any_<T, unsigned char, unsigned short, unsigned int, unsigned long, unsigned long long>;
+
+template <typename T>
+concept int_ = sint_<T> || uint_<T>;
+
+template <typename T>
+concept flt_ = any_<T, float, double>;
+
+template <typename T>
+concept num_ = int_<T> || flt_<T>;
+
+template <typename T>
+concept tv_copy_ = __is_trivially_copyable(T);
+
+#if COMPILER(CLANG)
+template <typename T>
+concept tv_drop_ = __is_trivially_destructible(T);
+#else
+template <typename T>
+concept tv_drop_ = __has_trivial_destructor(T);
+#endif
+
+template <typename Trait>
+struct Dyn : Trait::Impl, Trait
+{
+public:
+    Dyn(const Dyn&) = default;
+
+    template <typename X>
+    Dyn(X& x) : Trait::Impl{&Trait::template VTBL<X>, &x}
+    {
+    }
+};
+
+}  // namespace ib::trait
+
+namespace ib
+{
+using trait::class_;
+using trait::enum_;
+using trait::same_;
+
+using trait::tv_copy_;
+using trait::tv_drop_;
+
+using trait::flt_;
+using trait::int_;
+using trait::sint_;
+using trait::uint_;
+
+using trait::Dyn;
+}  // namespace ib

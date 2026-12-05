@@ -1,0 +1,106 @@
+// SPDX-FileCopyrightText: 2026 iFarbod
+//
+// SPDX-License-Identifier: LicenseRef-Proprietary
+
+#pragma once
+
+#include "ib/time.hpp"
+#include "ib/alloc.hpp"
+
+namespace ib::log
+{
+
+enum class Level
+{
+    Trace,
+    Debug,
+    Info,
+    Warn,
+    Error,
+    Fatal
+};
+
+struct Record
+{
+    time::SystemTime m_time;
+    Level m_level;
+    Str m_message;
+};
+
+struct Backend
+{
+    struct Impl;
+    struct Vtbl
+    {
+        void (*push)(void*, const Record& record);
+        void (*flush)(void*);
+    };
+
+    template <typename X>
+    static constexpr auto VTBL = Vtbl{
+        .push = [](void* x, const Record& record) { return reinterpret_cast<X*>(x)->push(record); },
+        .flush = [](void* x) { return reinterpret_cast<X*>(x)->flush(); },
+    };
+};
+
+struct Backend::Impl
+{
+    const Vtbl* m_vtbl;
+    void* m_impl;
+
+public:
+    auto push(const Record& record) -> void { return (m_vtbl->push)(m_impl, record); }
+
+    void flush() { return (m_vtbl->flush)(m_impl); }
+};
+
+class Logger
+{
+    Dyn<Backend> m_backend;
+    Level m_level{Level::Info};
+
+public:
+    explicit Logger(auto& backend) : m_backend{backend} {}
+
+public:
+    auto level() const -> Level;
+    void set_level(Level level);
+
+    void flush();
+    void write_str(Level level, Str message);
+    void write_fmt(Level level, fmt::Args args);
+};
+
+auto global() -> Logger&;
+
+void trace(const fmt::Fmts& fmts, const auto&... args)
+{
+    log::global().write_fmt(Level::Trace, {fmts, args...});
+}
+
+void debug(const fmt::Fmts& fmts, const auto&... args)
+{
+    log::global().write_fmt(Level::Debug, {fmts, args...});
+}
+
+void info(const fmt::Fmts& fmts, const auto&... args)
+{
+    log::global().write_fmt(Level::Info, {fmts, args...});
+}
+
+void warn(const fmt::Fmts& fmts, const auto&... args)
+{
+    log::global().write_fmt(Level::Warn, {fmts, args...});
+}
+
+void error(const fmt::Fmts& fmts, const auto&... args)
+{
+    log::global().write_fmt(Level::Error, {fmts, args...});
+}
+
+void fatal(const fmt::Fmts& fmts, const auto&... args)
+{
+    log::global().write_fmt(Level::Fatal, {fmts, args...});
+}
+
+}  // namespace ib::log

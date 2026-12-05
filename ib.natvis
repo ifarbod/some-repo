@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
+  <!-- ib::slice::Slice<T> -->
+  <Type Name="ib::slice::Slice&lt;*&gt;">
+    <Expand>
+      <Item Name="[_len]">_len</Item>
+      <ArrayItems>
+        <Size>_len</Size>
+        <ValuePointer>_ptr</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+
+  <!-- ib::boxed::Box<T> -->
+  <Type Name="ib::boxed::Box&lt;*&gt;">
+    <DisplayString Condition="_ptr">{*_ptr}</DisplayString>
+    <DisplayString Condition="!_ptr">Box()</DisplayString>
+  </Type>
+
+  <!-- ib::rc::Rc<T> -->
+  <Type Name="ib::rc::Rc&lt;*&gt;">
+    <DisplayString Condition="_ptr">{*_ptr}</DisplayString>
+    <DisplayString Condition="!_ptr">Rc()</DisplayString>
+  </Type>
+
+  <!-- ib::vec::Vec<T> -->
+  <Type Name="ib::vec::Vec&lt;*&gt;">
+    <Expand>
+      <Item Name="[_len]">_len</Item>
+      <Item Name="[_cap]">_inn._cap</Item>
+      <ArrayItems>
+        <Size>_len</Size>
+        <ValuePointer>_inn._ptr</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+
+  <!-- ib::str::Str -->
+  <Type Name="ib::str::Str">
+    <DisplayString>{_ptr, [_len]s}</DisplayString>
+    <Expand>
+      <Item Name="[_len]">_len</Item>
+      <ArrayItems>
+        <Size>_len</Size>
+        <ValuePointer>_ptr</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+
+  <!-- ib::string::String -->
+  <Type Name="ib::string::String">
+    <DisplayString>{_buf._inn._ptr, [_buf._len]s}</DisplayString>
+  </Type>
+
+
+  <!-- ib::option::Option<T> -->
+  <Type Name="ib::option::Option&lt;*&gt;">
+    <DisplayString Condition="_tag==0">None()</DisplayString>
+    <DisplayString Condition="_tag==1">Some({_1})</DisplayString>
+  </Type>
+
+  <!-- ib::option::Option<T&> -->
+  <Type Name="ib::option::Option&lt;*&gt;">
+    <DisplayString Condition="_tag==0">None()</DisplayString>
+    <DisplayString Condition="_tag==1">Some({*_1})</DisplayString>
+  </Type>
+
+  <!-- ib::result::Result<T,E> -->
+  <Type Name="ib::result::Result&lt;*,*&gt;">
+    <DisplayString Condition="_tag==0">Ok({_0})</DisplayString>
+    <DisplayString Condition="_tag==1">Err({_1})</DisplayString>
+  </Type>
+
+  <!-- ib::result::Result<void,E> -->
+  <Type Name="ib::result::Result&lt;void,*&gt;">
+    <DisplayString Condition="_tag==0">Ok()</DisplayString>
+    <DisplayString Condition="_tag==1">Err({_1})</DisplayString>
+  </Type>
+
+  <!-- ib::collections::hash::HashTbl-->
+  <Type Name="ib::collections::hash::HashTbl&lt;*&gt;">
+    <Expand>
+      <Item Name="[_len]">_len</Item>
+      <Item Name="[_cap]">_cap</Item>
+    </Expand>
+  </Type>
+</AutoVisualizer>

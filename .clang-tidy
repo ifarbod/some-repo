@@ -1,0 +1,7 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+---
+Checks: '-readability-identifier-naming,-modernize-use-designated-initializers,-modernize-use-trailing-return-type'
+InheritParentConfig: true
