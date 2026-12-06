@@ -47,29 +47,30 @@ IB_TEST(condvar_notify_all)
     auto ready = false;
     auto finished = 0U;
 
-    for (auto i = 0U; i < THREAD_CNT; ++i)
     {
-        static_cast<void>(thread::spawn(
-            [&]()
-            {
-                auto lock = mtx.lock();
-                while (!ready)
+        auto scope = thread::Scope{};
+        for (auto i = 0U; i < THREAD_CNT; ++i)
+        {
+            scope.spawn(
+                [&]()
                 {
-                    cv.wait(lock);
-                }
-                ++finished;
-            }));
+                    auto lock = mtx.lock();
+                    while (!ready)
+                    {
+                        cv.wait(lock);
+                    }
+                    ++finished;
+                });
+        }
+
+        thread::sleep_ms(5);
+
+        {
+            auto lock = mtx.lock();
+            ready = true;
+            cv.notify_all();
+        }
     }
-
-    thread::sleep_ms(5);
-
-    {
-        auto lock = mtx.lock();
-        ready = true;
-        cv.notify_all();
-    }
-
-    thread::sleep_ms(5);
 
     auto lock = mtx.lock();
     ib::assert_eq(finished, THREAD_CNT);

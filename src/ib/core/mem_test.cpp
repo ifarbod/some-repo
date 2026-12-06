@@ -33,8 +33,8 @@ IB_TEST(layout_for_value)
     ib::assert_eq(Layout::for_value(b).align, alignof(u64));
 
     const auto c = Tuple{0U, 0ULL};
-    ib::assert_eq(Layout::for_value(c).size, sizeof(u64) * 2);
-    ib::assert_eq(Layout::for_value(c).align, alignof(u64));
+    ib::assert_eq(Layout::for_value(c).size, sizeof(c));
+    ib::assert_eq(Layout::for_value(c).align, alignof(decltype(c)));
 }
 
 IB_TEST(layout_array)
