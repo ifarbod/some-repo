@@ -20,6 +20,9 @@ jobs:
         arch: [x86, x64, arm64]
         mode: [releasedbg]
 
+    env:
+      LLVM_VERSION: 23.1.7
+
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -30,26 +33,36 @@ jobs:
           xmake-version: latest
           actions-cache-folder: .xmake-cache
 
-      # The runner image ships an older LLVM (20/22); clang needs 23.
+      - name: Cache LLVM
+        if: matrix.toolchain == 'clang'
+        id: llvm-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/llvm
+          key: llvm-${{ env.LLVM_VERSION }}-${{ matrix.arch == 'arm64' && 'aarch64' || 'x86_64' }}-${{ runner.os }}
+
       - name: Set up LLVM
         if: matrix.toolchain == 'clang'
         shell: pwsh
-        env:
-          LLVM_VERSION: 23.1.7
         run: |
           $llvm = Join-Path $env:RUNNER_TEMP "llvm"
-          New-Item -ItemType Directory -Force $llvm | Out-Null
 
-          # the arm64 runner needs the native aarch64 toolchain, the x64 runner covers both x86 and x64 targets
-          $target = if ("${{ matrix.arch }}" -eq "arm64") { "aarch64" } else { "x86_64" }
-          $archive = "clang+llvm-$env:LLVM_VERSION-$target-pc-windows-msvc.tar.zst"
-          $url = "https://github.com/llvm/llvm-project/releases/download/llvmorg-$env:LLVM_VERSION/$archive"
+          if ("${{ steps.llvm-cache.outputs.cache-hit }}" -ne "true") {
+            New-Item -ItemType Directory -Force $llvm | Out-Null
 
-          curl.exe -fsSL -o (Join-Path $env:RUNNER_TEMP $archive) $url
+            # the arm64 runner needs the native aarch64 toolchain, the x64 runner covers both x86 and x64 targets
+            $target = if ("${{ matrix.arch }}" -eq "arm64") { "aarch64" } else { "x86_64" }
+            $archive = "clang+llvm-$env:LLVM_VERSION-$target-pc-windows-msvc.tar.zst"
+            $url = "https://github.com/llvm/llvm-project/releases/download/llvmorg-$env:LLVM_VERSION/$archive"
 
-          # 7z unpacks .tar.zst to a .tar in one pass, then the archive to $llvm
-          7z x -y (Join-Path $env:RUNNER_TEMP $archive) "-o$env:RUNNER_TEMP" | Out-Null
-          7z x -y (Join-Path $env:RUNNER_TEMP ($archive -replace '\.zst$', '')) "-o$llvm" | Out-Null
+            curl.exe -fsSL -o (Join-Path $env:RUNNER_TEMP $archive) $url
+
+            # 7z unpacks .tar.zst to a .tar in one pass, then the archive to $llvm
+            7z x -y (Join-Path $env:RUNNER_TEMP $archive) "-o$env:RUNNER_TEMP" | Out-Null
+            7z x -y (Join-Path $env:RUNNER_TEMP ($archive -replace '\.zst$', '')) "-o$llvm" | Out-Null
+
+            Remove-Item (Join-Path $env:RUNNER_TEMP $archive) (Join-Path $env:RUNNER_TEMP ($archive -replace '\.zst$', '')) -Force -ErrorAction SilentlyContinue
+          }
 
           $bin = if (Test-Path (Join-Path $llvm "bin\clang.exe")) {
             Join-Path $llvm "bin"
