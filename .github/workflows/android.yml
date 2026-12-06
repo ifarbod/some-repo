@@ -1,0 +1,81 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+name: Android
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: Android ${{ matrix.arch }}${{ matrix.api-level && format(' (API {0})', matrix.api-level) || ' (build only)' }} (${{ matrix.mode }})
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86
+            api-level: 29
+            target: default
+            mode: releasedbg
+            runs-on: ubuntu-latest
+          - arch: x86_64
+            api-level: 30
+            target: default
+            mode: releasedbg
+            runs-on: ubuntu-latest
+          - arch: x86_64
+            api-level: 35
+            target: default
+            mode: releasedbg
+            runs-on: ubuntu-latest
+          - arch: arm64-v8a
+            api-level: 34
+            target: default
+            mode: releasedbg
+            runs-on: macos-latest
+          - arch: armeabi-v7a
+            mode: releasedbg
+            runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Enable KVM group perms
+        if: runner.os == 'Linux' && matrix.api-level != null
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Configure
+        run: |
+          ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          xmake f -y -c -p android -a ${{ matrix.arch }} -m ${{ matrix.mode }} --ndk="$ndk"
+
+      - name: Build
+        run: xmake -y -j$(nproc 2>/dev/null || sysctl -n hw.ncpu)
+
+      - name: Test on Android Emulator
+        if: matrix.api-level != null
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            adb push build/android/${{ matrix.arch }}/${{ matrix.mode }}/ib-test /data/local/tmp/ib-test
+            adb shell chmod +x /data/local/tmp/ib-test
+            adb shell /data/local/tmp/ib-test
