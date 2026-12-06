@@ -1,0 +1,44 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+name: Linux (zigcc)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.arch }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [linux]
+        arch: [x86_64, arm64, riscv64, armv7]
+        mode: [releasedbg]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Set up zig
+        uses: mlugg/setup-zig@v2
+
+      - name: Configure
+        run: xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=zigcc
+
+      - name: Build
+        run: xmake -y -j$(nproc)
+
+      - name: Test
+        if: ${{ matrix.arch == 'x86_64' }}
+        run: xmake run
