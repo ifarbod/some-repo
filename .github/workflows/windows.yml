@@ -61,7 +61,7 @@ jobs:
             7z x -y (Join-Path $env:RUNNER_TEMP $archive) "-o$env:RUNNER_TEMP" | Out-Null
             7z x -y (Join-Path $env:RUNNER_TEMP ($archive -replace '\.zst$', '')) "-o$llvm" | Out-Null
 
-            Remove-Item (Join-Path $env:RUNNER_TEMP $archive) (Join-Path $env:RUNNER_TEMP ($archive -replace '\.zst$', '')) -Force -ErrorAction SilentlyContinue
+            Remove-Item (Join-Path $env:RUNNER_TEMP $archive), (Join-Path $env:RUNNER_TEMP ($archive -replace '\.zst$', '')) -Force -ErrorAction SilentlyContinue
           }
 
           $bin = if (Test-Path (Join-Path $llvm "bin\clang.exe")) {
