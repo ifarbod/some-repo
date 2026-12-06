@@ -363,8 +363,8 @@ private:
         auto h = DefaultHasher{};
         h.write_any(key);
 
-        const usize hx = h.finish();
-        const usize h1 = hx & this->mask();
+        const u64 hx = h.finish();
+        const usize h1 = usize(hx) & this->mask();
         const auto h2 = u8((hx >> 57) & 0x7F);
         return {h1, h2};
     }
