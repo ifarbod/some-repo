@@ -36,7 +36,7 @@ jobs:
             api-level: 34
             target: default
             mode: releasedbg
-            runs-on: macos-latest
+            runs-on: ubuntu-latest-arm
           - arch: armeabi-v7a
             mode: releasedbg
             runs-on: ubuntu-latest
