@@ -11,16 +11,16 @@ on:
 
 jobs:
   ios:
-    name: iOS ${{ matrix.sdk }} ${{ matrix.arch }} (${{ matrix.mode }})
+    name: iOS ${{ matrix.appledev }} ${{ matrix.arch }} (${{ matrix.mode }})
     runs-on: xcode-27
     strategy:
       fail-fast: false
       matrix:
         include:
-          - sdk: iphonesimulator
+          - appledev: simulator
             arch: arm64
             mode: releasedbg
-          - sdk: iphoneos
+          - appledev: iphone
             arch: arm64
             mode: releasedbg
 
@@ -35,18 +35,15 @@ jobs:
           actions-cache-folder: .xmake-cache
 
       - name: Configure
-        run: |
-          sdk="$(xcrun --sdk ${{ matrix.sdk }} --show-sdk-path)"
-          ar="$(xcrun --find ar)"
-          xmake f -y -c -p cross -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=clang --ar="$ar" --iphoneos_sdk="$sdk"
+        run: xmake f -y -c -p iphoneos -a ${{ matrix.arch }} -m ${{ matrix.mode }} --appledev=${{ matrix.appledev }} --target_minver=17.5
 
       - name: Build
         run: xmake -y -j$(sysctl -n hw.ncpu)
 
       - name: Test on iOS Simulator
-        if: matrix.sdk == 'iphonesimulator'
+        if: matrix.appledev == 'simulator'
         run: |
           udid="$(xcrun simctl list devices available -j | python3 -c "import sys, json; devs = [d for r in json.load(sys.stdin)['devices'].values() for d in r if d['isAvailable'] and 'iPhone' in d['name']]; print(devs[0]['udid'])")"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
-          xcrun simctl spawn "$udid" ./build/cross/${{ matrix.arch }}/${{ matrix.mode }}/ib-test
+          xcrun simctl spawn "$udid" ./build/iphoneos/${{ matrix.arch }}/${{ matrix.mode }}/ib-test

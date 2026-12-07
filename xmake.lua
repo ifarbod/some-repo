@@ -101,6 +101,8 @@ end
 
 if is_mode("release") then
     set_strip("all")
+elseif is_plat("iphoneos") and is_mode("releasedbg") then
+    set_strip("none")
 end
 
 if is_mode("release", "releasedbg") and has_config("lto") then
