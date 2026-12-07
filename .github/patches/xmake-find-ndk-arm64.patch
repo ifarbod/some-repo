@@ -1,6 +1,6 @@
 --- a/modules/detect/sdks/find_ndk.lua
 +++ b/modules/detect/sdks/find_ndk.lua
-@@ -138,14 +138,31 @@ function _find_ndk_toolchains_ver(bindir)
+@@ -138,13 +138,32 @@ function _find_ndk_toolchains_ver(bindir)
      return bindir:match("%-(%d*%.%d*)[/\\]")
  end
  
@@ -36,9 +36,7 @@
 +    if sysroot_r22 and os.isdir(sysroot_r22) then
          return sysroot_r22
      end
- 
-@@ -208,8 +225,8 @@ function _find_ndk(opt)
- 
+@@ -209,7 +228,7 @@ function _find_ndk(opt)
      -- find the binary directory
      local llvm_toolchain
 -    local prebuilt = (is_host("macosx") and "darwin" or os.host()) .. "-x86_64"
