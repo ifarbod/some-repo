@@ -37,7 +37,8 @@ jobs:
       - name: Configure
         run: |
           sdk="$(xcrun --sdk ${{ matrix.sdk }} --show-sdk-path)"
-          xmake f -y -c -p cross -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=clang --iphoneos_sdk="$sdk"
+          ar="$(xcrun --find ar)"
+          xmake f -y -c -p cross -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=clang --ar="$ar" --iphoneos_sdk="$sdk"
 
       - name: Build
         run: xmake -y -j$(sysctl -n hw.ncpu)
