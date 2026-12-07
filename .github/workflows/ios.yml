@@ -1,0 +1,51 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+name: iOS
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    name: iOS ${{ matrix.sdk }} ${{ matrix.arch }} (${{ matrix.mode }})
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sdk: iphonesimulator
+            arch: arm64
+            mode: releasedbg
+          - sdk: iphoneos
+            arch: arm64
+            mode: releasedbg
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Configure
+        run: |
+          sdk="$(xcrun --sdk ${{ matrix.sdk }} --show-sdk-path)"
+          xmake f -y -c -p cross -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=clang --iphoneos_sdk="$sdk"
+
+      - name: Build
+        run: xmake -y -j$(sysctl -n hw.ncpu)
+
+      - name: Test on iOS Simulator
+        if: matrix.sdk == 'iphonesimulator'
+        run: |
+          udid="$(xcrun simctl list devices available -j | python3 -c "import sys, json; devs = [d for r in json.load(sys.stdin)['devices'].values() for d in r if d['isAvailable'] and 'iPhone' in d['name']]; print(devs[0]['udid'])")"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl spawn "$udid" ./build/cross/${{ matrix.arch }}/${{ matrix.mode }}/ib-test

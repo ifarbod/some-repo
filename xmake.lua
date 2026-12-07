@@ -69,8 +69,13 @@ if is_plat("macosx") and not is_host("macosx") then
     apple_target = (is_arch("x86_64") and "x86_64" or "arm64") .. "-apple-macos13.3"
     apple_sdk = get_config("macos_sdk")
 elseif has_config("iphoneos_sdk") then
-    apple_target = "arm64-apple-ios17.5"
     apple_sdk = get_config("iphoneos_sdk")
+    local arch = is_arch("x86_64") and "x86_64" or "arm64"
+    if apple_sdk:find("iPhoneSimulator", 1, true) then
+        apple_target = arch .. "-apple-ios17.5-simulator"
+    else
+        apple_target = arch .. "-apple-ios17.5"
+    end
 end
 
 if apple_target then
@@ -79,7 +84,11 @@ if apple_target then
         table.join2(apple_flags, { "-isysroot", apple_sdk })
     end
     add_cxflags(apple_flags, { force = true })
-    add_ldflags(apple_flags, "-fuse-ld=lld", { force = true })
+    if is_host("macosx") then
+        add_ldflags(apple_flags, { force = true })
+    else
+        add_ldflags(apple_flags, "-fuse-ld=lld", { force = true })
+    end
 end
 
 -- MinGW: link the runtime statically, the test binary runs without the toolchain's DLLs on PATH
