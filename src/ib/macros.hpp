@@ -205,6 +205,17 @@
 
 #define ARCH(IB_FEATURE) (IB_ARCH_##IB_FEATURE)
 
+// MARK: endian
+
+#if defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#define IB_ENDIAN_BIG 1
+#else
+// every compiler that does not expose `__BYTE_ORDER__` (msvc) targets a little endian arch
+#define IB_ENDIAN_BIG 0
+#endif
+
+#define IB_ENDIAN_LITTLE (!IB_ENDIAN_BIG)
+
 // MARK: warnings
 
 // useful macros for disabling warnings in a cross-platform way

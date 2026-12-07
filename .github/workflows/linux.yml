@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [linux]
-        arch: [x86_64, arm64, riscv64, armv7]
+        arch: [x86_64, arm64, riscv64, armv7, s390x, ppc64el]
         mode: [releasedbg]
 
     steps:
@@ -34,7 +34,14 @@ jobs:
         uses: mlugg/setup-zig@v2
 
       - name: Configure
-        run: xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=zigcc
+        run: |
+          # xmake's zigcc toolchain maps `ppc64` to powerpc64 (big endian) and knows no `ppc64el`,
+          # so pass the little endian triple explicitly or it silently falls back to x86_64
+          cross=""
+          if [ "${{ matrix.arch }}" = ppc64el ]; then
+            cross="--cross=powerpc64le-linux-gnu"
+          fi
+          xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=zigcc $cross
 
       - name: Build
         run: xmake -y -j$(nproc)
