@@ -96,6 +96,15 @@ jobs:
           ndk_path="$(find "$ndk_dir" -maxdepth 2 -name "ndk-build" -exec dirname {} \; | head -n 1)"
           echo "ANDROID_NDK_HOME=$ndk_path" >> "$GITHUB_ENV"
 
+      # TODO: Remove this workaround once xmake supports linux-arm64 NDK prebuilt paths upstream
+      - name: Patch xmake find_ndk for ARM64 NDK
+        if: runner.arch == 'ARM64'
+        run: |
+          xmake_dir="$(xmake l -c 'print(os.programdir())')"
+          if ! patch -p1 --dry-run -R -s -d "$xmake_dir" < .github/patches/xmake-find-ndk-arm64.patch >/dev/null 2>&1; then
+            patch -p1 -d "$xmake_dir" < .github/patches/xmake-find-ndk-arm64.patch
+          fi
+
       - name: Configure
         run: |
           ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
