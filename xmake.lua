@@ -43,6 +43,7 @@ set_allowedarchs(
 
     "android|armeabi-v7a",
     "android|arm64-v8a",
+    "android|riscv64",
     "android|x86",
     "android|x86_64",
 

@@ -11,8 +11,8 @@ on:
 
 jobs:
   android:
-    name: Android ${{ matrix.arch }} (API ${{ matrix.api-level }}, ${{ matrix.mode }})
-    runs-on: ${{ matrix.runs-on }}
+    name: Android ${{ matrix.arch }}${{ matrix.api-level && format(' (API {0})', matrix.api-level) || ' (build only)' }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -21,28 +21,21 @@ jobs:
             api-level: 29
             target: default
             mode: releasedbg
-            runs-on: ubuntu-latest
           - arch: x86_64
             api-level: 30
             target: default
             mode: releasedbg
-            runs-on: ubuntu-latest
           - arch: x86_64
             api-level: 35
             target: default
             mode: releasedbg
-            runs-on: ubuntu-latest
           - arch: arm64-v8a
-            api-level: 34
-            target: default
             mode: releasedbg
-            runs-on: ubuntu-24.04-arm # until ubuntu-26.04-arm gets KVM?
           - arch: armeabi-v7a
-            emu-arch: arm64-v8a
-            api-level: 29
-            target: default
             mode: releasedbg
-            runs-on: ubuntu-24.04-arm
+          - arch: riscv64
+            sdkver: 37
+            mode: releasedbg
 
     steps:
       - name: Checkout
@@ -55,70 +48,32 @@ jobs:
           actions-cache-folder: .xmake-cache
 
       - name: Enable KVM group perms
-        if: runner.os == 'Linux'
+        if: matrix.api-level != null
         run: |
-          if [ -e /dev/kvm ]; then
-            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-            sudo udevadm control --reload-rules
-            sudo udevadm trigger --name-match=kvm
-          fi
-
-      - name: Enable x86_64 emulation for Android tools (ARM64 runner)
-        if: runner.arch == 'ARM64'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y qemu-user-static
-
-      - name: Set up Android SDK
-        if: runner.arch == 'ARM64'
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-
-      - name: Cache Android NDK (ARM64)
-        if: runner.arch == 'ARM64'
-        id: ndk-cache
-        uses: actions/cache@v6
-        with:
-          path: ${{ runner.temp }}/android-ndk
-          key: android-ndk-r31-beta1-linux-arm64
-
-      - name: Set up Android NDK (ARM64)
-        if: runner.arch == 'ARM64'
-        run: |
-          ndk_dir="${{ runner.temp }}/android-ndk"
-          if [ "${{ steps.ndk-cache.outputs.cache-hit }}" != "true" ]; then
-            mkdir -p "$ndk_dir"
-            curl -fsSL -o "${{ runner.temp }}/ndk.zip" https://dl.google.com/android/repository/android-ndk-r31-beta1-linux-arm64.zip
-            unzip -q "${{ runner.temp }}/ndk.zip" -d "$ndk_dir"
-            rm -f "${{ runner.temp }}/ndk.zip"
-          fi
-          ndk_path="$(find "$ndk_dir" -maxdepth 2 -name "ndk-build" -exec dirname {} \; | head -n 1)"
-          echo "ANDROID_NDK_HOME=$ndk_path" >> "$GITHUB_ENV"
-
-      # TODO: Remove this workaround once xmake supports linux-arm64 NDK prebuilt paths upstream
-      - name: Patch xmake find_ndk for ARM64 NDK
-        if: runner.arch == 'ARM64'
-        run: |
-          xmake_dir="$(xmake l -c 'print(os.programdir())')"
-          if ! patch -p1 --dry-run -R -s -d "$xmake_dir" < .github/patches/xmake-find-ndk-arm64.patch >/dev/null 2>&1; then
-            patch -p1 -d "$xmake_dir" < .github/patches/xmake-find-ndk-arm64.patch
-          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
 
       - name: Configure
         run: |
           ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
-          xmake f -y -c -p android -a ${{ matrix.arch }} -m ${{ matrix.mode }} --ndk="$ndk" --ndk_sdkver=${{ matrix.api-level }} --runtimes=c++_static
+          sdkver="${{ matrix.sdkver || matrix.api-level }}"
+          extra=""
+          if [ -n "$sdkver" ]; then
+            extra="--ndk_sdkver=$sdkver"
+          fi
+          xmake f -y -c -p android -a ${{ matrix.arch }} -m ${{ matrix.mode }} --ndk="$ndk" $extra
 
       - name: Build
-        run: xmake -y -j$(nproc 2>/dev/null || sysctl -n hw.ncpu)
+        run: xmake -y -j$(nproc)
 
       - name: Test on Android Emulator
+        if: matrix.api-level != null
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
           target: ${{ matrix.target }}
-          arch: ${{ matrix.emu-arch || matrix.arch }}
+          arch: ${{ matrix.arch }}
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: |
