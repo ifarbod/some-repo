@@ -43,7 +43,7 @@ jobs:
             triple: powerpc64-freebsd
             mode: releasedbg
             # the powerpc64 image ships no rsync
-            sync: scp
+            sync: nfs
 
     steps:
       - name: Checkout
