@@ -12,7 +12,7 @@ add_rules("plugin.compile_commands.autoupdate")
 
 set_languages("cxx26")
 
-set_allowedplats("windows", "mingw", "linux", "macosx", "bsd", "cross", "android", "wasm")
+set_allowedplats("windows", "mingw", "linux", "macosx", "iphoneos", "bsd", "cross", "android", "wasm")
 set_defaultplat("windows")
 set_allowedarchs(
     "windows|x86",
@@ -32,6 +32,9 @@ set_allowedarchs(
     "macosx|x86_64",
     "macosx|arm64",
 
+    "iphoneos|x86_64",
+    "iphoneos|arm64",
+
     "bsd|x86_64",
     "bsd|arm64",
 
@@ -46,7 +49,7 @@ set_allowedarchs(
     "wasm|wasm32",
     "wasm|wasm64"
 )
-set_defaultarchs("windows|x64", "mingw|x86_64", "linux|x86_64", "macosx|arm64", "bsd|x86_64", "android|arm64-v8a", "wasm|wasm32")
+set_defaultarchs("windows|x64", "mingw|x86_64", "linux|x86_64", "macosx|arm64", "iphoneos|arm64", "bsd|x86_64", "android|arm64-v8a", "wasm|wasm32")
 set_allowedmodes("debug", "releasedbg", "release")
 set_defaultmode("debug")
 
