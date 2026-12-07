@@ -13,9 +13,13 @@
 #include <mach-o/dyld.h>
 #endif
 
-#if OS(FREEBSD)
+#if OS(FREEBSD) || OS(OPENBSD)
 #include <sys/types.h>
 #include <sys/sysctl.h>
+#endif
+
+#if OS(OPENBSD)
+#include <string.h>
 #endif
 
 #if OS(EMSCRIPTEN)
@@ -109,6 +113,41 @@ auto current_exe() -> String
     {
         return {};
     }
+#elif OS(OPENBSD)
+    // OpenBSD has no `/proc/self/exe` (procfs is not mounted by default) and no `KERN_PROC_PATHNAME`,
+    // so ask the kernel for the argv array and resolve argv[0] instead, like Rust's `std::env::current_exe`
+    i32 mib[4] = {CTL_KERN, KERN_PROC_ARGS, ::getpid(), KERN_PROC_ARGV};
+    auto len = usize{0};
+    if (::sysctl(mib, 4, nullptr, &len, nullptr, 0) != 0 || len < sizeof(char*))
+    {
+        return {};
+    }
+
+    auto argv_buf = Vec<u8>::with_capacity(len);
+    if (::sysctl(mib, 4, argv_buf.as_mut_ptr(), &len, nullptr, 0) != 0 || len < sizeof(char*))
+    {
+        return {};
+    }
+
+    // the kernel hands back the argv pointers themselves, so they point into our own stack
+    const auto* argv = reinterpret_cast<const char* const*>(argv_buf.as_ptr());
+    if (argv[0] == nullptr || argv[0][0] == '\0')
+    {
+        return {};
+    }
+
+    // an argv[0] with a slash (or a leading dot) is relative to the cwd
+    if (argv[0][0] == '.' || ::strchr(argv[0], '/') != nullptr)
+    {
+        char resolved[PATH_MAX];
+        if (::realpath(argv[0], resolved) == nullptr)
+        {
+            return String::from(argv[0]);
+        }
+        return String::from(resolved);
+    }
+
+    return String::from(argv[0]);
 #elif OS(EMSCRIPTEN)
     // the wasm module has no `/proc`: ask the node runtime for the script path
     auto* exe = ::emscripten_run_script_string(
