@@ -63,9 +63,28 @@ jobs:
             sudo udevadm trigger --name-match=kvm
           fi
 
+      - name: Enable x86_64 emulation for Android tools (ARM64 runner)
+        if: runner.arch == 'ARM64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static
+
+      - name: Set up Android SDK
+        if: runner.arch == 'ARM64'
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Android NDK
+        if: runner.arch == 'ARM64'
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r30
+          add-to-path: false
+
       - name: Configure
         run: |
-          ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          ndk="${ANDROID_NDK_LATEST_HOME:-${{ steps.setup-ndk.outputs.ndk-path }}}"
+          ndk="${ndk:-$ANDROID_NDK_HOME}"
           xmake f -y -c -p android -a ${{ matrix.arch }} -m ${{ matrix.mode }} --ndk="$ndk"
 
       - name: Build
