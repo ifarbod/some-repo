@@ -1,0 +1,56 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+name: WebAssembly
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  wasm:
+    name: WebAssembly ${{ matrix.arch }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [wasm32, wasm64]
+        mode: [releasedbg]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Set up emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+          actions-cache-folder: emsdk-cache
+
+      # wasm64 needs a node with WebAssembly memory64, node 24 (LTS) is the first version that has it
+      - name: Set up node
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+
+      - name: Verify toolchain
+        run: |
+          emcc --version
+          node --version
+
+      - name: Configure
+        run: xmake f -y -c -p wasm -a ${{ matrix.arch }} -m ${{ matrix.mode }} --emsdk="$EMSDK"
+
+      - name: Build
+        run: xmake -y -j$(nproc)
+
+      - name: Test
+        run: node --no-warnings build/wasm/${{ matrix.arch }}/${{ matrix.mode }}/ib-test.js
