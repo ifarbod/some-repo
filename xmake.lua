@@ -37,6 +37,8 @@ set_allowedarchs(
 
     "bsd|x86_64",
     "bsd|arm64",
+    "bsd|riscv64",
+    "bsd|powerpc64",
 
     "cross|x86_64",
     "cross|arm64",

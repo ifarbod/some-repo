@@ -1,0 +1,174 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+name: BSD (zigcc)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# The test binary is cross-compiled with zig on the Linux runner, then synced
+# into a QEMU VM of the target OS (vmactions) where it runs natively. The VM
+# only boots and runs the binary, so even the emulated arches stay reasonable.
+#
+# DragonFlyBSD is left out until zig ships libc stubs for it (amd64 only).
+# OpenBSD riscv64 is left out because zig's riscv64 OpenBSD libc stubs lack
+# __tls_get_addr, so libc++ fails to link.
+
+jobs:
+  freebsd:
+    name: FreeBSD ${{ matrix.arch }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            vmarch: x86_64
+            triple: x86_64-freebsd
+            mode: releasedbg
+          - arch: arm64
+            vmarch: aarch64
+            triple: aarch64-freebsd
+            mode: releasedbg
+          - arch: riscv64
+            vmarch: riscv64
+            triple: riscv64-freebsd
+            mode: releasedbg
+          - arch: powerpc64
+            vmarch: powerpc64
+            triple: powerpc64-freebsd
+            mode: releasedbg
+            # the powerpc64 image ships no rsync
+            sync: scp
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Set up zig
+        uses: mlugg/setup-zig@v2
+
+      - name: Configure
+        run: xmake f -y -c -p bsd -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=zigcc --cross=${{ matrix.triple }}
+
+      - name: Build
+        run: xmake -y -j$(nproc)
+
+      - name: Test in FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "15"
+          arch: ${{ matrix.vmarch }}
+          sync: ${{ matrix.sync || 'rsync' }}
+          copyback: false
+          run: |
+            uname -a
+            ./build/bsd/${{ matrix.arch }}/${{ matrix.mode }}/ib-test
+
+  openbsd:
+    name: OpenBSD ${{ matrix.arch }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            vmarch: x86_64
+            triple: x86_64-openbsd
+            mode: releasedbg
+          - arch: arm64
+            vmarch: aarch64
+            triple: aarch64-openbsd
+            mode: releasedbg
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Set up zig
+        uses: mlugg/setup-zig@v2
+
+      - name: Configure
+        run: xmake f -y -c -p bsd -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=zigcc --cross=${{ matrix.triple }}
+
+      - name: Build
+        run: xmake -y -j$(nproc)
+
+      - name: Test in OpenBSD
+        uses: vmactions/openbsd-vm@v1
+        with:
+          release: "8"
+          arch: ${{ matrix.vmarch }}
+          sync: rsync
+          copyback: false
+          run: |
+            uname -a
+            ./build/bsd/${{ matrix.arch }}/${{ matrix.mode }}/ib-test
+
+  netbsd:
+    name: NetBSD ${{ matrix.arch }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            vmarch: x86_64
+            triple: x86_64-netbsd
+            mode: releasedbg
+          - arch: arm64
+            vmarch: aarch64
+            triple: aarch64-netbsd
+            mode: releasedbg
+          - arch: riscv64
+            vmarch: riscv64
+            triple: riscv64-netbsd
+            mode: releasedbg
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Set up zig
+        uses: mlugg/setup-zig@v2
+
+      - name: Configure
+        run: xmake f -y -c -p bsd -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=zigcc --cross=${{ matrix.triple }}
+
+      - name: Build
+        run: xmake -y -j$(nproc)
+
+      - name: Test in NetBSD
+        uses: vmactions/netbsd-vm@v1
+        with:
+          release: "11"
+          arch: ${{ matrix.vmarch }}
+          sync: rsync
+          copyback: false
+          run: |
+            uname -a
+            ./build/bsd/${{ matrix.arch }}/${{ matrix.mode }}/ib-test
