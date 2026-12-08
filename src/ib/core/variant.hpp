@@ -14,66 +14,36 @@ namespace detail
 {
 
 template <typename... T>
-struct Union;
+union Union;
 
-// clang-format off
-#define _UNION_FUNCS  \
-  constexpr Union() {}  \
-  constexpr ~Union() {}
+template <>
+union Union<>
+{
+};
 
-template<>
-struct Union<> { };
+template <typename H, typename... R>
+union Union<H, R...>
+{
+    H m_head;
+    Union<R...> m_rest;
 
-template <typename A>
-struct Union<A>{ union{A m_0;}; _UNION_FUNCS };
+    constexpr Union() {}
+    constexpr ~Union() {}
 
-template <typename A, typename B>
-struct Union<A, B>{ union{A m_0; B m_1;}; _UNION_FUNCS };
-
-template <typename A, typename B, typename C>
-struct Union<A, B, C> { union{A m_0; B m_1; C m_2;}; _UNION_FUNCS };
-
-template <typename A, typename B, typename C, typename D>
-struct Union<A, B, C, D> { union{A m_0; B m_1; C m_2; D m_3;}; _UNION_FUNCS };
-
-template <typename A, typename B, typename C, typename D, typename E>
-struct Union<A, B, C, D, E> { union{A m_0; B m_1; C m_2; D m_3; E m_4;}; _UNION_FUNCS };
-
-template <typename A, typename B, typename C, typename D, typename E, typename F>
-struct Union<A, B, C, D, E, F> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5;}; _UNION_FUNCS };
-
-template <typename A, typename B, typename C, typename D, typename E, typename F, typename G>
-struct Union<A, B, C, D, E, F, G> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6;}; _UNION_FUNCS };
-
-template <typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H>
-struct Union<A, B, C, D, E, F, G, H> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7;}; _UNION_FUNCS };
-
-template <typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I>
-struct Union<A, B, C, D, E, F, G, H, I> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8;}; _UNION_FUNCS };
-
-template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J>
-struct Union<A, B, C, D, E, F, G, H, I, J> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9;}; _UNION_FUNCS };
-
-template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K>
-struct Union<A, B, C, D, E, F, G, H, I, J, K> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10;}; _UNION_FUNCS };
-
-template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K, typename L>
-struct Union<A, B, C, D, E, F, G, H, I, J, K, L> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11;}; _UNION_FUNCS };
-
-template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K, typename L, typename M>
-struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12;}; _UNION_FUNCS };
-
-template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K, typename L, typename M, typename N>
-struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M, N> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12; N m_13;}; _UNION_FUNCS };
-
-template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K, typename L, typename M, typename N, typename O>
-struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12; N m_13; O m_14;}; _UNION_FUNCS };
-
-template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K, typename L, typename M, typename N, typename O, typename P>
-struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12; N m_13; O m_14; P m_15;}; _UNION_FUNCS };
-// clang-format on
-
-#undef _UNION_IMPL
+    template <u32 I>
+        requires(I < 1 + sizeof...(R))
+    constexpr auto& get(this auto&& self)
+    {
+        if constexpr (I == 0)
+        {
+            return self.m_head;
+        }
+        else
+        {
+            return self.m_rest.template get<I - 1>();
+        }
+    }
+};
 
 template <u32 I>
 struct tag_t
@@ -81,74 +51,7 @@ struct tag_t
     static constexpr u32 VALUE = I;
 
 public:
-    static auto operator[](auto&& self) -> auto&
-    {
-        static_assert(I < 16, "Variant::at: index out of bounds");
-        if constexpr (I == 0)
-        {
-            return self.m_0;
-        }
-        if constexpr (I == 1)
-        {
-            return self.m_1;
-        }
-        if constexpr (I == 2)
-        {
-            return self.m_2;
-        }
-        if constexpr (I == 3)
-        {
-            return self.m_3;
-        }
-        if constexpr (I == 4)
-        {
-            return self.m_4;
-        }
-        if constexpr (I == 5)
-        {
-            return self.m_5;
-        }
-        if constexpr (I == 6)
-        {
-            return self.m_6;
-        }
-        if constexpr (I == 7)
-        {
-            return self.m_7;
-        }
-        if constexpr (I == 8)
-        {
-            return self.m_8;
-        }
-        if constexpr (I == 9)
-        {
-            return self.m_9;
-        }
-        if constexpr (I == 10)
-        {
-            return self.m_10;
-        }
-        if constexpr (I == 11)
-        {
-            return self.m_11;
-        }
-        if constexpr (I == 12)
-        {
-            return self.m_12;
-        }
-        if constexpr (I == 13)
-        {
-            return self.m_13;
-        }
-        if constexpr (I == 14)
-        {
-            return self.m_14;
-        }
-        if constexpr (I == 15)
-        {
-            return self.m_15;
-        }
-    }
+    static auto operator[](auto&& self) -> auto& { return self.template get<I>(); }
 };
 
 template <typename U, typename T, typename... S>
@@ -171,72 +74,13 @@ consteval auto tag()
     return tag_t<I>{};
 }
 
-template <u32 N>
+template <u32 N, u32 Is = 0>
 static void imap(u32 I, auto&& f)
 {
-    if constexpr (N > 0)
+    if constexpr (N > Is)
     {
-        I == 0 ? f(tag_t<0U>{}) : void();
-    }
-    if constexpr (N > 1)
-    {
-        I == 1 ? f(tag_t<1U>{}) : void();
-    }
-    if constexpr (N > 2)
-    {
-        I == 2 ? f(tag_t<2U>{}) : void();
-    }
-    if constexpr (N > 3)
-    {
-        I == 3 ? f(tag_t<3U>{}) : void();
-    }
-    if constexpr (N > 4)
-    {
-        I == 4 ? f(tag_t<4U>{}) : void();
-    }
-    if constexpr (N > 5)
-    {
-        I == 5 ? f(tag_t<5U>{}) : void();
-    }
-    if constexpr (N > 6)
-    {
-        I == 6 ? f(tag_t<6U>{}) : void();
-    }
-    if constexpr (N > 7)
-    {
-        I == 7 ? f(tag_t<7U>{}) : void();
-    }
-    if constexpr (N > 8)
-    {
-        I == 8 ? f(tag_t<8U>{}) : void();
-    }
-    if constexpr (N > 9)
-    {
-        I == 9 ? f(tag_t<9U>{}) : void();
-    }
-    if constexpr (N > 10)
-    {
-        I == 10 ? f(tag_t<10U>{}) : void();
-    }
-    if constexpr (N > 11)
-    {
-        I == 11 ? f(tag_t<11U>{}) : void();
-    }
-    if constexpr (N > 12)
-    {
-        I == 12 ? f(tag_t<12U>{}) : void();
-    }
-    if constexpr (N > 13)
-    {
-        I == 13 ? f(tag_t<13U>{}) : void();
-    }
-    if constexpr (N > 14)
-    {
-        I == 14 ? f(tag_t<14U>{}) : void();
-    }
-    if constexpr (N > 15)
-    {
-        I == 15 ? f(tag_t<15U>{}) : void();
+        I == Is ? f(tag_t<Is>{}) : void();
+        imap<N, Is + 1>(I, f);
     }
 }
 
