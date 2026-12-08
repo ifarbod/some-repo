@@ -62,6 +62,9 @@ template <typename T>
 concept num_ = int_<T> || flt_<T>;
 
 template <typename T>
+concept void_ = same_<void, T>;
+
+template <typename T>
 concept tv_copy_ = __is_trivially_copyable(T);
 
 #if COMPILER(CLANG)
@@ -83,6 +86,163 @@ public:
     {
     }
 };
+
+template <typename... Args>
+struct ArgsList;
+
+template <typename T>
+struct TypeTraits
+{
+    using remove_pointer = T;
+    using decay = T;
+    using ClassType = void;
+    using ArgsPack = ArgsList<>;
+    using ReturnType = void;
+    static constexpr usize ArgsCount = 0;
+    static constexpr bool isFunc = false;
+    static constexpr bool isPointer = false;
+    static constexpr bool isMember = false;
+    static constexpr bool isBorrow = false;
+    static constexpr bool isConst = false;
+};
+
+template <typename R, typename... Args>
+struct TypeTraits<R(Args...)>
+{
+    using T = R(Args...);
+    using remove_pointer = T;
+    using decay = T;
+    using ClassType = void;
+    using ArgsPack = ArgsList<Args...>;
+    using ReturnType = R;
+    static constexpr usize ArgsCount = sizeof...(Args);
+    static constexpr bool isFunc = true;
+    static constexpr bool isMember = false;
+    static constexpr bool isPointer = false;
+    static constexpr bool isBorrow = false;
+    static constexpr bool isConst = false;
+};
+
+// Free functions
+template <typename R, typename... Args>
+struct TypeTraits<R (*)(Args...)> : TypeTraits<R(Args...)>
+{
+    using decay = R (*)(Args...);
+    static constexpr bool isPointer = true;
+};
+
+template <typename R, typename... Args>
+struct TypeTraits<R (&)(Args...)> : TypeTraits<R (*)(Args...)>
+{
+    static constexpr bool isPointer = false;
+    static constexpr bool isBorrow = true;
+};
+
+// Member functions
+template <typename C, typename R, typename... Args>
+struct TypeTraits<R (C::*)(Args...)>
+{
+    using T = R (C::*)(Args...);
+    using remove_pointer = R(Args...);
+    using decay = T;
+    using ClassType = C;
+    using ArgsPack = ArgsList<Args...>;
+    using ReturnType = R;
+    static constexpr usize ArgsCount = sizeof...(Args);
+    static constexpr bool isFunc = true;
+    static constexpr bool isMember = true;
+    static constexpr bool isPointer = true;
+    static constexpr bool isBorrow = false;
+    static constexpr bool isConst = false;
+};
+
+template <typename C, typename R, typename... Args>
+struct TypeTraits<R (C::*)(Args...) const> : TypeTraits<R (C::*)(Args...)>
+{
+    static constexpr bool isConst = true;
+};
+
+// References to any of the above
+template <typename F>
+struct TypeTraits<F&> : TypeTraits<F>
+{
+    static constexpr bool isBorrow = true;
+};
+
+template <typename F>
+struct TypeTraits<F&&> : TypeTraits<F>
+{
+    static constexpr bool isBorrow = true;
+};
+
+template <typename T>
+struct TypeTraits<T*> : TypeTraits<T>
+{
+    using decay = T*;
+    static constexpr bool isPointer = true;
+};
+
+template <typename T>
+struct TypeTraits<T**> : TypeTraits<T*>
+{
+    using remove_pointer = T*;
+};
+
+template <typename T>
+struct TypeTraits<T[]> : TypeTraits<T*>
+{
+};
+
+template <typename T, usize N>
+struct TypeTraits<T[N]> : TypeTraits<T[]>
+{
+};
+
+template <typename T>
+struct TypeTraits<const T> : TypeTraits<T>
+{
+    static constexpr bool isConst = true;
+};
+
+// Member Variables
+template <typename C, typename T>
+struct TypeTraits<T C::*> : TypeTraits<T*>
+{
+    using remove_pointer = T C::*;
+    using decay = T C::*;
+    using ClassType = C;
+    static constexpr bool isMember = true;
+};
+
+template <typename T>
+using class_from_ = typename TypeTraits<T>::ClassType;
+
+template <typename T>
+concept is_pointer_ = TypeTraits<T>::isPointer;
+
+template <typename T>
+concept is_func_ = TypeTraits<T>::isFunc;
+
+template <typename T>
+concept is_member_ = TypeTraits<T>::isMember;
+
+template <typename T>
+concept is_member_func_ = is_member_<T> && is_func_<T>;
+
+template <typename T>
+concept is_member_object_ = is_member_<T> && !is_func_<T>;
+
+template <typename T>
+using decay_ = typename TypeTraits<T>::decay;
+
+template <typename T>
+using remove_pointer_ = typename TypeTraits<T>::remove_pointer;
+
+template <typename T>
+using returns_ = typename TypeTraits<T>::ReturnType;
+
+template <typename F, typename... Args>
+concept is_invocable_ = requires(F&& fn, Args&&... args) { fn(args...); };
 
 }  // namespace ib::trait
 
