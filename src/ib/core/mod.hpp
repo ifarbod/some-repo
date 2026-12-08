@@ -122,3 +122,8 @@ inline void* operator new([[maybe_unused]] usize size, T* p)
 {
     return p;
 }
+
+template <typename T>
+inline void operator delete([[maybe_unused]] void* ptr, [[maybe_unused]] T* p)
+{
+}
