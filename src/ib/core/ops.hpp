@@ -97,7 +97,7 @@ struct FnMut<R(T...)>
     using mfn_t = R (*)(void*, T&&...);
     using pfn_t = R (*)(T...);
 
-    const void* m_self;
+    void* m_self;
     union
     {
         pfn_t m_pfn;
