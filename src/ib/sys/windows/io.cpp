@@ -272,7 +272,9 @@ auto StdIo::write_u16(Slice<const u16> buf) -> io::Result<usize>
 
 auto StdIo::read(Slice<u8> buf) -> io::Result<usize>
 {
-    if (this->is_utf8_console())
+    // like Rust's std: only a real console needs the UTF-16 conversion,
+    // pipes and files carry raw bytes
+    if (!this->is_console())
     {
         return m_file.read(buf);
     }
@@ -283,7 +285,9 @@ auto StdIo::read(Slice<u8> buf) -> io::Result<usize>
 
 auto StdIo::write(Slice<const u8> buf) -> io::Result<usize>
 {
-    if (this->is_utf8_console())
+    // like Rust's std: only a real console needs the UTF-16 conversion,
+    // pipes and files carry raw bytes
+    if (!this->is_console())
     {
         return m_file.write(buf);
     }
