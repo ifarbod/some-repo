@@ -118,7 +118,27 @@ end
 local msvc_driver = get_config("toolchain")
 local is_msvc_driver = is_plat("windows") and (msvc_driver == nil or msvc_driver == "msvc")
 if not is_msvc_driver then
-    add_cxflags("-Wall", "-Wextra", "-Wold-style-cast", "-Werror=old-style-cast")
+    set_warnings("all", "extra", "pedantic")
+
+    local gcc_tools = { "gcc", "gxx" }
+    local clang_tools = { "clang", "clangxx", "clang_cl", "clang-cl", "zig_cc", "zig_cxx" }
+
+    add_cxflags("-Wshadow", "-Wcast-align", "-Wcast-qual", "-Wconversion", "-Wsign-conversion", "-Wdouble-promotion",
+        "-Wnull-dereference", "-Wformat=2", "-Wimplicit-fallthrough", { tools = gcc_tools })
+    add_cxxflags("-Wnon-virtual-dtor", "-Woverloaded-virtual", "-Wsuggest-override", "-Wold-style-cast",
+        { tools = gcc_tools })
+    -- FARPROC -> real signature is the GetProcAddress protocol
+    add_cxflags("-Wno-cast-function-type", { tools = gcc_tools })
+    -- TSAN does not support standalone fences (ib::sync::fence), the warning is unavoidable
+    add_cxflags("-Wno-tsan", { tools = gcc_tools })
+
+    -- xmake's generated preprocessor line markers use the GNU extension form
+    add_cxflags("-Wno-gnu-line-marker", { tools = clang_tools })
+
+    -- every supported compiler is warning-free with the flags above
+    add_cxflags("-Werror", { tools = table.join(gcc_tools, clang_tools) })
+
+    add_cxflags("-Wold-style-cast", "-Werror=old-style-cast")
 end
 
 -- the sources contain UTF-8 literals (chr's tests, docs): MSVC assumes the local code page otherwise
