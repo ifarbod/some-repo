@@ -106,7 +106,7 @@ auto Condvar::wait_timeout(Mutex& mtx, time::Duration dur) -> bool
         ib::assert_(false, "sync::Condvar::wait_timeout: clock_gettime failed, err={}", errno);
     }
 
-    sys_time.tv_sec += dur.as_secs();
+    sys_time.tv_sec += time_t(dur.as_secs());
     sys_time.tv_nsec += dur.subsec_nanos();
     if (sys_time.tv_nsec >= i64(time::NANOS_PER_SEC))
     {

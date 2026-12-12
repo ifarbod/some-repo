@@ -37,7 +37,7 @@ auto Duration::from_secs_f32(f32 secs) -> Duration
         return Duration{0};
     }
 
-    const auto nanos = secs * f64{NANOS_PER_SEC};
+    const auto nanos = f64{secs} * f64{NANOS_PER_SEC};
     return Duration{u64(nanos)};
 }
 

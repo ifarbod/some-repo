@@ -212,7 +212,7 @@ public:
             {
                 continue;
             }
-            accum += item.value() ? 0 : 1;
+            accum += item.value() ? 0U : 1U;
         }
         return accum;
     }

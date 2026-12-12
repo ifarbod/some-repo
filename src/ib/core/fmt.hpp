@@ -334,20 +334,20 @@ Args::Args(const Fmts& fmts, const auto&... args) : m_fmts{fmts}, m_args{&args..
     using args_t = decltype(tuple::bind(args...));
     m_fmt = [](const Args& self, fmt::Formatter& f)
     {
-        const auto& fmts = self.m_fmts;
-        const auto& args = *reinterpret_cast<const args_t*>(self.m_args);
-        args.for_each(
+        const auto& self_fmts = self.m_fmts;
+        const auto& bound_args = *reinterpret_cast<const args_t*>(self.m_args);
+        bound_args.for_each(
             [&, idx = 0U](const auto& val) mutable
             {
-                if (idx >= fmts.m_len)
+                if (idx >= self_fmts.m_len)
                 {
                     return;
                 }
-                const auto [fill, spec] = fmts.m_vals[idx++];
+                const auto [fill, spec] = self_fmts.m_vals[idx++];
                 f.write_str({fill.m_ptr, fill.m_len});
                 f.write_arg(spec, val);
             });
-        f.write_str({fmts.m_tail.m_ptr, fmts.m_tail.m_len});
+        f.write_str({self_fmts.m_tail.m_ptr, self_fmts.m_tail.m_len});
     };
 #endif
 }

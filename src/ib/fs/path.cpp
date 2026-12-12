@@ -183,13 +183,13 @@ auto Path::exists() const -> bool
 auto Path::is_file() const -> bool
 {
     const auto m = fs::metadata(*this);
-    return auto{m}.map([](const auto& m) { return m.is_file(); }).unwrap_or(false);
+    return auto{m}.map([](const auto& meta) { return meta.is_file(); }).unwrap_or(false);
 }
 
 auto Path::is_dir() const -> bool
 {
     const auto m = fs::metadata(*this);
-    return auto{m}.map([](const auto& m) { return m.is_dir(); }).unwrap_or(false);
+    return auto{m}.map([](const auto& meta) { return meta.is_dir(); }).unwrap_or(false);
 }
 
 auto Path::operator==(const Path& p) const -> bool

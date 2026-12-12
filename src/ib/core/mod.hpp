@@ -122,6 +122,13 @@ inline auto builtin_nan(cstr_t) -> f64
 #define __builtin_nan ::ib::detail::builtin_nan
 #endif
 
+// Replacement allocation functions necessarily repeat the library's placement
+// new/delete signatures, which -Wshadow reports as shadowing library functions.
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wshadow"
+#endif
+
 template <typename T>
 inline void* operator new([[maybe_unused]] usize size, T* p)
 {
@@ -132,3 +139,7 @@ template <typename T>
 inline void operator delete([[maybe_unused]] void* ptr, [[maybe_unused]] T* p)
 {
 }
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif

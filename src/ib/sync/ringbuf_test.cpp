@@ -47,8 +47,8 @@ IB_TEST(push_full)
 
     for (auto i = 0U; i < cap; ++i)
     {
-        const auto val = mq.pop();
-        ib::assert_eq(val, Option{i});
+        const auto popped = mq.pop();
+        ib::assert_eq(popped, Option{i});
 
         ib::assert_eq(mq.is_full(), false);
         ib::assert_eq(mq.push(cap + i), Option<u32>{});
