@@ -7,6 +7,8 @@
 #include "ib/sys/io.hpp"
 #include "ib/sys/backtrace.hpp"
 
+#include <stdlib.h>
+
 namespace ib::panic
 {
 
@@ -33,7 +35,12 @@ void panic_imp(PanicInfo info)
     auto sys_out = sys::StdIo::Error();
     static_cast<void>(sys_out.write(fmt_buf.as_str().as_bytes()));
 
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
     throw info;
+#else
+    // exceptions are off: the message and backtrace above are all a panic can do
+    abort();
+#endif
 }
 
 }  // namespace ib::panic
