@@ -122,7 +122,6 @@ static auto decode(Slice<const u8> buf) -> char32_t
             return char32_t{(a << 18) | (b << 12) | (c << 6) | d};
         }
     }
-    return chr::INVALID;
 }
 
 }  // namespace utf8
@@ -198,7 +197,6 @@ static auto decode(Slice<const u16> buf) -> char32_t
             return char32_t{0x10000U + ch};
         }
     }
-    return chr::INVALID;
 }
 
 }  // namespace utf16

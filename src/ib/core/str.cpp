@@ -333,8 +333,6 @@ public:
                 m_ptr += 1;
                 return 8;
         }
-
-        return 10;
     }
 
     template <trait::uint_ T>

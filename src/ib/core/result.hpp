@@ -339,7 +339,7 @@ public:
     {
         if (this->is_ok())
         {
-            return {m_ok};
+            return {*m_ok.m_ptr};
         }
         return {};
     }

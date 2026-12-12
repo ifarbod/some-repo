@@ -118,21 +118,22 @@ inline auto fetch_add(T* ptr, T val) -> T
 template <typename T>
 inline auto fetch_sub(T* ptr, T val) -> T
 {
+    // negate in a signed type: unary minus on an unsigned value is C4146
     if constexpr (sizeof(T) == 1)
     {
-        return T(_InterlockedExchangeAdd8((volatile char*)ptr, char(-val)));
+        return T(_InterlockedExchangeAdd8((volatile char*)ptr, char(-i8(val))));
     }
     else if constexpr (sizeof(T) == 2)
     {
-        return T(_InterlockedExchangeAdd16((volatile i16*)ptr, i16(-val)));
+        return T(_InterlockedExchangeAdd16((volatile i16*)ptr, i16(-i16(val))));
     }
     else if constexpr (sizeof(T) == 4)
     {
-        return T(_InterlockedExchangeAdd((volatile long*)ptr, long(-val)));
+        return T(_InterlockedExchangeAdd((volatile long*)ptr, -long(val)));
     }
     else
     {
-        return T(add64((volatile long long*)ptr, (long long)(-val)));
+        return T(add64((volatile long long*)ptr, -i64(val)));
     }
 }
 
