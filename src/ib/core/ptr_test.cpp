@@ -77,13 +77,15 @@ IB_TEST(read)
 {
     auto cnt = Cnt{};
 
-    auto t = RefCnt{cnt};
-    ib::assert_eq(cnt, Cnt{1, 0});
+    usize buf[1];
+    auto t = ptr::cast<RefCnt>(buf);
+    ptr::write(t, RefCnt{cnt});
+    ib::assert_eq(cnt, Cnt{2, 1});
     {
-        auto a = ptr::read(&t);
-        ib::assert_eq(cnt, Cnt{2, 1});
+        auto a = ptr::read(t);
+        ib::assert_eq(cnt, Cnt{3, 2});
     }
-    ib::assert_eq(cnt, Cnt{2, 2});
+    ib::assert_eq(cnt, Cnt{3, 3});
 }
 
 IB_TEST(write_bytes)
@@ -97,12 +99,12 @@ IB_TEST(drop_in_place)
 {
     auto cnt = Cnt{};
 
-    {
-        auto t = RefCnt{cnt};
-        ib::assert_eq(cnt, Cnt{1, 0});
-        ptr::drop_in_place(&t);
-        ib::assert_eq(cnt, Cnt{1, 1});
-    }
+    usize buf[1];
+    auto t = ptr::cast<RefCnt>(buf);
+    ptr::write(t, RefCnt{cnt});
+    ib::assert_eq(cnt, Cnt{2, 1});
+    ptr::drop_in_place(t);
+    ib::assert_eq(cnt, Cnt{2, 2});
 }
 
 IB_TEST(copy)

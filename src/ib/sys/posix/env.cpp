@@ -160,10 +160,13 @@ auto current_exe() -> String
     ::free(exe);
     return res;
 #else
-    if (::readlink("/proc/self/exe", buf, sizeof(buf)) == -1)
+    // readlink does not append a terminator, so leave room for one
+    const auto len = ::readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+    if (len == -1)
     {
         return {};
     }
+    buf[usize(len)] = '\0';
 #endif
     return String::from(buf);
 }
