@@ -18,7 +18,7 @@ class RawBuf
 
     T* m_ptr{nullptr};
     usize m_cap{0};
-    [[no_unique_address]]
+    IB_NO_UNIQUE_ADDRESS
     A m_a{};
 
 public:

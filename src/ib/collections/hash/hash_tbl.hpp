@@ -176,7 +176,7 @@ class HashTbl
     usize m_cap{0};
     usize m_len{0};
     usize m_rem{0};
-    [[no_unique_address]]
+    IB_NO_UNIQUE_ADDRESS
     A m_a{};
 
 public:
