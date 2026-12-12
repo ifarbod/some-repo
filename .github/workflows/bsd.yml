@@ -34,6 +34,8 @@ jobs:
             vmarch: aarch64
             triple: aarch64-freebsd
             mode: releasedbg
+            # rsync into the emulated arm64 VM keeps dying mid-transfer, mount instead
+            sync: nfs
           - arch: riscv64
             vmarch: riscv64
             triple: riscv64-freebsd
