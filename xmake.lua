@@ -114,10 +114,13 @@ if is_mode("release", "releasedbg") and has_config("lto") then
     set_policy("build.optimization.lto", true)
 end
 
--- clang/gcc-family warnings (MSVC's cl.exe has no equivalents)
+-- warning sets per compiler family
 local msvc_driver = get_config("toolchain")
 local is_msvc_driver = is_plat("windows") and (msvc_driver == nil or msvc_driver == "msvc")
-if not is_msvc_driver then
+if is_msvc_driver then
+    -- mirror Microsoft's STL library build: /W4 with C4265 and C5038 promoted, and /WX
+    add_cxflags("/W4", "/WX", "/w14265", "/w15038", "/diagnostics:caret", { tools = { "cl" } })
+else
     set_warnings("all", "extra", "pedantic")
 
     local gcc_tools = { "gcc", "gxx" }
