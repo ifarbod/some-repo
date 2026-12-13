@@ -245,13 +245,30 @@ xmake -r -j8
 
 ## SonarLint / SonarQube
 
-Only the SonarLint VS Code extension is present. There is no `sonar-scanner`,
-Docker, SonarQube server or token on this machine, so a CLI analysis cannot run.
-To enable one, install `sonar-scanner` and point it at a SonarQube/SonarCloud
-server:
+There is no SonarLint CLI, but the VS Code extension bundles the language
+server (`server/sonarlint-ls.jar`) and the C/C++ analyzer can be loaded from
+the on-demand folder, so it can be driven headlessly over LSP:
+
+```powershell
+python tools\sonarlint_run.py src\ib\core\str.cpp
+```
+
+The client (`tools/sonarlint_run.py`) answers the SonarLint-specific requests
+(`isOpenInEditor`, `listFilesInFolder`, `hasJoinedIdeLabs`, ...) and supplies
+`sonarlint.pathToCompileCommands`. Two constraints on that database:
+
+- paths must be Windows paths, so regenerate it with a Windows build
+  (`xmake f -c -p windows -a x64 -m debug --toolchain=clang -y; xmake -r`);
+- CFamily 6.78 rejects C++26, so use a copy with `-std=c++26` replaced by
+  `-std=c++23`.
+
+Last run on `str.cpp`: 17 code smells (S7040 escape sequences, S1121
+assignment inside an expression, S6004 init-statement, S924 nested break,
+S1110 redundant parentheses, plus S5945/S6022 which suggest STL types this
+project does not use).
+
+A full SonarQube analysis still needs `sonar-scanner` plus a server and token:
 
 ```powershell
 sonar-scanner -Dsonar.projectKey=ib -Dsonar.host.url=<url> -Dsonar.token=<token>
 ```
-
-A `sonar-project.properties` with the project key and sources is also needed.
