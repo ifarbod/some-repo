@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     # GCC 16 is newer than the runner's default toolchain, the official image has it
     container: gcc:16
+    env:
+      # the container runs as root and xmake refuses that unless this is set
+      XMAKE_ROOT: y
     strategy:
       fail-fast: false
       matrix:
