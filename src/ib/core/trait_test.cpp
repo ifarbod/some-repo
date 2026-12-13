@@ -51,11 +51,12 @@ struct X
     = default;
     ~X() {}
 
-    X(const X& _ [[maybe_unused]])
+    X(const X& _ [[maybe_unused]]
+    )
     requires(trait::tv_copy_<T>) = default;
-    X(X&& _ [[maybe_unused]])
-        requires(!trait::tv_copy_<T>)
-    {
+    X(X&& _ [[maybe_unused]]
+    )
+    requires(!trait::tv_copy_<T>) {
     }
 };
 

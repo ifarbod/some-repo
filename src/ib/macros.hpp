@@ -367,6 +367,13 @@
 
 #define IB_DISCARD(expr) (static_cast<void>(expr))
 
+// deleted functions can carry a reason in C++26 (P2573), MSVC does not support it yet
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
+#define IB_DECL_DELETE(reason) delete (reason)
+#else
+#define IB_DECL_DELETE(reason) delete
+#endif
+
 #if COMPILER(CLANG)
 #define IB_UNREACHABLE() __builtin_unreachable()
 #elif COMPILER(GCC)

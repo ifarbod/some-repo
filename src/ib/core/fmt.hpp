@@ -140,8 +140,8 @@ public:
     explicit Formatter(auto& out) : m_out{out} {}
     ~Formatter() = default;
 
-    Formatter(const Formatter&) = delete;
-    Formatter& operator=(const Formatter&) = delete;
+    Formatter(const Formatter&) = IB_DECL_DELETE("a Formatter borrows its output buffer");
+    Formatter& operator=(const Formatter&) = IB_DECL_DELETE("a Formatter borrows its output buffer");
 
 public:
     auto spec() const -> Spec;

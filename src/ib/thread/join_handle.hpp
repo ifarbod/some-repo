@@ -63,8 +63,8 @@ class Scope
 public:
     Scope();
     ~Scope();
-    Scope(const Scope&) = delete;
-    Scope& operator=(const Scope&) = delete;
+    Scope(const Scope&) = IB_DECL_DELETE("a Scope owns joined threads");
+    Scope& operator=(const Scope&) = IB_DECL_DELETE("a Scope owns joined threads");
 
 public:
     void spawn(auto f) { m_handles.push(Builder{}.spawn(mem::move(f))); }

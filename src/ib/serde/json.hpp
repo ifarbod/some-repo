@@ -110,8 +110,8 @@ class SerializeSeq
 public:
     explicit SerializeSeq(Serializer& ser);
     ~SerializeSeq();
-    SerializeSeq(const SerializeSeq&) = delete;
-    void operator=(const SerializeSeq&) = delete;
+    SerializeSeq(const SerializeSeq&) = IB_DECL_DELETE("the serializer owns the sequence");
+    void operator=(const SerializeSeq&) = IB_DECL_DELETE("the serializer owns the sequence");
 
     void serialize_element(const auto& item)
     {
@@ -128,8 +128,8 @@ class SerializeObj
 public:
     explicit SerializeObj(Serializer& ser);
     ~SerializeObj();
-    SerializeObj(const SerializeObj&) = delete;
-    SerializeObj& operator=(const SerializeObj&) = delete;
+    SerializeObj(const SerializeObj&) = IB_DECL_DELETE("the serializer owns the object");
+    SerializeObj& operator=(const SerializeObj&) = IB_DECL_DELETE("the serializer owns the object");
 
 public:
     void serialize_key(Str key);

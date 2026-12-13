@@ -33,10 +33,10 @@ class Cell
     };
 
 private:
-    Cell() = delete;
-    ~Cell() = delete;
-    Cell(const Cell&) = delete;
-    Cell& operator=(const Cell&) = delete;
+    Cell() = IB_DECL_DELETE("a Cell is placement-constructed storage");
+    ~Cell() = IB_DECL_DELETE("the ring buffer destroys cells explicitly");
+    Cell(const Cell&) = IB_DECL_DELETE("a Cell is placement-constructed storage");
+    Cell& operator=(const Cell&) = IB_DECL_DELETE("a Cell is placement-constructed storage");
 
 public:
     auto seq() const -> usize { return m_seq.load(Ordering::Acquire); }

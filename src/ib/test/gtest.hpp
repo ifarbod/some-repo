@@ -24,8 +24,8 @@ public:
     GTestApp();
     ~GTestApp();
 
-    GTestApp(const GTestApp&) = delete;
-    GTestApp& operator=(const GTestApp&) = delete;
+    GTestApp(const GTestApp&) = IB_DECL_DELETE("GTestApp owns the test suites");
+    GTestApp& operator=(const GTestApp&) = IB_DECL_DELETE("GTestApp owns the test suites");
 
 public:
     static void show_help();

@@ -36,8 +36,8 @@ public:
 
     ~CondAttr() { static_cast<void>(::pthread_condattr_destroy(&m_raw)); }
 
-    CondAttr(const CondAttr&) = delete;
-    CondAttr& operator=(const CondAttr&) = delete;
+    CondAttr(const CondAttr&) = IB_DECL_DELETE("a CondAttr is a native handle");
+    CondAttr& operator=(const CondAttr&) = IB_DECL_DELETE("a CondAttr is a native handle");
 };
 
 Mutex::Mutex()

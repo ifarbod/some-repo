@@ -22,8 +22,8 @@ public:
     explicit Mutex();
     ~Mutex();
 
-    Mutex(const Mutex&) = delete;
-    Mutex& operator=(const Mutex&) = delete;
+    Mutex(const Mutex&) = IB_DECL_DELETE("a Mutex is a native handle");
+    Mutex& operator=(const Mutex&) = IB_DECL_DELETE("a Mutex is a native handle");
 
 public:
     void lock();
@@ -39,8 +39,8 @@ public:
     explicit Condvar();
     ~Condvar();
 
-    Condvar(const Condvar&) = delete;
-    Condvar& operator=(const Condvar&) = delete;
+    Condvar(const Condvar&) = IB_DECL_DELETE("a Condvar is a native handle");
+    Condvar& operator=(const Condvar&) = IB_DECL_DELETE("a Condvar is a native handle");
 
 public:
     void notify_one();

@@ -25,8 +25,8 @@ public:
         *m_cnt -= 1;
     }
 
-    Cnter(const Cnter& other) = delete;
-    Cnter& operator=(const Cnter& other) = delete;
+    Cnter(const Cnter& other) = IB_DECL_DELETE("the counter must not be copied");
+    Cnter& operator=(const Cnter& other) = IB_DECL_DELETE("the counter must not be copied");
 };
 
 IB_TEST(own)
@@ -70,8 +70,8 @@ IB_TEST(cross_thread)
     public:
         Shared(u32* observe, i32& cnt) : m_observe{observe}, m_cnt{&cnt} { *m_cnt += 1; }
 
-        Shared(const Shared&) = delete;
-        auto operator=(const Shared&) -> Shared& = delete;
+        Shared(const Shared&) = IB_DECL_DELETE("the shared state is owned by the Arc");
+        auto operator=(const Shared&) -> Shared& = IB_DECL_DELETE("the shared state is owned by the Arc");
 
         ~Shared()
         {

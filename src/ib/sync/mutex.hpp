@@ -51,7 +51,7 @@ public:
     Guard(Inn& mtx);
     Guard(Guard&&);
     ~Guard();
-    Guard& operator=(Guard&&) = delete;
+    Guard& operator=(Guard&&) = IB_DECL_DELETE("a Guard unlocks on destruction");
 
 public:
     auto inner() const -> Inn&;
@@ -65,7 +65,7 @@ public:
     Guard(Inn& inn);
     Guard(Guard&&);
     ~Guard();
-    Guard& operator=(Guard&&) = delete;
+    Guard& operator=(Guard&&) = IB_DECL_DELETE("a Guard unlocks on destruction");
 };
 
 }  // namespace ib::sync

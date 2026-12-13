@@ -364,8 +364,8 @@ public:
         m_vec.m_len -= m_hole.m_len;
     }
 
-    Drain(const Drain&) = delete;
-    Drain& operator=(const Drain&) = delete;
+    Drain(const Drain&) = IB_DECL_DELETE("a Drain mutates the vector while alive");
+    Drain& operator=(const Drain&) = IB_DECL_DELETE("a Drain mutates the vector while alive");
 
 public:
     void for_each(auto&& f)
