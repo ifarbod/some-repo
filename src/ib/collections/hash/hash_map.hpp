@@ -86,6 +86,41 @@ public:
     void clear() { m_inn.clear(); }
 
 public:
+    struct Iter : iter::Iterator<Tuple<const K&, const V&>>
+    {
+        hash::Iter<const Entry> m_iter;
+
+    public:
+        auto next() -> Option<Tuple<const K&, const V&>>
+        {
+            if (auto entry = m_iter.next())
+            {
+                return Tuple<const K&, const V&>{entry->key, entry->val};
+            }
+            return {};
+        }
+    };
+
+    struct IterMut : iter::Iterator<Tuple<const K&, V&>>
+    {
+        hash::Iter<Entry> m_iter;
+
+    public:
+        auto next() -> Option<Tuple<const K&, V&>>
+        {
+            if (auto entry = m_iter.next())
+            {
+                return Tuple<const K&, V&>{entry->key, entry->val};
+            }
+            return {};
+        }
+    };
+
+    auto iter() const -> Iter { return {{}, m_inn.iter()}; }
+
+    auto iter_mut() -> IterMut { return {{}, m_inn.iter_mut()}; }
+
+public:
     // trait: fmt::Display
     void fmt(auto& f) const { f.debug_map().entries(m_inn.iter()).finish(); }
 
