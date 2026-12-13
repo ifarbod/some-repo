@@ -112,6 +112,10 @@ auto this_thread::set_name(const char* name) -> bool
 #elif OS(OPENBSD)
     ::pthread_set_name_np(::pthread_self(), name);
     const auto err = 0;
+#elif OS(EMSCRIPTEN)
+    // emscripten has no pthread_setname_np
+    (void)name;
+    const auto err = 0;
 #else
     const auto thr = ::pthread_self();
     const auto err = ::pthread_setname_np(thr, name);
