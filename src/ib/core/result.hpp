@@ -512,6 +512,9 @@ using result::Result;
 //   _TRY(res);
 //   const auto val = res.unwrap_unchecked();
 // A statement rather than a GNU statement expression, so every compiler (MSVC included) accepts it.
+// The name is reserved to the implementation by the standard, which clang flags (-Wreserved-macro-identifier); it is
+// deliberately short, like the Rust `?` it mirrors. GCC has no such warning, so this is clang-only.
+IB_WARNING_DISABLE_CLANG_PUSH("-Wreserved-macro-identifier")
 #define _TRY(res)                                   \
     do                                              \
     {                                               \
@@ -521,8 +524,11 @@ using result::Result;
             return {ib_res.unwrap_err_unchecked()}; \
         }                                           \
     } while (0)
+IB_WARNING_DISABLE_CLANG_POP
 #endif
 
 #ifndef _TRY
+IB_WARNING_DISABLE_CLANG_PUSH("-Wreserved-macro-identifier")
 #define _TRY(res) (static_cast<void>(res))
+IB_WARNING_DISABLE_CLANG_POP
 #endif
