@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     # musl libc: the same code built against Alpine's toolchain
     container: alpine:edge
+    env:
+      # the container runs as root and xmake refuses that unless this is set
+      XMAKE_ROOT: y
     strategy:
       fail-fast: false
       matrix:
