@@ -8,10 +8,22 @@
 
 #include "ib/macros.hpp"
 
-#if OS(ANDROID)
-#include <unwind.h>
-#elif !OS(EMSCRIPTEN)
+// bionic and musl have no `backtrace()`: unwind through the frames instead
+#if OS(EMSCRIPTEN)
+#define IB_HAS_BACKTRACE 0
+#define IB_HAS_UNWIND 0
+#elif !OS(ANDROID) && __has_include(<execinfo.h>)
+#define IB_HAS_BACKTRACE 1
+#define IB_HAS_UNWIND 0
+#else
+#define IB_HAS_BACKTRACE 0
+#define IB_HAS_UNWIND 1
+#endif
+
+#if IB_HAS_BACKTRACE
 #include <execinfo.h>
+#elif IB_HAS_UNWIND
+#include <unwind.h>
 #endif
 
 #include "ib/sys/posix/backtrace.hpp"
@@ -66,8 +78,7 @@ auto StackFrame::from_addr(const void* addr) -> StackFrame
     return res;
 }
 
-#if OS(ANDROID)
-// bionic has no `backtrace()`: unwind through the frames instead
+#if IB_HAS_UNWIND
 namespace
 {
 
@@ -99,19 +110,19 @@ auto unwind_cb(::_Unwind_Context* ctx, void* arg) -> ::_Unwind_Reason_Code
 auto Backtrace::capture() -> Backtrace
 {
     auto res = Backtrace{};
-#if OS(ANDROID)
-    auto state = UnwindState{res.m_frames, 0, MAX_FRAME};
-    ::_Unwind_Backtrace(&unwind_cb, &state);
-    res.m_len = state.m_len;
-#elif OS(EMSCRIPTEN)
-    // with exceptions disabled emscripten links no unwinder: no frames to capture
-#else
+#if IB_HAS_BACKTRACE
     const auto ret = ::backtrace(res.m_frames, MAX_FRAME);
     // `ret` is `i32` where backtrace() is the glibc one, `size_t` on FreeBSD
     if (ret > 0 && usize(ret) <= MAX_FRAME)
     {
         res.m_len = usize(ret);
     }
+#elif IB_HAS_UNWIND
+    auto state = UnwindState{res.m_frames, 0, MAX_FRAME};
+    ::_Unwind_Backtrace(&unwind_cb, &state);
+    res.m_len = state.m_len;
+#else
+    // with exceptions disabled emscripten links no unwinder: no frames to capture
 #endif
     return res;
 }
