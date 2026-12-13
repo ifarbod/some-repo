@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/core/io.hpp"
-#include "ib/core/str.hpp"
+
 #include "ib/core/result.hpp"
+#include "ib/core/str.hpp"
 
 namespace ib::io
 {

@@ -4,5 +4,5 @@
 
 #pragma once
 
-#include "ib/thread/thread.hpp"
 #include "ib/thread/join_handle.hpp"
+#include "ib/thread/thread.hpp"

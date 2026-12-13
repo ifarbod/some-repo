@@ -2,12 +2,12 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/macros.hpp"
+#include "ib/sys/posix/sync.hpp"
 
 #include <errno.h>
 #include <pthread.h>
 
-#include "ib/sys/posix/sync.hpp"
+#include "ib/macros.hpp"
 
 namespace ib::sys::posix
 {

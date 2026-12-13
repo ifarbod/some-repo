@@ -4,9 +4,8 @@
 
 #pragma once
 
-#include "ib/macros.hpp"
-
 #include "ib/core/trait.hpp"
+#include "ib/macros.hpp"
 
 namespace ib::num
 {

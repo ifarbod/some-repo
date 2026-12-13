@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/test/app.hpp"
+
 #include "ib/app/clap.hpp"
-#include "ib/test/gtest.hpp"
 #include "ib/io/stdio.hpp"
+#include "ib/test/gtest.hpp"
 
 namespace ib::test
 {

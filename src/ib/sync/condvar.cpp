@@ -2,8 +2,9 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/sys/sync.hpp"
 #include "ib/sync/condvar.hpp"
+
+#include "ib/sys/sync.hpp"
 
 namespace ib::sync
 {

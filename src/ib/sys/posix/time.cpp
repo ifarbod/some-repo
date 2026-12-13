@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include <time.h>
-#include <sys/time.h>
-
 #include "ib/sys/posix/time.hpp"
+
+#include <sys/time.h>
+#include <time.h>
 
 namespace ib::sys::posix
 {

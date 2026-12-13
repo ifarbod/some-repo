@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/core/panic.hpp"
-#include "ib/core/fmt.hpp"
-#include "ib/sys/io.hpp"
-#include "ib/sys/backtrace.hpp"
 
 #include <stdlib.h>
+
+#include "ib/core/fmt.hpp"
+#include "ib/sys/backtrace.hpp"
+#include "ib/sys/io.hpp"
 
 namespace ib::panic
 {

@@ -4,10 +4,10 @@
 
 #pragma once
 
-#include "ib/core/str.hpp"
 #include "ib/core/fmts.hpp"
-#include "ib/core/trait.hpp"
 #include "ib/core/reflect.hpp"
+#include "ib/core/str.hpp"
+#include "ib/core/trait.hpp"
 
 namespace ib::fmt
 {

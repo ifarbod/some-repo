@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include <malloc.h>
-
 #include "ib/sys/windows/alloc.hpp"
+
+#include <malloc.h>
 
 namespace ib::sys::windows
 {

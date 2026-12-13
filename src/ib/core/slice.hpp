@@ -5,14 +5,14 @@
 #pragma once
 
 #include "ib/core/io.hpp"
-#include "ib/core/ops.hpp"
-#include "ib/core/mem.hpp"
-#include "ib/core/ptr.hpp"
 #include "ib/core/iter.hpp"
-#include "ib/core/tuple.hpp"
+#include "ib/core/mem.hpp"
+#include "ib/core/ops.hpp"
 #include "ib/core/option.hpp"
-#include "ib/core/result.hpp"
+#include "ib/core/ptr.hpp"
 #include "ib/core/range.hpp"
+#include "ib/core/result.hpp"
+#include "ib/core/tuple.hpp"
 
 namespace ib::slice
 {

@@ -2,12 +2,12 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/macros.hpp"
+#include "ib/sys/posix/alloc.hpp"
 
 #include <stddef.h>
 #include <stdlib.h>
 
-#include "ib/sys/posix/alloc.hpp"
+#include "ib/macros.hpp"
 
 namespace ib::sys::posix
 {

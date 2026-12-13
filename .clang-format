@@ -178,6 +178,10 @@ IfMacros:
   - KJ_IF_MAYBE
 IncludeBlocks:   Regroup
 IncludeCategories:
+  - Regex:           '^<Windows\.h>'
+    Priority:        0
+    SortPriority:    0
+    CaseSensitive:   false
   - Regex:           '^<vendor\/.*\.(h|hh|hpp|hxx)>'
     Priority:        3
     SortPriority:    0

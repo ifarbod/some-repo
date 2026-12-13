@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include <Windows.h>
-
 #include "ib/sys/windows/sync.hpp"
+
+#include <Windows.h>
 
 namespace ib::sys::windows
 {

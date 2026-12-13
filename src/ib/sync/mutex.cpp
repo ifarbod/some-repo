@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/sync/mutex.hpp"
+
 #include "ib/sync/atomic.hpp"
 #include "ib/sys/sync.hpp"
 #include "ib/thread.hpp"

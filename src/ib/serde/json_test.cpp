@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/test/test.hpp"
 #include "ib/collections.hpp"
 #include "ib/serde/json.hpp"
+#include "ib/test/test.hpp"
 
 namespace ib::serde::json::test
 {

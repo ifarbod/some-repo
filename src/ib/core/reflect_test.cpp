@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/test/test.hpp"
 #include "ib/core/reflect.hpp"
+#include "ib/test/test.hpp"
 
 namespace ib::reflect::test
 {

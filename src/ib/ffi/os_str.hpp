@@ -4,9 +4,8 @@
 
 #pragma once
 
-#include "ib/macros.hpp"
-
 #include "ib/ffi/cstr.hpp"
+#include "ib/macros.hpp"
 
 #if OS(WINDOWS)
 #include "ib/ffi/wstr.hpp"

@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "ib/time.hpp"
 #include "ib/alloc.hpp"
+#include "ib/time.hpp"
 
 namespace ib::log
 {

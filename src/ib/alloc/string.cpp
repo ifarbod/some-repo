@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/alloc/string.hpp"
+
 #include "ib/core/chr.hpp"
 
 namespace ib::string

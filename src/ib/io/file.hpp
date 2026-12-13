@@ -4,9 +4,8 @@
 
 #pragma once
 
-#include "ib/macros.hpp"
-
 #include "ib/io/mod.hpp"
+#include "ib/macros.hpp"
 
 namespace ib::io
 {

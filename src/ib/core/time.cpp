@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/core/time.hpp"
-#include "ib/core/num.hpp"
+
 #include "ib/core/fmt.hpp"
+#include "ib/core/num.hpp"
 
 namespace ib::time
 {

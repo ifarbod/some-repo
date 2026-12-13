@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/collections/queue.hpp"
-#include "ib/test/test.hpp"
 #include "ib/io.hpp"
+#include "ib/test/test.hpp"
 
 namespace ib::collections::queue::test
 {

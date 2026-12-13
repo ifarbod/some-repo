@@ -5,8 +5,8 @@
 #pragma once
 
 #include "ib/core/iter.hpp"
-#include "ib/core/slice.hpp"
 #include "ib/core/option.hpp"
+#include "ib/core/slice.hpp"
 
 namespace ib::chr
 {

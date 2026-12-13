@@ -4,9 +4,9 @@
 
 #pragma once
 
+#include "ib/alloc.hpp"
 #include "ib/sync/mutex.hpp"
 #include "ib/time.hpp"
-#include "ib/alloc.hpp"
 
 namespace ib::sync
 {

@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+#include "ib/sync/ringbuf.hpp"
 #include "ib/test.hpp"
 #include "ib/thread.hpp"
-#include "ib/sync/ringbuf.hpp"
 
 namespace ib::sync::ringbuf::test
 {

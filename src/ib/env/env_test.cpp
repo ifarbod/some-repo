@@ -2,10 +2,8 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/macros.hpp"
-
 #include "ib/env.hpp"
-
+#include "ib/macros.hpp"
 #include "ib/test/test.hpp"
 
 namespace ib::env::test

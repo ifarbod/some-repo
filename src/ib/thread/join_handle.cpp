@@ -2,11 +2,11 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/core/mem.hpp"
-#include "ib/sys/thread.hpp"
-
 #include "ib/thread/join_handle.hpp"
+
+#include "ib/core/mem.hpp"
 #include "ib/ffi/os_str.hpp"
+#include "ib/sys/thread.hpp"
 
 namespace ib::thread
 {

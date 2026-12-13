@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/log/backend.hpp"
-#include "ib/log/logger.hpp"
+
 #include "ib/io/stdio.hpp"
+#include "ib/log/logger.hpp"
 
 namespace ib::log
 {

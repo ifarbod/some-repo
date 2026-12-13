@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/core/hash.hpp"
+
 #include "ib/core/slice.hpp"
 
 namespace ib::hash

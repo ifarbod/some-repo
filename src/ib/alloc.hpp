@@ -6,5 +6,5 @@
 
 #include "ib/alloc/alloc.hpp"
 #include "ib/alloc/boxed.hpp"
-#include "ib/alloc/vec.hpp"
 #include "ib/alloc/string.hpp"
+#include "ib/alloc/vec.hpp"

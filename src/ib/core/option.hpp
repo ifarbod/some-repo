@@ -4,10 +4,10 @@
 
 #pragma once
 
-#include "ib/core/ptr.hpp"
+#include "ib/core/fmts.hpp"
 #include "ib/core/mem.hpp"
 #include "ib/core/ops.hpp"
-#include "ib/core/fmts.hpp"
+#include "ib/core/ptr.hpp"
 #include "ib/core/test.hpp"
 
 namespace ib::option

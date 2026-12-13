@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "ib/core/ptr.hpp"
 #include "ib/core/option.hpp"
+#include "ib/core/ptr.hpp"
 
 namespace ib::variant
 {

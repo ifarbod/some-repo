@@ -2,9 +2,8 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/time.hpp"
-
 #include "ib/test/test.hpp"
+#include "ib/time.hpp"
 
 namespace ib::time::test
 {

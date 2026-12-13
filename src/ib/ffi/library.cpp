@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/macros.hpp"
-
 #include "ib/ffi/library.hpp"
+
 #include "ib/ffi/os_str.hpp"
+#include "ib/macros.hpp"
 #include "ib/sys/ffi.hpp"
 
 namespace ib::ffi

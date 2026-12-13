@@ -4,10 +4,9 @@
 
 #pragma once
 
-#include "ib/macros.hpp"
-
-#include "ib/core/num.hpp"
 #include "ib/core/iter.hpp"
+#include "ib/core/num.hpp"
+#include "ib/macros.hpp"
 
 IB_WARNING_DISABLE_CLANG("-Wdollar-in-identifier-extension")
 

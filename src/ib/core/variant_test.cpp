@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/core/variant.hpp"
-
 #include "ib/test/test.hpp"
 
 namespace ib::variant::test

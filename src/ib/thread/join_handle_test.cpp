@@ -2,10 +2,9 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/thread.hpp"
-
 #include "ib/io.hpp"
 #include "ib/test/test.hpp"
+#include "ib/thread.hpp"
 
 namespace ib::thread::test
 {

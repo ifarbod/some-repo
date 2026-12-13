@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/test.hpp"
 #include "ib/core/cmp.hpp"
+#include "ib/test.hpp"
 
 namespace ib::cmp::test
 {

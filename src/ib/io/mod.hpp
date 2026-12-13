@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "ib/alloc/vec.hpp"
 #include "ib/alloc/string.hpp"
+#include "ib/alloc/vec.hpp"
 
 namespace ib::io
 {

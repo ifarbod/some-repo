@@ -2,10 +2,11 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/io/buf.hpp"
 #include "ib/io/stdio.hpp"
-#include "ib/sys/io.hpp"
+
+#include "ib/io/buf.hpp"
 #include "ib/sync/mutex.hpp"
+#include "ib/sys/io.hpp"
 
 namespace ib::io
 {

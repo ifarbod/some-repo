@@ -2,15 +2,16 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+#include "ib/sys/posix/fs.hpp"
+
+#include <dirent.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
-#include <unistd.h>
-#include <dirent.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "ib/fs/file.hpp"
-#include "ib/sys/posix/fs.hpp"
 
 namespace ib::sys::posix
 {

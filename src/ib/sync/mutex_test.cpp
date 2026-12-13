@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/test/test.hpp"
 #include "ib/log.hpp"
-#include "ib/thread.hpp"
 #include "ib/sync/mutex.hpp"
+#include "ib/test/test.hpp"
+#include "ib/thread.hpp"
 
 namespace ib::sync::test
 {

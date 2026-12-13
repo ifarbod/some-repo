@@ -4,5 +4,5 @@
 
 #pragma once
 
-#include "ib/collections/queue.hpp"
 #include "ib/collections/hash.hpp"
+#include "ib/collections/queue.hpp"

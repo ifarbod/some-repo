@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+#include "ib/io.hpp"
+#include "ib/sync/mpmc.hpp"
 #include "ib/test/test.hpp"
 #include "ib/thread.hpp"
-#include "ib/sync/mpmc.hpp"
-#include "ib/io.hpp"
 
 namespace ib::sync::mpmc::test
 {

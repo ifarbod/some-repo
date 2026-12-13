@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/macros.hpp"
-
-#include <unistd.h>
 #include <pthread.h>
+#include <unistd.h>
+
+#include "ib/macros.hpp"
 
 #if OS(LINUX)
 #include <sys/syscall.h>
