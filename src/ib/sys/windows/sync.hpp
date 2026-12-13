@@ -4,19 +4,9 @@
 
 #pragma once
 
+#include <Windows.h>
+
 #include "ib/core.hpp"
-
-#ifndef _WINDOWS_
-struct _RTL_SRWLOCK
-{
-    void* Ptr;
-};
-
-struct _RTL_CONDITION_VARIABLE
-{
-    void* Ptr;
-};
-#endif
 
 namespace ib::sys::windows
 {

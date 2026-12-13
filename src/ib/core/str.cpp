@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/core/str.hpp"
-#include "ib/core/hash.hpp"
-#include "ib/core/fmt.hpp"
+
 #include "ib/core/cmp.hpp"
+#include "ib/core/fmt.hpp"
+#include "ib/core/hash.hpp"
 
 namespace ib::str
 {
@@ -460,6 +461,7 @@ struct FromStr<T>
 {
     static auto fast_exp10(i32 p) -> f64
     {
+        [[maybe_unused]]
         static constexpr f64 TBL[] = {
             1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15};
         auto n = num::unsigned_abs(p);

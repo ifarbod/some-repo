@@ -4,9 +4,8 @@
 
 #pragma once
 
-#include "ib/macros.hpp"
-
 #include "ib/core/mem.hpp"
+#include "ib/macros.hpp"
 
 #if COMPILER(MSVC) && !COMPILER(CLANG)
 #include <intrin.h>
@@ -179,7 +178,7 @@ struct Atomic
     T m_val{0};
 
 public:
-    auto load(Ordering order = Ordering::SeqCst) const -> T
+    auto load([[maybe_unused]] Ordering order = Ordering::SeqCst) const -> T
     {
 #if defined(__INTELLISENSE__) || defined(__clang_analyzer__)
         return m_val;
@@ -191,7 +190,7 @@ public:
 #endif
     }
 
-    void store(T val, Ordering order = Ordering::SeqCst)
+    void store(T val, [[maybe_unused]] Ordering order = Ordering::SeqCst)
     {
 #if defined(__INTELLISENSE__) || defined(__clang_analyzer__)
         m_val = val;
@@ -203,7 +202,7 @@ public:
 #endif
     }
 
-    auto exchange(T val, Ordering order = Ordering::SeqCst) -> T
+    auto exchange(T val, [[maybe_unused]] Ordering order = Ordering::SeqCst) -> T
     {
 #if defined(__INTELLISENSE__) || defined(__clang_analyzer__)
         return mem::replace(m_val, val);
@@ -215,7 +214,7 @@ public:
 #endif
     }
 
-    auto fetch_add(T val, Ordering order = Ordering::SeqCst) -> T
+    auto fetch_add(T val, [[maybe_unused]] Ordering order = Ordering::SeqCst) -> T
     {
 #if defined(__INTELLISENSE__) || defined(__clang_analyzer__)
         return mem::replace(m_val, m_val + val);
@@ -227,7 +226,7 @@ public:
 #endif
     }
 
-    auto fetch_sub(T val, Ordering order = Ordering::SeqCst) -> T
+    auto fetch_sub(T val, [[maybe_unused]] Ordering order = Ordering::SeqCst) -> T
     {
 #if defined(__INTELLISENSE__) || defined(__clang_analyzer__)
         return mem::replace(m_val, m_val - val);
@@ -239,7 +238,8 @@ public:
 #endif
     }
 
-    auto compare_exchange(T current, T new_val, Ordering success, Ordering failure) -> bool
+    auto compare_exchange(T current, T new_val, [[maybe_unused]] Ordering success, [[maybe_unused]] Ordering failure)
+        -> bool
     {
 #if defined(__INTELLISENSE__) || defined(__clang_analyzer__)
         if (m_val != current)
@@ -258,7 +258,7 @@ public:
     }
 };
 
-inline void fence(Ordering order)
+inline void fence([[maybe_unused]] Ordering order)
 {
 #if defined(__INTELLISENSE__) || defined(__clang_analyzer__)
 #elif COMPILER(MSVC) && !COMPILER(CLANG)

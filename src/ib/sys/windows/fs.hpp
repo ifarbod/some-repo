@@ -33,7 +33,7 @@ struct DirEntry
 {
     wchar_t path[260] = {};
     u32 attr = 0;
-    usize size = 0;
+    u64 size = 0;
 
     static auto from(auto s) -> DirEntry;
 };

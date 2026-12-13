@@ -35,7 +35,7 @@ struct DirEntry
 {
     char path[1024] = {};
     u32 attr = 0;
-    usize size = 0;
+    u64 size = 0;
 };
 
 struct ReadDir

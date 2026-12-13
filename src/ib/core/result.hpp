@@ -370,7 +370,7 @@ public:
         return this->m_err;
     }
 
-    auto unwrap_or(T default_val) -> T&
+    auto unwrap_or(T& default_val) -> T&
     {
         if (this->is_ok())
         {

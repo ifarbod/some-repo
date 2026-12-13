@@ -3,13 +3,15 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/alloc/alloc.hpp"
+
+#include "ib/core/cmp.hpp"
 #include "ib/sys/alloc.hpp"
 
 namespace ib::alloc
 {
 
 // 1TB on 64-bit; on 32-bit `usize` the largest value is the limit
-constexpr auto MAX_ALLOC_SIZE = usize(sizeof(usize) >= 8 ? (1024ULL << 30) : ~0ULL);
+constexpr auto MAX_ALLOC_SIZE = usize(cmp::min(u64{1024} << 30, u64{~usize{0}}));
 
 void* System::allocate(Layout layout)
 {

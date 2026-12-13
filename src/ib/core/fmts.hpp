@@ -139,7 +139,7 @@ struct Fmts
     Fill m_tail = {};
 
 public:
-    consteval Fmts(const char* s)
+    consteval Fmts([[maybe_unused]] const char* s)
     {
 #if !defined(__INTELLISENSE__) && !defined(__clang_analyzer__)
         auto read_to = [&](const char* p, char c)

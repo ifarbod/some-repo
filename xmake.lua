@@ -99,6 +99,11 @@ if apple_target then
     end
 end
 
+-- windows.h defines min/max macros that clash with ib::cmp, nothing relies on them
+if is_plat("windows", "mingw") then
+    add_defines("NOMINMAX")
+end
+
 -- MinGW: link the runtime statically, the test binary runs without the toolchain's DLLs on PATH
 if is_plat("mingw") then
     add_ldflags("-static", "-static-libstdc++", "-static-libgcc", { force = true })

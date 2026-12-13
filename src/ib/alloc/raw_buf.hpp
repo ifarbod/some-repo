@@ -5,6 +5,7 @@
 #pragma once
 
 #include "ib/alloc/alloc.hpp"
+#include "ib/core/cmp.hpp"
 
 namespace ib::raw_buf
 {
@@ -14,7 +15,7 @@ class RawBuf
 {
     static constexpr auto min_cap() -> usize { return sizeof(T) <= 4 ? 8UL : sizeof(T) <= 32 ? 4UL : 1UL; }
     // 1TB on 64-bit; a 32-bit `usize` cannot hold it, and there the largest size is the limit
-    static constexpr usize MAX_CAP = usize(sizeof(usize) >= 8 ? (1ULL << 40) : ~0ULL);
+    static constexpr usize MAX_CAP = usize(cmp::min(u64{1} << 40, u64{~usize{0}}));
 
     T* m_ptr{nullptr};
     usize m_cap{0};

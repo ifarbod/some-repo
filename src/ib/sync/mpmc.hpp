@@ -5,6 +5,7 @@
 #pragma once
 
 #include "ib/sync/ringbuf.hpp"
+#include "ib/thread/thread.hpp"
 
 namespace ib::sync::mpmc
 {

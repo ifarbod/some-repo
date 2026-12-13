@@ -6,13 +6,12 @@
 
 #include "ib/core/trait.hpp"
 
-#ifdef min
+// windows.h defines min/max as macros: keep them for the includer, but get
+// them out of the way while declaring our own overloads
+#pragma push_macro("min")
+#pragma push_macro("max")
 #undef min
-#endif
-
-#ifdef max
 #undef max
-#endif
 
 namespace ib::cmp
 {
@@ -30,3 +29,6 @@ constexpr auto max(T a, trait::arg_t<T> b) -> T
 }
 
 }  // namespace ib::cmp
+
+#pragma pop_macro("max")
+#pragma pop_macro("min")

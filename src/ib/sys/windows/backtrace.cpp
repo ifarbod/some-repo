@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
-#include "ib/macros.hpp"
-
+// clang-format off
 #include <Windows.h>
 #include <DbgHelp.h>
+// clang-format on
+
+#include "ib/macros.hpp"
 // MinGW GCC ignores `#pragma comment`: the build links DbgHelp instead (xmake.lua)
 #if !COMPILER(GCC) || COMPILER(CLANG)
 #pragma comment(lib, "DbgHelp.lib")

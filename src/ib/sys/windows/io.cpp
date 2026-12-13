@@ -2,10 +2,11 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+#include "ib/sys/windows/io.hpp"
+
 #include <Windows.h>
 
 #include "ib/ffi/wstr.hpp"
-#include "ib/sys/windows/io.hpp"
 
 namespace ib::sys::windows
 {

@@ -18,7 +18,7 @@ class GTestApp
     usize m_run_cnt{};
     usize m_passed_cnt{};
     usize m_failed_cnt{};
-    usize m_duration_ms{};
+    u64 m_duration_ms{};
 
 public:
     GTestApp();

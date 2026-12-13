@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/core/fmt.hpp"
+
 #include "ib/core/num.hpp"
 
 namespace ib::fmt
@@ -86,7 +87,7 @@ auto exp10(i32 n) -> f64
 auto frexp10(f64 uflt, i32* exp)
 {
     auto e2 = 0;
-    __builtin_frexp(uflt, &e2);
+    static_cast<void>(__builtin_frexp(uflt, &e2));  // only the exponent is needed
 
     auto e10 = i32(e2 * 0.301029995663981195);
     auto m10 = uflt / exp10(e10);
