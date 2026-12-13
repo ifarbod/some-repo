@@ -84,6 +84,12 @@
 #define IB_OS_IOS 0
 #endif
 
+#ifdef __ENVIRONMENT_TV_OS_VERSION_MIN_REQUIRED__
+#define IB_OS_TVOS 1
+#else
+#define IB_OS_TVOS 0
+#endif
+
 #ifdef __linux__
 #define IB_OS_LINUX 1
 #else
@@ -132,8 +138,8 @@
 #define IB_OS_OHOS 0
 #endif
 
-#if !IB_OS_WINDOWS && !IB_OS_ANDROID && !IB_OS_EMSCRIPTEN && !IB_OS_MACOS && !IB_OS_IOS && !IB_OS_LINUX &&       \
-    !IB_OS_FREEBSD && !IB_OS_OPENBSD && !IB_OS_NETBSD && !IB_OS_DRAGONFLY && !IB_OS_SOLARIS && !IB_OS_ILLUMOS && \
+#if !IB_OS_WINDOWS && !IB_OS_ANDROID && !IB_OS_EMSCRIPTEN && !IB_OS_MACOS && !IB_OS_IOS && !IB_OS_TVOS && !IB_OS_LINUX && \
+    !IB_OS_FREEBSD && !IB_OS_OPENBSD && !IB_OS_NETBSD && !IB_OS_DRAGONFLY && !IB_OS_SOLARIS && !IB_OS_ILLUMOS &&      \
     !IB_OS_OHOS
 #define IB_OS_UNKNOWN 1
 #else
@@ -388,9 +394,13 @@
 
 // printf style format checking of a function's own format/varargs pair, both indices count from 1 and the
 // implicit this of a member function counts too. goes in front of the return type
-#if COMPILER(CLANG) || COMPILER(GCC)
+#if COMPILER(CLANG)
 #define IB_FORMAT_PRINTF(format_index, first_argument_index) \
     __attribute__((format(printf, format_index, first_argument_index)))
+#elif COMPILER(GCC)
+// gnu_printf: on mingw gcc reads plain printf as the msvcrt dialect (no %z), the c++ runtime formats the c99 way
+#define IB_FORMAT_PRINTF(format_index, first_argument_index) \
+    __attribute__((format(gnu_printf, format_index, first_argument_index)))
 #else
 #define IB_FORMAT_PRINTF(format_index, first_argument_index)
 #endif
