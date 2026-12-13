@@ -17,7 +17,7 @@ template <typename... T>
 struct Union;
 
 // clang-format off
-#define _UNION_FUNCS  \
+#define IB_UNION_FUNCS  \
   constexpr Union() {}  \
   constexpr ~Union() {}
 
@@ -25,55 +25,53 @@ template<>
 struct Union<> { };
 
 template <typename A>
-struct Union<A>{ union{A m_0;}; _UNION_FUNCS };
+struct Union<A>{ union{A m_0;}; IB_UNION_FUNCS };
 
 template <typename A, typename B>
-struct Union<A, B>{ union{A m_0; B m_1;}; _UNION_FUNCS };
+struct Union<A, B>{ union{A m_0; B m_1;}; IB_UNION_FUNCS };
 
 template <typename A, typename B, typename C>
-struct Union<A, B, C> { union{A m_0; B m_1; C m_2;}; _UNION_FUNCS };
+struct Union<A, B, C> { union{A m_0; B m_1; C m_2;}; IB_UNION_FUNCS };
 
 template <typename A, typename B, typename C, typename D>
-struct Union<A, B, C, D> { union{A m_0; B m_1; C m_2; D m_3;}; _UNION_FUNCS };
+struct Union<A, B, C, D> { union{A m_0; B m_1; C m_2; D m_3;}; IB_UNION_FUNCS };
 
 template <typename A, typename B, typename C, typename D, typename E>
-struct Union<A, B, C, D, E> { union{A m_0; B m_1; C m_2; D m_3; E m_4;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E> { union{A m_0; B m_1; C m_2; D m_3; E m_4;}; IB_UNION_FUNCS };
 
 template <typename A, typename B, typename C, typename D, typename E, typename F>
-struct Union<A, B, C, D, E, F> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E, F> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5;}; IB_UNION_FUNCS };
 
 template <typename A, typename B, typename C, typename D, typename E, typename F, typename G>
-struct Union<A, B, C, D, E, F, G> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E, F, G> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6;}; IB_UNION_FUNCS };
 
 template <typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H>
-struct Union<A, B, C, D, E, F, G, H> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E, F, G, H> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7;}; IB_UNION_FUNCS };
 
 template <typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I>
-struct Union<A, B, C, D, E, F, G, H, I> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E, F, G, H, I> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8;}; IB_UNION_FUNCS };
 
 template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J>
-struct Union<A, B, C, D, E, F, G, H, I, J> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E, F, G, H, I, J> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9;}; IB_UNION_FUNCS };
 
 template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K>
-struct Union<A, B, C, D, E, F, G, H, I, J, K> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E, F, G, H, I, J, K> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10;}; IB_UNION_FUNCS };
 
 template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K, typename L>
-struct Union<A, B, C, D, E, F, G, H, I, J, K, L> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E, F, G, H, I, J, K, L> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11;}; IB_UNION_FUNCS };
 
 template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K, typename L, typename M>
-struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12;}; IB_UNION_FUNCS };
 
 template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K, typename L, typename M, typename N>
-struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M, N> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12; N m_13;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M, N> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12; N m_13;}; IB_UNION_FUNCS };
 
 template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K, typename L, typename M, typename N, typename O>
-struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12; N m_13; O m_14;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12; N m_13; O m_14;}; IB_UNION_FUNCS };
 
 template<typename A, typename B, typename C, typename D, typename E, typename F, typename G, typename H, typename I, typename J, typename K, typename L, typename M, typename N, typename O, typename P>
-struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12; N m_13; O m_14; P m_15;}; _UNION_FUNCS };
+struct Union<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P> { union{A m_0; B m_1; C m_2; D m_3; E m_4; F m_5; G m_6; H m_7; I m_8; J m_9; K m_10; L m_11; M m_12; N m_13; O m_14; P m_15;}; IB_UNION_FUNCS };
 // clang-format on
-
-#undef _UNION_IMPL
 
 template <u32 I>
 struct tag_t
