@@ -1,0 +1,46 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+name: Linux (GCC)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.arch }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    # GCC 16 is newer than the runner's default toolchain, the official image has it
+    container: gcc:16
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64]
+        mode: [releasedbg]
+
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y git ca-certificates
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Configure
+        run: xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }}
+
+      - name: Build
+        run: xmake -y -j$(nproc)
+
+      - name: Test
+        run: xmake run
