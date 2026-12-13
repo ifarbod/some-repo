@@ -44,74 +44,6 @@ void Str::fmt(fmt::Formatter& f) const
     }
 }
 
-auto Searcher::next_match(this auto& self) -> SearchStep
-{
-    while (true)
-    {
-        const auto step = self.next();
-        switch (step.kind)
-        {
-            case SearchStep::Done:
-                return {SearchStep::Done};
-            case SearchStep::Match:
-                return step;
-            default:
-                break;
-        }
-    }
-}
-
-auto Searcher::next_reject(this auto& self) -> SearchStep
-{
-    while (true)
-    {
-        const auto step = self.next();
-        switch (step.kind)
-        {
-            case SearchStep::Done:
-                return {SearchStep::Done};
-            case SearchStep::Reject:
-                return step;
-            default:
-                break;
-        }
-    }
-}
-
-auto Searcher::next_match_back(this auto& self) -> SearchStep
-{
-    while (true)
-    {
-        const auto step = self.next_back();
-        switch (step.kind)
-        {
-            case SearchStep::Done:
-                return {SearchStep::Done};
-            case SearchStep::Match:
-                return step;
-            default:
-                break;
-        }
-    }
-}
-
-auto Searcher::next_reject_back(this auto& self) -> SearchStep
-{
-    while (true)
-    {
-        const auto step = self.next_back();
-        switch (step.kind)
-        {
-            case SearchStep::Done:
-                return {SearchStep::Done};
-            case SearchStep::Reject:
-                return step;
-            default:
-                break;
-        }
-    }
-}
-
 auto CharSearcher::next() -> SearchStep
 {
     if (m_finger >= m_haystack.m_len)
@@ -248,16 +180,6 @@ auto CharPredicateSearcher::next_back() -> SearchStep
         return {SearchStep::Reject, {m_finger_back, m_finger_back + 1}};
     }
 }
-
-#define IMPL_SEARCHER(T)                                            \
-    template auto Searcher::next_match(this T&) -> SearchStep;      \
-    template auto Searcher::next_reject(this T&) -> SearchStep;     \
-    template auto Searcher::next_match_back(this T&) -> SearchStep; \
-    template auto Searcher::next_reject_back(this T&) -> SearchStep
-IMPL_SEARCHER(CharSearcher);
-IMPL_SEARCHER(StrSearcher);
-IMPL_SEARCHER(CharPredicateSearcher);
-#undef IMPL_SEARCHER
 
 struct NumReader
 {

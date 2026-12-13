@@ -195,10 +195,73 @@ struct SearchStep
 
 struct Searcher
 {
-    auto next_match(this auto& self) -> SearchStep;
-    auto next_reject(this auto& self) -> SearchStep;
-    auto next_match_back(this auto& self) -> SearchStep;
-    auto next_reject_back(this auto& self) -> SearchStep;
+    auto next_match(this auto& self) -> SearchStep
+    {
+        while (true)
+        {
+            const auto step = self.next();
+            switch (step.kind)
+            {
+                case SearchStep::Done:
+                    return {SearchStep::Done};
+                case SearchStep::Match:
+                    return step;
+                default:
+                    break;
+            }
+        }
+    }
+
+    auto next_reject(this auto& self) -> SearchStep
+    {
+        while (true)
+        {
+            const auto step = self.next();
+            switch (step.kind)
+            {
+                case SearchStep::Done:
+                    return {SearchStep::Done};
+                case SearchStep::Reject:
+                    return step;
+                default:
+                    break;
+            }
+        }
+    }
+
+    auto next_match_back(this auto& self) -> SearchStep
+    {
+        while (true)
+        {
+            const auto step = self.next_back();
+            switch (step.kind)
+            {
+                case SearchStep::Done:
+                    return {SearchStep::Done};
+                case SearchStep::Match:
+                    return step;
+                default:
+                    break;
+            }
+        }
+    }
+
+    auto next_reject_back(this auto& self) -> SearchStep
+    {
+        while (true)
+        {
+            const auto step = self.next_back();
+            switch (step.kind)
+            {
+                case SearchStep::Done:
+                    return {SearchStep::Done};
+                case SearchStep::Reject:
+                    return step;
+                default:
+                    break;
+            }
+        }
+    }
 };
 
 class CharSearcher : public Searcher
