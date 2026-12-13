@@ -25,7 +25,7 @@ jobs:
       - name: Install dependencies
         run: |
           apk update
-          apk add --no-cache git gcc g++ musl-dev
+          apk add --no-cache git gcc g++ musl-dev make
 
       - name: Checkout
         uses: actions/checkout@v7
