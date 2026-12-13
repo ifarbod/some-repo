@@ -142,7 +142,12 @@ IB_TEST(drain)
     {
         auto drain = v.drain({2, 4});
         auto idx = 2;
-        drain.for_each([&idx](i32& x) { ib::assert_eq(x, idx++); });
+        drain.for_each(
+            [&idx](const i32& x)
+            {
+                ib::assert_eq(x, idx);
+                idx++;
+            });
     }
     ib::assert_eq(v.len(), 4U);
     ib::assert_eq(v[0], 0);

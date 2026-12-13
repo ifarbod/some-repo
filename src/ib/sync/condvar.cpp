@@ -35,13 +35,13 @@ void Condvar::notify_all()
     m_inn->notify_all();
 }
 
-void Condvar::wait(Mutex::Guard& guard)
+void Condvar::wait(const Mutex::Guard& guard)
 {
     auto& lock = guard.inner();
     m_inn->wait(lock);
 }
 
-auto Condvar::wait_timeout(Mutex::Guard& guard, time::Duration dur) -> bool
+auto Condvar::wait_timeout(const Mutex::Guard& guard, time::Duration dur) -> bool
 {
     auto& lock = guard.inner();
     return m_inn->wait_timeout(lock, dur);

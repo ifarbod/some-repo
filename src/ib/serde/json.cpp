@@ -224,8 +224,7 @@ auto Deserializer::peek_tok() -> Result<Token>
         return Error::UnexpectedEof;
     }
 
-    const auto h = m_buf[0];
-    switch (h)
+    switch (const auto h = m_buf[0]; h)
     {
         case ',':
             return Token::Comma;
@@ -393,8 +392,7 @@ auto Deserializer::read_tok(Token expected) -> Result<>
 {
     auto next_tok_res = this->peek_tok();
     _TRY(next_tok_res);
-    const auto next_tok = next_tok_res.unwrap_unchecked();
-    if (next_tok != expected)
+    if (const auto next_tok = next_tok_res.unwrap_unchecked(); next_tok != expected)
     {
         switch (expected)
         {
@@ -421,8 +419,7 @@ auto Deserializer::read_tok(Token expected) -> Result<>
 
 auto Deserializer::deserialize_null() -> Result<>
 {
-    const auto tok = this->peek_tok();
-    if (tok != Token::Null)
+    if (const auto tok = this->peek_tok(); tok != Token::Null)
     {
         return Error::InvalidToken;
     }
@@ -449,8 +446,7 @@ auto Deserializer::deserialize_num() -> Result<Str>
 {
     auto tok_res = this->peek_tok();
     _TRY(tok_res);
-    const auto tok = tok_res.unwrap_unchecked();
-    if (tok != Token::Number)
+    if (const auto tok = tok_res.unwrap_unchecked(); tok != Token::Number)
     {
         return Error::InvalidNumber;
     }
@@ -465,8 +461,7 @@ auto Deserializer::deserialize_str() -> Result<Str>
 {
     auto tok_res = this->peek_tok();
     _TRY(tok_res);
-    const auto tok = tok_res.unwrap_unchecked();
-    if (tok != Token::String)
+    if (const auto tok = tok_res.unwrap_unchecked(); tok != Token::String)
     {
         return Error::InvalidString;
     }
@@ -525,8 +520,7 @@ auto Deserializer::DeserializeSeq::next_imp() -> Result<bool>
 
     auto tok_res = m_des.peek_tok();
     _TRY(tok_res);
-    const auto tok = tok_res.unwrap_unchecked();
-    if (tok == Token::ArrayEnd)
+    if (const auto tok = tok_res.unwrap_unchecked(); tok == Token::ArrayEnd)
     {
         m_finished = true;
         return false;
@@ -565,8 +559,7 @@ auto Deserializer::DeserializeObj::next_imp() -> Result<bool>
 
     auto tok_res = m_des.peek_tok();
     _TRY(tok_res);
-    const auto tok = tok_res.unwrap_unchecked();
-    if (tok == Token::ObjectEnd)
+    if (const auto tok = tok_res.unwrap_unchecked(); tok == Token::ObjectEnd)
     {
         m_finished = true;
         return false;
@@ -584,8 +577,7 @@ auto Deserializer::DeserializeObj::next_key() -> Result<Option<Str>>
 {
     auto has_next_res = this->next_imp();
     _TRY(has_next_res);
-    const auto has_next = has_next_res.unwrap_unchecked();
-    if (!has_next)
+    if (const auto has_next = has_next_res.unwrap_unchecked(); !has_next)
     {
         return Option<Str>{};
     }

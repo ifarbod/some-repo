@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/sys/windows/io.hpp"
-
 #include <Windows.h>
 
 #include "ib/ffi/wstr.hpp"
@@ -171,8 +170,7 @@ auto File::write(Slice<const u8> buf) -> io::Result<usize>
 
 auto File::flush() -> io::Result<>
 {
-    const auto ret = ::FlushFileBuffers(m_fd);
-    if (!ret)
+    if (const auto ret = ::FlushFileBuffers(m_fd); !ret)
     {
         return io::last_os_error();
     }

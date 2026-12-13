@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/sys/windows/thread.hpp"
-
 #include <Windows.h>
+
 #include <process.h>
 
 namespace ib::sys::windows

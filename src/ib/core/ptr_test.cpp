@@ -13,7 +13,7 @@ struct Cnt
     i32 dtor = 0;
 
 public:
-    auto operator==(const Cnt& other) const { return ctor == other.ctor && dtor == other.dtor; }
+    auto operator==(const Cnt& other) const -> bool = default;
 
     void fmt(auto& f) const { f.write_fmt("({},{})", ctor, dtor); }
 };

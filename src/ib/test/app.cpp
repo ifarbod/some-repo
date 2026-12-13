@@ -29,14 +29,14 @@ auto main(i32 argc, const char* argv[]) -> i32
     auto gtest = GTestApp{};
     if (cmd.get("help"))
     {
-        gtest.show_help();
+        GTestApp::show_help();
         return 0;
     }
 
     if (cmd.get("gtest_list_tests"))
     {
         const auto out_path = cmd.get("gtest_output").unwrap_or("stdout");
-        gtest.list(out_path);
+        GTestApp::list(out_path);
         return 0;
     }
 

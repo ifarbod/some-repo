@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/sys/windows/fs.hpp"
-
 #include <Windows.h>
 
 #include "ib/fs/file.hpp"
@@ -44,11 +43,23 @@ auto open(const wchar_t* path, fs::OpenOptions opts) -> io::Result<RawFd>
     const DWORD append_mode = opts.append ? FILE_APPEND_DATA : 0U;
     const DWORD access_mode = read_mode | write_mode | append_mode;
 
-    const DWORD create_mode = opts.create_new                ? CREATE_NEW
-                              : opts.create && opts.truncate ? CREATE_ALWAYS
-                              : opts.create                  ? OPEN_ALWAYS
-                              : opts.truncate                ? TRUNCATE_EXISTING
-                                                             : OPEN_EXISTING;
+    DWORD create_mode = OPEN_EXISTING;
+    if (opts.create_new)
+    {
+        create_mode = CREATE_NEW;
+    }
+    else if (opts.create && opts.truncate)
+    {
+        create_mode = CREATE_ALWAYS;
+    }
+    else if (opts.create)
+    {
+        create_mode = OPEN_ALWAYS;
+    }
+    else if (opts.truncate)
+    {
+        create_mode = TRUNCATE_EXISTING;
+    }
 
     const DWORD share_mode = FILE_SHARE_READ | FILE_SHARE_WRITE;
     const DWORD flags = FILE_ATTRIBUTE_NORMAL;

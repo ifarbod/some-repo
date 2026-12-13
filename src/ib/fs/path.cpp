@@ -192,11 +192,6 @@ auto Path::is_dir() const -> bool
     return auto{m}.map([](const auto& meta) { return meta.is_dir(); }).unwrap_or(false);
 }
 
-auto Path::operator==(const Path& p) const -> bool
-{
-    return m_inn == p.m_inn;
-}
-
 void Path::fmt(fmt::Formatter& f) const
 {
     m_inn.fmt(f);
@@ -285,8 +280,7 @@ auto PathBuf::pop() -> bool
 
 void PathBuf::set_file_name(Str new_file_name)
 {
-    const auto old_name = this->as_path().file_name();
-    if (!old_name.is_empty())
+    if (const auto old_name = this->as_path().file_name(); !old_name.is_empty())
     {
         m_inn.truncate(m_inn.len() - old_name.len());
     }
@@ -301,8 +295,7 @@ void PathBuf::set_extension(Str new_ext)
         return;
     }
 
-    const auto old_ext = file_name.extension();
-    if (!old_ext.is_empty())
+    if (const auto old_ext = file_name.extension(); !old_ext.is_empty())
     {
         m_inn.truncate(m_inn.len() - old_ext.len() - 1);
     }

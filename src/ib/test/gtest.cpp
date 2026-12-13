@@ -113,7 +113,7 @@ public:
         {
             return true;
         }
-        return pats.iter().any([&](Str pat) { return this->match_imp(pat); });
+        return pats.iter().any([this](Str pat) { return this->match_imp(pat); });
     }
 
     auto run(bool use_color) -> bool
@@ -155,7 +155,6 @@ public:
         }
     }
 
-public:
     void fmt(auto& f) const
     {
         const auto mod = m_inn.m_mod;
@@ -206,16 +205,15 @@ struct GTestSuite
     time::Duration m_duration{};
 
 public:
-    GTestSuite(const TestMod& mod) : m_mod{mod} {}
+    explicit GTestSuite(const TestMod& mod) : m_mod{mod} {}
 
-public:
     auto match(Slice<const Str> pats) const -> bool
     {
         if (pats.is_empty())
         {
             return true;
         }
-        return pats.iter().any([&](Str pat) { return this->match_imp(pat); });
+        return pats.iter().any([this](Str pat) { return this->match_imp(pat); });
     }
 
     auto filt(Slice<const Str> pats) -> usize
@@ -331,7 +329,7 @@ private:
 
 GTestApp::GTestApp() : m_suites{} {}
 
-GTestApp::~GTestApp() {}
+GTestApp::~GTestApp() = default;
 
 void GTestApp::show_help()
 {
@@ -445,6 +443,9 @@ auto GTestApp::split_pats(Str filter) -> Vec<Str>
                         return p;  // pass '::'
                     }
                     p += 1;
+                    break;
+                default:
+                    break;
             }
         }
         return s.m_len;

@@ -1,6 +1,8 @@
 """Headless SonarLint run: drives sonarlint-ls.jar over stdio with a minimal LSP client.
 
-Usage: python tools/sonarlint_run.py [file.cpp]
+Usage:
+    python tools/sonarlint_run.py                 # every TU in the compile database
+    python tools/sonarlint_run.py <file-or-dir>...
 
 Prerequisites (see TOOLING.md): the SonarLint VS Code extension installed in
 ~/.vscode-insiders/extensions, a JDK, and a compilation database with Windows
@@ -23,8 +25,10 @@ AN = os.path.join(EXT, "analyzers")
 CFAM = os.path.join(HOME, ".vscode-insiders", "extensions", "sonarsource.sonarlint_ondemand-analyzers",
                     "sonar-cfamily-plugin", "6.78.0.96395", "sonarcfamily.jar")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TARGET = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "src", "ib", "core", "str.cpp")
+DB = os.path.join(ROOT, "build", "logs", "compile_commands_sonar.json")
 LOG = os.path.join(ROOT, "build", "logs", "sonarlint-ls.log")
+QUIET_SECONDS = 6
+FILE_TIMEOUT = 240
 
 names = ["sonargo.jar", "sonarjava.jar", "sonarjavasymbolicexecution.jar", "sonarjs.jar", "sonarphp.jar",
          "sonarpython.jar", "sonarhtml.jar", "sonarxml.jar", "sonartext.jar", "sonariac.jar",
@@ -49,7 +53,6 @@ def stderr_reader():
 
 
 threading.Thread(target=stderr_reader, daemon=True).start()
-
 messages = queue.Queue()
 
 
@@ -84,7 +87,63 @@ def uri(path):
 
 
 root_uri = uri(ROOT)
-target_uri = uri(TARGET)
+diagnostics = {}
+init_done = False
+
+
+def handle(msg):
+    global init_done
+    log("[ls] " + json.dumps(msg)[:1500])
+    if "id" in msg and "method" not in msg:
+        if msg["id"] == 1:
+            init_done = True
+        return
+    method = msg.get("method")
+    if "id" in msg:
+        params = msg.get("params") or {}
+        result = None
+        if method == "workspace/configuration":
+            result = []
+            for item in params.get("items", []):
+                if item.get("section") == "sonarlint":
+                    result.append({"pathToCompileCommands": DB})
+                else:
+                    result.append({})
+        elif method == "workspace/workspaceFolders":
+            result = [{"uri": root_uri, "name": "ib"}]
+        elif method == "sonarlint/isOpenInEditor":
+            result = True
+        elif method == "sonarlint/listFilesInFolder":
+            result = {"foundFiles": []}
+        elif method == "sonarlint/hasJoinedIdeLabs":
+            result = False
+        elif method == "sonarlint/isIgnoredByScm":
+            result = False
+        elif method == "sonarlint/shouldAnalyseFile":
+            result = True
+        send({"jsonrpc": "2.0", "id": msg["id"], "result": result})
+    elif method == "textDocument/publishDiagnostics":
+        params = msg["params"]
+        diagnostics[params["uri"]] = params.get("diagnostics", [])
+
+
+def pump(stop, timeout):
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            msg = messages.get(timeout=0.5)
+        except queue.Empty:
+            if stop():
+                return True
+            continue
+        if msg is None:
+            log("[ls] stdout closed")
+            return False
+        handle(msg)
+        if stop():
+            return True
+    return False
+
 
 send({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
     "processId": os.getpid(),
@@ -112,67 +171,45 @@ send({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "focusOnNewCode": False,
     },
 }})
+pump(lambda: init_done, 180)
+send({"jsonrpc": "2.0", "method": "initialized", "params": {}})
 
-diagnostics = {}
-opened = False
-deadline = time.time() + 900
-diag_seen_at = None
+# targets: explicit paths, or every TU in the compilation database
+targets = []
+for arg in sys.argv[1:]:
+    p = os.path.abspath(arg)
+    if os.path.isdir(p):
+        for base, _dirs, files in os.walk(p):
+            targets += [os.path.join(base, f) for f in files if f.endswith(".cpp")]
+    else:
+        targets.append(p)
+if not targets:
+    with open(DB, encoding="utf-8") as f:
+        targets = sorted({os.path.normpath(os.path.join(entry.get("directory", ROOT), entry["file"]))
+                          for entry in json.load(f)})
+targets = sorted(set(targets))
 
-while time.time() < deadline:
-    try:
-        msg = messages.get(timeout=0.5)
-    except queue.Empty:
-        msg = "none"
-    if msg is None:
-        log("[ls] stdout closed")
-        break
-    if msg == "none":
-        if opened and diag_seen_at and time.time() - diag_seen_at > 10:
-            break
-        continue
+results = {}
+for idx, target in enumerate(targets, 1):
+    target_uri = uri(target)
+    with open(target, encoding="utf-8") as f:
+        text = f.read()
+    print(f"[{idx}/{len(targets)}] {target}", flush=True)
+    diagnostics.pop(target_uri, None)
+    send({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+        "textDocument": {"uri": target_uri, "languageId": "cpp", "version": 1, "text": text}}})
+    last = [None]
 
-    log("[ls] " + json.dumps(msg)[:2000])
+    def stop(uri=target_uri, last=last):
+        if uri in diagnostics:
+            if last[0] is None:
+                last[0] = time.time()
+            return time.time() - last[0] > QUIET_SECONDS
+        return False
 
-    if "id" in msg and "method" not in msg:
-        if msg["id"] == 1:
-            send({"jsonrpc": "2.0", "method": "initialized", "params": {}})
-            with open(TARGET, "r", encoding="utf-8") as f:
-                text = f.read()
-            send({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
-                "textDocument": {"uri": target_uri, "languageId": "cpp", "version": 1, "text": text}}})
-            opened = True
-            log("[client] opened " + target_uri)
-        continue
-
-    method = msg.get("method")
-    if "id" in msg:
-        params = msg.get("params") or {}
-        result = None
-        if method == "workspace/configuration":
-            result = []
-            for item in params.get("items", []):
-                if item.get("section") == "sonarlint":
-                    result.append({"pathToCompileCommands": os.path.join(ROOT, "build", "logs", "compile_commands_sonar.json")})
-                else:
-                    result.append({})
-        elif method == "workspace/workspaceFolders":
-            result = [{"uri": root_uri, "name": "ib"}]
-        elif method == "sonarlint/isOpenInEditor":
-            result = True
-        elif method == "sonarlint/listFilesInFolder":
-            result = {"foundFiles": []}
-        elif method == "sonarlint/hasJoinedIdeLabs":
-            result = False
-        elif method == "sonarlint/isIgnoredByScm":
-            result = False
-        elif method == "sonarlint/shouldAnalyseFile":
-            result = True
-        send({"jsonrpc": "2.0", "id": msg["id"], "result": result})
-    elif method == "textDocument/publishDiagnostics":
-        params = msg["params"]
-        diagnostics[params["uri"]] = params.get("diagnostics", [])
-        if params["uri"] == target_uri:
-            diag_seen_at = time.time()
+    pump(stop, FILE_TIMEOUT)
+    send({"jsonrpc": "2.0", "method": "textDocument/didClose", "params": {"textDocument": {"uri": target_uri}}})
+    results[target] = diagnostics.get(target_uri, [])
 
 try:
     send({"jsonrpc": "2.0", "id": 2, "method": "shutdown", "params": None})
@@ -182,9 +219,22 @@ except Exception:
 time.sleep(1)
 proc.kill()
 
-diags = diagnostics.get(target_uri, [])
-print(f"diagnostics for {TARGET}: {len(diags)}")
-for d in diags:
-    rule = (d.get("code") or "")
-    line = d.get("range", {}).get("start", {}).get("line", -1) + 1
-    print(f"  {line}: [{rule}] {d.get('message')}")
+by_rule = {}
+total = 0
+print("\n===== RESULTS =====")
+for target, diags in results.items():
+    if not diags:
+        continue
+    print(f"\n{os.path.relpath(target, ROOT)}: {len(diags)}")
+    for d in diags:
+        rule = d.get("code") or ""
+        line = d.get("range", {}).get("start", {}).get("line", -1) + 1
+        msg = (d.get("message") or "").splitlines()[0]
+        print(f"  {line}: [{rule}] {msg}")
+        by_rule[rule] = by_rule.get(rule, 0) + 1
+        total += 1
+
+print("\n===== BY RULE =====")
+for rule, count in sorted(by_rule.items(), key=lambda kv: -kv[1]):
+    print(f"{count:5} {rule}")
+print(f"{total:5} TOTAL")

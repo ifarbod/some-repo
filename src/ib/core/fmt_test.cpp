@@ -230,7 +230,7 @@ IB_TEST(named_enum)
     ib::assert_eq(format("{}", E1::B), "B");
 }
 
-enum E2
+enum class E2
 {
     X = -1,
     Y,

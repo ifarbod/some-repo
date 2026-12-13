@@ -182,8 +182,7 @@ auto create_dir_all(Path path) -> io::Result<>
         return Ok{};
     }
 
-    const auto err = fs::create_dir(path).err();
-    if (!err || *err == io::Error::AlreadyExists)
+    if (const auto err = fs::create_dir(path).err(); !err || *err == io::Error::AlreadyExists)
     {
         return Ok{};
     }

@@ -119,7 +119,8 @@ auto CharSearcher::next() -> SearchStep
         return {SearchStep::Done};
     }
 
-    const auto ch = m_haystack[m_finger++];
+    const auto ch = m_haystack[m_finger];
+    m_finger++;
     if (ch == m_needle)
     {
         return {SearchStep::Match, {m_finger - 1, m_finger}};
@@ -170,8 +171,7 @@ auto StrSearcher::next() -> SearchStep
     }
 
     const auto va = Slice{m_haystack.m_ptr + m_finger, m_needle.m_len};
-    const auto vb = Slice{m_needle.m_ptr, m_needle.m_len};
-    if (va != vb)
+    if (const auto vb = Slice{m_needle.m_ptr, m_needle.m_len}; va != vb)
     {
         m_finger += 1;
         return {SearchStep::Reject, {m_finger - 1, m_finger}};
@@ -201,8 +201,7 @@ auto StrSearcher::next_back() -> SearchStep
     }
 
     const auto va = Slice{m_needle.m_ptr, m_needle.m_len};
-    const auto vb = Slice{m_haystack.m_ptr + m_finger_back - m_needle.m_len, m_needle.m_len};
-    if (va != vb)
+    if (const auto vb = Slice{m_haystack.m_ptr + m_finger_back - m_needle.m_len, m_needle.m_len}; va != vb)
     {
         m_finger_back -= 1;
         return {SearchStep::Reject, {m_finger_back, m_finger_back + 1}};
@@ -219,7 +218,8 @@ auto CharPredicateSearcher::next() -> SearchStep
         return {SearchStep::Done};
     }
 
-    const auto ch = m_haystack[m_finger++];
+    const auto ch = m_haystack[m_finger];
+    m_finger++;
     if (m_pred(ch))
     {
         return {SearchStep::Match, {m_finger - 1, m_finger}};
@@ -237,7 +237,8 @@ auto CharPredicateSearcher::next_back() -> SearchStep
         return {SearchStep::Done};
     }
 
-    const auto ch = m_haystack[--m_finger_back];
+    m_finger_back--;
+    const auto ch = m_haystack[m_finger_back];
     if (m_pred(ch))
     {
         return {SearchStep::Match, {m_finger_back, m_finger_back + 1}};
@@ -304,8 +305,7 @@ public:
             return 10;
         }
 
-        const auto h = m_ptr[0];
-        if (h != '0')
+        if (const auto h = m_ptr[0]; h != '0')
         {
             return 10;
         }
@@ -389,8 +389,7 @@ struct FromStr<T>
 
         auto r = NumReader{s.ptr(), s.ptr() + s.len()};
 
-        const auto sign = r.next_sign();
-        if (sign == -1)
+        if (const auto sign = r.next_sign(); sign == -1)
         {
             return {};
         }

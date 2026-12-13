@@ -97,7 +97,7 @@ void WCString::push_str(Str s)
     }
 
     m_buf.reserve(s.len());
-    s.chars().for_each([&](char32_t ch) { this->push(ch); });
+    s.chars().for_each([this](char32_t ch) { this->push(ch); });
 
     return;
 }

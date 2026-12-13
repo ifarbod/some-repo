@@ -47,7 +47,7 @@ auto TestFn::run() const -> bool
 
 TestMod::TestMod(Str name) : m_name{name} {}
 
-TestMod::~TestMod() {}
+TestMod::~TestMod() = default;
 
 TestMod::TestMod(TestMod&&) = default;
 
@@ -68,7 +68,7 @@ auto TestMod::tests() const -> Slice<const TestFn>
     return m_tests.as_slice();
 }
 
-void TestMod::regist(TestFn test)
+void TestMod::regist(const TestFn& test)
 {
     m_tests.push(test);
 }
@@ -100,7 +100,7 @@ public:
         return ret;
     }
 
-    void regist(TestFn test)
+    void regist(const TestFn& test)
     {
         auto& mod = this->regist_mod(test.m_mod);
         mod.regist(test);
@@ -109,7 +109,7 @@ public:
 
 auto mods() -> Slice<const TestMod>
 {
-    static auto& ctx = TestManager::instance();
+    static const auto& ctx = TestManager::instance();
     return ctx.mods();
 }
 

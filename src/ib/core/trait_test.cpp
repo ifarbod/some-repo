@@ -32,6 +32,7 @@ struct B
 struct C
 {
     C() = default;
+    // deliberately non-trivial: the trait tests assert that C is neither drop- nor copyable
     ~C() {}
 
     C(C&&) = default;
@@ -53,7 +54,8 @@ struct X
     X(const X&)
     requires(trait::tv_copy_<T>) = default;
     X(X&&)
-    requires(!trait::tv_copy_<T>) {
+        requires(!trait::tv_copy_<T>)
+    {
     }
 };
 

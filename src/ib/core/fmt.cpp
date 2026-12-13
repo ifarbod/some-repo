@@ -109,8 +109,8 @@ auto frexp10(f64 uflt, i32* exp)
 
 auto prec_ratio(u32 precision) -> u64
 {
-    constexpr u64 EXP_10 = u64(1e10);   // 1e10
-    constexpr u64 EXP_MAX = u64(1e19);  // 1e19
+    constexpr auto EXP_10 = u64(1e10);   // 1e10
+    constexpr auto EXP_MAX = u64(1e19);  // 1e19
     constexpr u64 EXP_TBL[10] = {1U, 10U, 100U, 1000U, 10000U, 100000U, 1000000U, 10000000U, 100000000U, 1000000000U};
 
     if (precision < 10)
@@ -235,8 +235,7 @@ public:
 
         const auto uval = __builtin_fabs(val);
         const auto upcase = chr::is_upcase(type);
-        const auto use_exp = type == 'e' || type == 'E' || uval >= MAX_UVAL;
-        if (use_exp)
+        if (const auto use_exp = type == 'e' || type == 'E' || uval >= MAX_UVAL; use_exp)
         {
             const auto [base, iexp] = build_exp(uval, precision);
             this->write_exp(base, iexp, upcase);
@@ -336,8 +335,7 @@ private:
         // write digits
         const auto upcase = 'A' <= type && type <= 'Z';
         const auto digits = upcase ? digits_upper : digits_lower;
-        auto uval = val > 0 ? val : 0 - val;
-        if (uval == 0)
+        if (auto uval = val > 0 ? val : 0 - val; uval == 0)
         {
             this->push('0');
         }
@@ -735,9 +733,8 @@ void Formatter::Block::indent()
 void Formatter::Block::finish(Str begin, Str end)
 {
     const auto is_pretty = m_fmt.m_spec.m_alt == '#';
-    const auto has_fields = m_fields > 0;
 
-    if (has_fields)
+    if (const auto has_fields = m_fields > 0; has_fields)
     {
         if (is_pretty)
         {

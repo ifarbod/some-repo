@@ -206,7 +206,7 @@ public:
     auto unuset_args_cnt() const -> usize
     {
         auto accum = 0U;
-        for (auto& item : m_items)
+        for (const auto& item : m_items)
         {
             if (item.m_type != Item::Arg)
             {
@@ -316,7 +316,7 @@ private:
 
 Clap::Clap(Str name) : m_name{String::from(name)} {}
 
-Clap::~Clap() {}
+Clap::~Clap() = default;
 
 void Clap::set_author(Str s)
 {

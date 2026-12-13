@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/sys/windows/ffi.hpp"
-
 #include <Windows.h>
 
 namespace ib::sys::windows

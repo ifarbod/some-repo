@@ -58,7 +58,7 @@ static auto make_lib_path(Str name) -> OsString
     return builder.build(name);
 }
 
-Library::Library() {}
+Library::Library() = default;
 
 Library::~Library()
 {

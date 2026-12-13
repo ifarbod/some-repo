@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/sys/windows/sync.hpp"
-
 #include <Windows.h>
 
 namespace ib::sys::windows
@@ -14,7 +13,7 @@ Mutex::Mutex()
     ::InitializeSRWLock(&m_raw);
 }
 
-Mutex::~Mutex() {}
+Mutex::~Mutex() = default;
 
 void Mutex::lock()
 {
@@ -37,7 +36,7 @@ Condvar::Condvar()
     ::InitializeConditionVariable(&m_raw);
 }
 
-Condvar::~Condvar() {}
+Condvar::~Condvar() = default;
 
 void Condvar::notify_one()
 {

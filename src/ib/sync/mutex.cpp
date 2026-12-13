@@ -51,8 +51,7 @@ public:
 
     bool try_lock()
     {
-        const auto current_id = thread::current_id();
-        if (m_owner.contains(current_id))
+        if (const auto current_id = thread::current_id(); m_owner.contains(current_id))
         {
             m_lock_count += 1;
         }
@@ -137,8 +136,7 @@ auto ReentrantLock::lock() const -> Guard
 auto ReentrantLock::try_lock() const -> Option<Guard>
 {
     auto inn = ptr::cast_mut(&*m_inn);
-    const auto ret = inn->try_lock();
-    if (!ret)
+    if (const auto ret = inn->try_lock(); !ret)
     {
         return None{};
     }

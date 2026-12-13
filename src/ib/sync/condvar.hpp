@@ -26,8 +26,8 @@ public:
     void notify_one();
     void notify_all();
 
-    void wait(Mutex::Guard& lock);
-    auto wait_timeout(Mutex::Guard& lock, time::Duration dur) -> bool;
+    void wait(const Mutex::Guard& lock);
+    auto wait_timeout(const Mutex::Guard& lock, time::Duration dur) -> bool;
 
     void wait_while(Mutex::Guard& lock, auto&& cond)
     {

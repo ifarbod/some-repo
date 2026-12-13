@@ -62,7 +62,7 @@ auto Builder::spawn_unchecked(Box<void()> fun) -> JoinHandle
     return JoinHandle{{sys_thread.m_handle}};
 }
 
-Scope::Scope() {}
+Scope::Scope() = default;
 
 Scope::~Scope()
 {

@@ -37,7 +37,7 @@ public:
     auto name() const -> Str;
     auto count() const -> usize;
     auto tests() const -> Slice<const TestFn>;
-    void regist(TestFn test);
+    void regist(const TestFn& test);
 };
 
 auto mods() -> Slice<const TestMod>;

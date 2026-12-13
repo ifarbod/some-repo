@@ -32,8 +32,7 @@ auto StackFrame::from_addr(const void* ptr) -> StackFrame
     auto fl = ::IMAGEHLP_LINE64{};
     fl.SizeOfStruct = sizeof(::IMAGEHLP_LINE64);
 
-    auto fl_disp = 0UL;
-    if (::SymGetLineFromAddr64(proc, addr, &fl_disp, &fl))
+    if (auto fl_disp = 0UL; ::SymGetLineFromAddr64(proc, addr, &fl_disp, &fl))
     {
         res.file = fl.FileName;
     }
@@ -48,8 +47,7 @@ auto StackFrame::from_addr(const void* ptr) -> StackFrame
     sym.MaxNameLen = sizeof(sym._NameBuf);
 
     auto sym_disp = 0ULL;
-    auto sym_stat = ::SymFromAddr(proc, addr, &sym_disp, &sym);
-    if (sym_stat)
+    if (const auto sym_stat = ::SymFromAddr(proc, addr, &sym_disp, &sym); sym_stat)
     {
         const auto ret = ::UnDecorateSymbolName(sym.Name, res.func, sizeof(res.func), UNDNAME_COMPLETE);
         if (ret == 0 || ret > sizeof(res.func))
@@ -68,8 +66,7 @@ auto Backtrace::capture() -> Backtrace
     static_cast<void>(init);
 
     auto res = Backtrace{};
-    const auto ret = ::RtlCaptureStackBackTrace(0, MAX_FRAME, res.m_frames, nullptr);
-    if (ret >= 0 && ret <= int(MAX_FRAME))
+    if (const auto ret = usize(::RtlCaptureStackBackTrace(0, MAX_FRAME, res.m_frames, nullptr)); ret <= MAX_FRAME)
     {
         res.m_len = ret;
     }

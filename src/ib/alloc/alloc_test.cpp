@@ -42,7 +42,7 @@ IB_TEST(global_shrink)
 
     auto* new_ptr = a.shrink(ptr, layout, Layout::array<u64>(16));
     ib::assert_ne(new_ptr, nullptr);
-    a.deallocate(new_ptr, Layout{}.array<u64>(16));
+    a.deallocate(new_ptr, Layout::array<u64>(16));
 }
 
 }  // namespace ib::alloc::test

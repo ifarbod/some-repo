@@ -13,7 +13,7 @@ namespace ib::io
 
 struct Stdout::Inn
 {
-    BufWriter<sys::StdIo> m_inn{m_inn.new_(sys::StdIo::Output())};
+    BufWriter<sys::StdIo> m_inn{BufWriter<sys::StdIo>::new_(sys::StdIo::Output())};
     sync::ReentrantLock m_mtx{};
 
 public:
@@ -127,7 +127,7 @@ void Stderr::flush()
 
 Stdout::LockGuard::LockGuard(Inn& inn, sync::ReentrantLock::Guard lock) : m_inn{inn}, m_lock{mem::move(lock)} {}
 
-Stdout::LockGuard::~LockGuard() {}
+Stdout::LockGuard::~LockGuard() = default;
 
 void Stdout::LockGuard::flush()
 {
@@ -141,9 +141,9 @@ void Stdout::LockGuard::write_str(Str s)
 
 Stderr::LockGuard::LockGuard(Inn& inn, sync::ReentrantLock::Guard lock) : m_inn{inn}, m_lock{mem::move(lock)} {}
 
-Stderr::LockGuard::~LockGuard() {}
+Stderr::LockGuard::~LockGuard() = default;
 
-void Stderr::LockGuard::flush() {}
+void Stderr::LockGuard::flush() {}  // stderr is unbuffered, nothing to flush
 
 void Stderr::LockGuard::write_str(Str s)
 {

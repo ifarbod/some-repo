@@ -81,7 +81,7 @@ void ConsoleBackend::push(const Record& record)
     io::Stdout().write_str(msg);
 }
 
-void ConsoleBackend::flush() {}
+void ConsoleBackend::flush() {}  // the console handle is unbuffered, nothing to flush
 
 FileBackend::FileBackend(fs::File file) : m_file{mem::move(file)} {}
 

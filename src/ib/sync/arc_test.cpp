@@ -70,6 +70,9 @@ IB_TEST(cross_thread)
     public:
         Shared(u32* observe, i32& cnt) : m_observe{observe}, m_cnt{&cnt} { *m_cnt += 1; }
 
+        Shared(const Shared&) = delete;
+        auto operator=(const Shared&) -> Shared& = delete;
+
         ~Shared()
         {
             if (!m_cnt)

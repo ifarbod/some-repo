@@ -38,7 +38,7 @@ public:
 
 public:
     // trait: ops::Eq
-    auto operator==(const Path& p) const -> bool;
+    auto operator==(const Path& p) const -> bool = default;
 
     // trait: fmt::Display
     void fmt(fmt::Formatter& f) const;

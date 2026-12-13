@@ -113,14 +113,14 @@ IB_TEST(serde_seq)
 
 IB_TEST(serde_map)
 {
-    // {"a":1,"b":2}
+    // round trip: {"a":1,"b":2}
     {
         auto dict = collections::HashMap<String, i32>{};
         dict.insert(String::from("a"), 1);
         dict.insert(String::from("b"), 2);
-        ib::assert_eq(json::to_string(dict), "{\"a\": 1, \"b\": 2}");
+        ib::assert_eq(json::to_string(dict), R"({"a": 1, "b": 2})");
 
-        auto des = Deserializer::from_str("{\"a\":1,\"b\":2}");
+        auto des = Deserializer::from_str(R"({"a":1,"b":2})");
         dict.clear();
         ib::assert_eq(dict.len(), 0U);
 
