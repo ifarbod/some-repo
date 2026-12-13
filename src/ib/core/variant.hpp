@@ -261,7 +261,7 @@ public:
 
     ~Variant()
     {
-        detail::imap<N>(m_tag, [&](auto I) { mem::drop(I[m_inn]); });
+        detail::imap<N>(m_tag, [&]([[maybe_unused]] auto I) { mem::drop(I[m_inn]); });
         m_tag = 0xFF;
     }
 
@@ -274,7 +274,7 @@ public:
     {
         if (this != &other)
         {
-            detail::imap<N>(m_tag, [&](auto I) { mem::drop(I[m_inn]); });
+            detail::imap<N>(m_tag, [&]([[maybe_unused]] auto I) { mem::drop(I[m_inn]); });
             m_tag = other.m_tag;
             detail::imap<N>(m_tag, [&](auto I) { ptr::write(&I[m_inn], mem::move(I[other.m_inn])); });
         }
