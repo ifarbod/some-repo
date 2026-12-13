@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LicenseRef-Proprietary
 
-name: Linux (GCC)
+name: Linux (glibc GCC)
 
 on:
   push:

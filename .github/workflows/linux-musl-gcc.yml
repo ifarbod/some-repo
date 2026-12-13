@@ -1,0 +1,47 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+name: Linux (musl GCC)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    name: Linux musl ${{ matrix.arch }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    # musl libc: the same code built against Alpine's toolchain
+    container: alpine:edge
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64]
+        mode: [releasedbg]
+
+    steps:
+      - name: Install dependencies
+        run: |
+          apk update
+          apk add --no-cache git gcc g++ musl-dev
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Configure
+        # Alpine ships GCC 15, the gate is lowered for this experimental job
+        run: xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} --cxflags=-DIB_MIN_GCC=15
+
+      - name: Build
+        run: xmake -y -j$(nproc)
+
+      - name: Test
+        run: xmake run

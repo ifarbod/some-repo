@@ -37,7 +37,11 @@
 #error "Clang version 21 or higher is required"
 #endif
 #elif IB_COMPILER_GCC
-#if __GNUC__ < 16
+// an experimental toolchain (e.g. musl CI) can lower the requirement with -DIB_MIN_GCC=15
+#ifndef IB_MIN_GCC
+#define IB_MIN_GCC 16
+#endif
+#if __GNUC__ < IB_MIN_GCC
 #error "GCC version 16 or higher is required"
 #endif
 #elif IB_COMPILER_MSVC
