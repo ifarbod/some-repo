@@ -31,6 +31,10 @@ namespace ib::bench
 // The version the reports state: the upstream release the port follows, marked as the ib port.
 auto version() -> Str;
 
+// Runs the benchmarks that are registered with the process, as the command line asks. Returns the exit code
+// for `main`.
+auto run(i32 argc, const char* argv[]) -> i32;
+
 // The base of benchmarks that share set-up and tear-down. `BENCHMARK_F` makes one object per registered
 // benchmark and calls `set_up`, the benchmark body and `tear_down` on it for every run. The object lives as long
 // as the process, so what one run leaves in its members the next run finds. A fixture replaces `set_up` and

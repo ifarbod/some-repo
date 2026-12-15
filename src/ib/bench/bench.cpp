@@ -7,12 +7,51 @@
 
 #include "ib/bench/bench.hpp"
 
+#include "ib/io/stdio.hpp"
+
 namespace ib::bench
 {
 
 auto version() -> Str
 {
     return "v1.10.0-ib";
+}
+
+auto run(i32 argc, const char* argv[]) -> i32
+{
+    auto list_tests = false;
+    for (auto i = 1; i < argc; ++i)
+    {
+        const auto arg = Str::from_cstr(argv[i]);
+        if (arg == "--benchmark_list_tests" || arg == "--benchmark_list_tests=true")
+        {
+            list_tests = true;
+        }
+    }
+
+    auto instances = Vec<Instance>{};
+    auto err = String{};
+    if (!Registry::global().find(instances, err))
+    {
+        io::eprint("{}", err);
+        return 1;
+    }
+    if (!err.is_empty())
+    {
+        io::eprint("{}", err);
+    }
+
+    if (!list_tests)
+    {
+        io::eprintln("ib-bench: running benchmarks arrives with the runner, pass --benchmark_list_tests to list them");
+        return 1;
+    }
+
+    for (const auto& instance : instances)
+    {
+        io::println("{}", instance.name().str());
+    }
+    return 0;
 }
 
 auto time_unit_from_str(Str s) -> Option<TimeUnit>

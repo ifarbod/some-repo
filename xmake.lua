@@ -154,11 +154,26 @@ add_cxflags("/utf-8", { tools = { "cl", "clang_cl" } })
 
 -- MARK: targets
 
+-- what the executables need on top of the library: system libraries, and on wasm the pthread flags
+local function add_executable_settings()
+    if is_plat("linux") then
+        add_syslinks("dl", "pthread", "m", "rt")
+    elseif is_plat("bsd") then
+        add_syslinks("pthread", "m")
+    elseif is_plat("wasm") then
+        -- node runs the .js glue, and the thread/synchronization modules need pthreads
+        set_extension(".js")
+        add_cxflags("-pthread")
+        add_ldflags("-pthread", { force = true })
+    end
+end
+
 target("ib", function()
     set_default(true)
     set_kind("static")
 
-    add_files("src/ib/**.cpp|**_test.cpp|sys/**.cpp")
+    -- the tests and the benchmark suites are compiled into their own executables
+    add_files("src/ib/**.cpp|**_test.cpp|**_bench.cpp|sys/**.cpp")
 
     if is_plat("windows", "mingw") then
         add_files("src/ib/sys/windows/*.cpp")
@@ -189,14 +204,17 @@ target("ib-test", function()
 
     add_files("src/ib/**_test.cpp")
 
-    if is_plat("linux") then
-        add_syslinks("dl", "pthread", "m", "rt")
-    elseif is_plat("bsd") then
-        add_syslinks("pthread", "m")
-    elseif is_plat("wasm") then
-        -- node runs the .js glue, and the thread/synchronization modules need pthreads
-        set_extension(".js")
-        add_cxflags("-pthread")
-        add_ldflags("-pthread", { force = true })
-    end
+    add_executable_settings()
+end)
+
+-- the benchmark suites (`*_bench.cpp`, next to the module they measure) and the runner
+target("ib-bench", function()
+    -- built on demand, so the usual library build stays fast: xmake build ib-bench
+    set_default(false)
+    set_kind("binary")
+    add_deps("ib")
+
+    add_files("src/ib/**_bench.cpp", "tools/bench/main.cpp")
+
+    add_executable_settings()
 end)
