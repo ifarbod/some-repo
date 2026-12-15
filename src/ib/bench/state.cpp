@@ -18,9 +18,9 @@ auto UserCounters::find(Str name) const -> Option<const Counter&>
 {
     for (const auto& entry : m_entries)
     {
-        if (entry.name == name)
+        if (entry->name == name)
         {
-            return entry.counter;
+            return entry->counter;
         }
     }
     return {};
@@ -30,9 +30,9 @@ auto UserCounters::find_mut(Str name) -> Option<Counter&>
 {
     for (auto& entry : m_entries)
     {
-        if (entry.name == name)
+        if (entry->name == name)
         {
-            return entry.counter;
+            return entry->counter;
         }
     }
     return {};
@@ -44,17 +44,17 @@ auto UserCounters::get_or_insert(Str name) -> Counter&
     auto pos = usize{0};
     for (; pos < m_entries.len(); ++pos)
     {
-        const auto order = m_entries[pos].name.as_str().cmp(name);
+        const auto order = m_entries[pos]->name.as_str().cmp(name);
         if (order == 0)
         {
-            return m_entries[pos].counter;
+            return m_entries[pos]->counter;
         }
         if (order > 0)
         {
             break;
         }
     }
-    return m_entries.insert(pos, Entry{String::from(name), Counter{}}).counter;
+    return m_entries.insert(pos, Box<Entry>::new_(String::from(name), Counter{}))->counter;
 }
 
 void UserCounters::set(Str name, Counter counter)
@@ -68,7 +68,7 @@ auto UserCounters::clone() const -> UserCounters
     res.m_entries.reserve(m_entries.len());
     for (const auto& entry : m_entries)
     {
-        res.m_entries.push(Entry{entry.name.clone(), entry.counter});
+        res.m_entries.push(Box<Entry>::new_(entry->name.clone(), entry->counter));
     }
     return res;
 }
@@ -78,17 +78,17 @@ void UserCounters::increment(const UserCounters& other)
     // the counters that are in both, or only here
     for (auto& entry : m_entries)
     {
-        if (const auto counter = other.find(entry.name.as_str()))
+        if (const auto counter = other.find(entry->name.as_str()))
         {
-            entry.counter.value += counter->value;
+            entry->counter.value += counter->value;
         }
     }
     // the counters that are only in `other`
     for (const auto& entry : other.m_entries)
     {
-        if (this->find(entry.name.as_str()).is_none())
+        if (this->find(entry->name.as_str()).is_none())
         {
-            this->set(entry.name.as_str(), entry.counter);
+            this->set(entry->name.as_str(), entry->counter);
         }
     }
 }
@@ -125,7 +125,7 @@ void UserCounters::finish(IterationCount iterations, f64 cpu_time, f64 num_threa
 {
     for (auto& entry : m_entries)
     {
-        entry.counter.value = finish_counter(entry.counter, iterations, cpu_time, num_threads);
+        entry->counter.value = finish_counter(entry->counter, iterations, cpu_time, num_threads);
     }
 }
 
@@ -141,7 +141,7 @@ auto UserCounters::same_names(const UserCounters& other) const -> bool
     }
     for (const auto& entry : m_entries)
     {
-        if (other.find(entry.name.as_str()).is_none())
+        if (other.find(entry->name.as_str()).is_none())
         {
             return false;
         }

@@ -200,6 +200,12 @@ struct Counter
 
 // The counters of one benchmark run, by name. They are kept sorted by name, which is the order the reports
 // print them in.
+//
+// A counter stays where it is for as long as the set lives. A reference to one holds while others are added,
+// as it does in the map upstream keeps its counters in:
+//
+//   auto& hits = state.counter("hits");
+//   auto& misses = state.counter("misses");   // `hits` is still good
 class UserCounters
 {
 public:
@@ -209,17 +215,51 @@ public:
         Counter counter;
     };
 
+    // The entries in the order of their names, for a range-based for loop.
+    class Entries
+    {
+        Slice<const Box<Entry>> m_inn;
+
+    public:
+        class Iter
+        {
+            const Box<Entry>* m_ptr;
+
+        public:
+            explicit Iter(const Box<Entry>* ptr) : m_ptr{ptr} {}
+
+            auto operator*() const -> const Entry& { return **m_ptr; }
+
+            auto operator++() -> Iter&
+            {
+                ++m_ptr;
+                return *this;
+            }
+
+            auto operator==(const Iter& other) const -> bool = default;
+        };
+
+        explicit Entries(Slice<const Box<Entry>> inn) : m_inn{inn} {}
+
+        auto len() const -> usize { return m_inn.len(); }
+
+        auto operator[](usize idx) const -> const Entry& { return *m_inn[idx]; }
+
+        auto begin() const -> Iter { return Iter{m_inn.m_ptr}; }
+
+        auto end() const -> Iter { return Iter{m_inn.m_ptr + m_inn.len()}; }
+    };
+
 private:
-    Vec<Entry> m_entries;
+    // each entry in an allocation of its own, which is what keeps it in place
+    Vec<Box<Entry>> m_entries;
 
 public:
     auto len() const -> usize { return m_entries.len(); }
 
     auto is_empty() const -> bool { return m_entries.is_empty(); }
 
-    auto entries() const -> Slice<const Entry> { return m_entries.as_slice(); }
-
-    auto entries_mut() -> Slice<Entry> { return m_entries.as_mut_slice(); }
+    auto entries() const -> Entries { return Entries{m_entries.as_slice()}; }
 
     auto find(Str name) const -> Option<const Counter&>;
     auto find_mut(Str name) -> Option<Counter&>;
@@ -230,6 +270,8 @@ public:
     // Sets the counter called `name`, adding it when it is not there yet.
     void set(Str name, Counter counter);
 
+    // Makes room for the places of `additional` more counters. The counters themselves are allocated as they
+    // are added.
     void reserve(usize additional) { m_entries.reserve(additional); }
 
     void clear() { m_entries.clear(); }
@@ -379,7 +421,22 @@ public:
     // A note that is printed next to the result.
     void set_label(Str label);
 
-    // The counters this run reports.
+    // Sets the counter called `name` to `value`. The flags say what becomes of the value when the run is
+    // reported, see `Counter`: as it is, as a rate per second, per iteration, per thread, or inverted.
+    //
+    // The first call for a name adds the counter, which allocates. Do it before the loop. A counter that is
+    // there keeps its place, so setting it again does not allocate, and neither does `counter`.
+    void set_counter(Str name, f64 value, u32 flags = Counter::DEFAULTS, Counter::OneK one_k = Counter::OneK::Is1000)
+    {
+        m_counters.set(name, Counter{value, flags, one_k});
+    }
+
+    // The counter called `name`, to read it or to count in it: `state.counter("misses").value += 1.0`. It is
+    // added with a value of zero when it is not there yet.
+    auto counter(Str name) -> Counter& { return m_counters.get_or_insert(name); }
+
+    // All counters this run reports, with the two rates of `set_bytes_processed` and `set_items_processed`
+    // among them.
     auto counters() -> UserCounters& { return m_counters; }
 
     auto counters() const -> const UserCounters& { return m_counters; }
