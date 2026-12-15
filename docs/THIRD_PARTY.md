@@ -76,7 +76,9 @@ The table is filled in as each milestone lands.
 | `include/benchmark/counter.h`, `include/benchmark/state.h`, `src/counter.cc`, `src/benchmark.cc` (the `State` members) | `src/ib/bench/state.{hpp,cpp}` | Counters live in a vector sorted by name instead of a `std::map`. |
 | `src/benchmark_runner.{h,cc}`, `src/thread_manager.h`, `src/mutex.h`, the `Run` type of `include/benchmark/reporter.h` and `src/reporter.cc` | `src/ib/bench/runner.{hpp,cpp}` | The flags the runner read from globals are a `RunOptions` argument. The memory manager, the profiler manager and perf counters are not ported. |
 | `include/benchmark/utils.h`, `src/benchmark.cc` (`UseCharPointer`) | `src/ib/bench/bench.{hpp,cpp}` | `do_not_optimize`, `clobber_memory`. |
-| `test/donotoptimize_test.cc` | `src/ib/bench/bench_test.cpp` | Rewritten for `IB_TEST`, with a test that shows the barrier keeping a loop alive. |
+| `test/donotoptimize_test.cc`, `test/overload_test.cc` | `src/ib/bench/bench_test.cpp` | Rewritten for `IB_TEST`, with a test that shows the barrier keeping a loop alive. |
+| `test/min_time_parse_gtest.cc` | `src/ib/bench/runner_test.cpp` | The malformed values are refused where upstream dies of them. The other tests of the file are new. |
+| `test/time_unit_gtest.cc` | `src/ib/bench/registry_test.cpp` | The default unit is an argument instead of a global. |
 | `src/statistics.{h,cc}` | `src/ib/bench/stats.{hpp,cpp}` | Carries its own sort for the median. The minimum and the maximum are additions. |
 | `test/statistics_gtest.cc` | `src/ib/bench/stats_test.cpp` | The first four tests. The others are new. |
 | `include/benchmark/sysinfo.h`, `src/sysinfo.cc`, `src/timers.cc` (`LocalDateTimeString`) | `src/ib/bench/sysinfo.{hpp,cpp}` | Windows, Linux, macOS and FreeBSD. The CPU name is an addition. Nothing is estimated: upstream measures the CPU frequency when the system does not tell it, the port leaves it unknown. |
@@ -95,6 +97,28 @@ The table is filled in as each milestone lands.
 | `test/user_counters_tabular_test.cc` | `src/ib/bench/user_counters_tabular_test.cpp` | A golden suite, on clocks that every thread has for itself. |
 | `test/user_counters_thousands_test.cc` | `src/ib/bench/user_counters_thousands_test.cpp` | A golden suite. |
 | `test/output_test.h`, `test/output_test_helper.cc` (the reporter that fans out to three, the checks of results) | `src/ib/bench/golden/suite.hpp` | Not a port: upstream's helper matches regular expressions. What is taken over is the idea of one run reported three ways. |
+| `test/basic_test.cc` | `src/ib/bench/basic_test.cpp` | The benchmarks take their time on clocks that only they move, here and in every file below. The test says what they must have reported. |
+| `test/options_test.cc` | `src/ib/bench/options_test.cpp` | |
+| `test/fixture_test.cc`, `test/templated_fixture_test.cc`, `test/templated_fixture_method_test.cc` | `src/ib/bench/fixture_test.cpp` | The fixture templates have names of their own: the three share a file. |
+| `test/multiple_ranges_test.cc`, `test/args_product_test.cc` | `src/ib/bench/multiple_ranges_test.cpp` | |
+| `test/register_benchmark_test.cc` | `src/ib/bench/register_benchmark_test.cpp` | Registers with a registry of the test's own and clears that. |
+| `test/skip_with_error_test.cc` | `src/ib/bench/skip_with_error_test.cpp` | |
+| `test/benchmark_setup_teardown_test.cc`, `test/benchmark_setup_teardown_cb_types_gtest.cc` | `src/ib/bench/setup_teardown_test.cpp` | The count upstream calls indeterministic is an exact one. Of the callback types, a lambda without captures: a callback is a function pointer. |
+| `test/scoped_pause_test.cc` | `src/ib/bench/scoped_pause_test.cpp` | With a second benchmark that the runner times. |
+| `test/benchmark_min_time_flag_iters_test.cc`, `test/benchmark_min_time_flag_time_test.cc`, `test/spec_arg_test.cc` | `src/ib/bench/min_time_flag_test.cpp` | The flags are parsed into an `Options` instead of set in globals. |
+| `test/benchmark_test.cc` | `src/ib/bench/benchmark_test.cpp` | `ib`'s containers in place of the standard ones. The longest loops are cut down, the file says where. |
+| `test/reporter_output_test.cc` | `src/ib/bench/reporter_output_test.cpp` | A golden suite. A manual iteration time is 2^-23 s instead of 150 ns. The benchmark upstream has switched off is on. |
+| `test/repetitions_test.cc` | `src/ib/bench/repetitions_test.cpp` | A golden suite. |
+| `test/display_aggregates_only_test.cc`, `test/report_aggregates_only_test.cc` | `src/ib/bench/aggregates_only_test.cpp` | The report of the file is a string. Two aggregates more than upstream. |
+
+Not ported from `test/`: the tests of what the port leaves out (the memory
+manager, the profiler manager, perf counters, `--v`, random interleaving), the
+tests of the build itself (`link_main_test`, `cxx11_test`, the assembly tests),
+`map_test`, which is a benchmark of `std::map`, `locale_impermeability_test`,
+because nothing here reads a locale, and `internal_threading_test` and
+`manual_threading_test`, which sleep and spin for real and compare the times
+within a tolerance. The choice of clocks that those two are about is tested in
+`runner_threads_test.cpp`, on clocks that the test moves.
 
 ## EASTL
 

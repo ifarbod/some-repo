@@ -648,10 +648,24 @@ an updated checklist in this file (or in the PR description).
 
 ### M6 — Ported test suite and hot-path audit
 
-- [ ] `bench: Port the upstream benchmark unit tests`
-- [ ] `bench: Add the allocation-free hot-path test`
-- [ ] `bench: Add the harness self-benchmarks`
+- [x] `bench: Tell a reporter how its runs were set up` (added: upstream's
+      `ReportRunsConfig`, which its tests of `--benchmark_min_time` read)
+- [x] `bench: Say when the set-up and tear-down callbacks really run` (added:
+      a comment that was wrong)
+- [x] `bench: Let a file say which registry its macros fill` (added: the
+      ports share one binary and must not see each other's benchmarks)
+- [x] `bench: Port the upstream benchmark unit tests`
+- [x] `bench: Port the upstream output tests` (added: the golden suites
+      `reporter_output` and `repetitions`, and the two tests of what a file
+      gets when only aggregates are asked for)
+- [x] `alloc: Add a hook that watches the system allocator` (added: see C.3)
+- [x] `bench: Add the allocation-free hot-path test`
+- [x] `bench: Add the harness self-benchmarks`
+- [x] `bench: Port three small upstream tests that were left` (added)
 - Exit: all ported tests pass; zero hot-loop allocations; meta suite runs.
+  756 tests pass. The measured loop allocates nothing in any of its forms, on
+  one thread or on four. The meta suite runs: an iteration of the loop costs
+  about a cycle on the implementation machine.
 
 ### M7 — Tier-1 ib benchmarks
 
@@ -894,7 +908,15 @@ All eight were settled with the proposed option:
   containers default theirs (`Vec<T, A = alloc::Global>`). `ib::bench` follows
   the code.
 - Section 10.2 relies on allocator hooks. `ib::alloc` had none, so one is added
-  to `alloc::System` for the allocation-free test.
+  to `alloc::System` for the allocation-free test. It sees the buffers of the
+  containers and not the objects of `Box` and `Arc`, which come from `new`. The
+  test wants both, so the test program also replaces `operator new` and counts
+  there. ThreadSanitizer has an `operator new` of its own that cannot be
+  replaced: a build with it counts the system allocator only.
+- The ports of upstream's tests share one binary, where upstream has a program
+  per test. Benchmarks that the macros register would all land in the registry
+  of the process, so the macros register with `IB_BENCH_REGISTRY`, which a file
+  can point at a registry of its own.
 - `ib` has no sort and no fake clock. The statistics carry their own sort and the
   runner takes its clock as a parameter.
 - `ib::serde::json` writes strings unescaped and `f64` with six fixed decimals,
@@ -937,6 +959,10 @@ of every milestone:
   of the WSL clang 19: ThreadSanitizer, and AddressSanitizer with UBSan and
   leak detection. Both ran the whole test suite without a report. A deliberate
   data race is reported by the same runtime, so the silence means something.
+- From M6 on, the names of the instances that a ported test registers are
+  compared with the list that the test program of the pinned upstream prints
+  with `--benchmark_list_tests`, built and run in WSL. The upstream programs of
+  the output tests were run there too, to see what they report.
 
 Not verified there: MSVC, GCC, macOS, iOS, the BSDs, Android, WebAssembly, any
 arm64 or big-endian target. The CI workflows run the tests on all of them, but
