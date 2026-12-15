@@ -1,17 +1,35 @@
 # Golden reports
 
-`src/ib/bench/reporter_golden_test.cpp` compares the reports of `ib::bench` with
-what upstream Google Benchmark writes for the same results. The expected texts
-are in `src/ib/bench/golden/reporter_golden.inc`. They are generated, not
-written by hand:
+The golden tests compare the reports of `ib::bench` with what upstream Google
+Benchmark writes for the same results, byte for byte. The expected texts are in
+`src/ib/bench/golden/*_golden.inc`. They are generated, not written by hand:
 
-1. `oracle.cc` builds a fixed set of results and hands them to upstream's
-   `ConsoleReporter`, `JSONReporter` and `CSVReporter`.
+1. `oracle.cc` hands results to upstream's `ConsoleReporter`, `JSONReporter`
+   and `CSVReporter`.
 2. `gen_golden.py` turns what the oracle prints into the string constants of
-   `reporter_golden.inc`.
+   the `.inc` files.
 
-The test builds the same results with the types of `ib::bench`, hands them to
-the ported reporters, and expects the same text, byte for byte.
+The results come from two places.
+
+**The scenario** is a set of results built by hand, once in `oracle.cc` for
+upstream and once in `src/ib/bench/reporter_golden_test.cpp` for the port. It
+has a row for every branch of the report formats. Its expected texts are in
+`reporter_golden.inc`.
+
+**A suite** is one of upstream's output test programs, ported: its benchmarks
+run through the runner of `ib::bench` on a clock that only they move, see
+`golden::Suite` in `src/ib/bench/golden/suite.hpp`. The suite writes the runs
+of every instance to a file, the oracle reads it, and from there on the results
+go the way they go in upstream: its `ComputeStats` makes the aggregates of the
+repetitions, its `ComputeBigO` the complexity fit of a family, and its
+reporters print them. So a suite checks more than the reporters: the
+statistics, the complexity fit and the width of the name column of the port are
+compared with upstream's as well. The expected texts of the suite `<name>` are
+in `<name>_golden.inc`.
+
+What a suite does not check is the results themselves, which are the port's:
+the names of the instances, their iteration counts, times and counters. The
+tests assert those next to the comparison, the way upstream's tests do.
 
 ## Making the expected texts again
 
@@ -30,23 +48,54 @@ cmake --build benchmark/build --target benchmark
 c++ -std=c++17 -DNDEBUG -Ibenchmark/include -Ibenchmark/src \
     tools/bench/golden/oracle.cc benchmark/build/src/libbenchmark.a \
     -lpthread -o oracle
-./oracle > oracle.txt
-python3 tools/bench/golden/gen_golden.py oracle.txt \
-    src/ib/bench/golden/reporter_golden.inc
 ```
 
-`-Ibenchmark/src` is for `statistics.h`: the oracle computes the aggregates of
-the repeated benchmark with upstream's own `ComputeStats`.
+`-Ibenchmark/src` is for `statistics.h` and `complexity.h`, the two internal
+headers the oracle needs.
 
-## When to do it
+Then let the suites write out their results, and generate:
+
+```sh
+mkdir runs
+IB_BENCH_GOLDEN_DUMP=runs xmake run ib-test
+./oracle runs > oracle.txt
+python3 tools/bench/golden/gen_golden.py oracle.txt src/ib/bench/golden
+xmake && xmake run ib-test
+```
+
+With `IB_BENCH_GOLDEN_DUMP` set, a suite writes `<name>.runs` to that directory
+and does not compare its reports, which are about to change. Every other test
+runs as usual. The two steps can be on different machines: the `.runs` files
+are text and say nothing about where they were made.
+
+## Adding a suite
+
+Write the test with `golden::Suite{"<name>"}` and include
+`ib/bench/golden/<name>_golden.inc`. The file does not exist yet, and the test
+has to build before it can write out its results, so start with empty texts:
+
+```cpp
+static constexpr Str GOLDEN_<NAME>_CONSOLE[] = {""};
+static constexpr Str GOLDEN_<NAME>_JSON[] = {""};
+static constexpr Str GOLDEN_<NAME>_CSV[] = {""};
+```
+
+Then make the expected texts again. The generator overwrites the file.
+
+A curve that a benchmark passes to `complexity` has to exist on both sides:
+give it a name with `golden::Suite::name_curve`, and add a curve of that name
+to `NamedCurve` in `oracle.cc`. The same goes for a statistic that a benchmark
+adds, in `StatisticOf`.
+
+## When to make them again
 
 - After a change to the scenario. The results in `oracle.cc` and in
-  `reporter_golden_test.cpp` are the same results written twice, once for each
-  library: change both.
+  `reporter_golden_test.cpp` are the same results written twice: change both.
+- After a change to the benchmarks of a suite.
 - After the pin moves to another upstream release.
 
 A golden test that fails for another reason has found a difference to
-upstream. Fix the reporter, not the expected text.
+upstream. Fix the port, not the expected text.
 
 ## Numbers that hold on every machine
 
@@ -60,11 +109,14 @@ the difference of two nearly equal numbers, and with three repetitions of
 0.118, 0.121 and 0.127 seconds the fused and the unfused result already differ
 in the fourteenth digit.
 
-So the results of the scenario are picked to keep every step exact: times and
-counters are small multiples of a power of two, and the repeated benchmark has
-four repetitions, because a mean over four is exact and a mean over three is
-not. Keep it that way when the scenario changes, and check it by building the
-tests with fusing forced on, which an x86-64 machine with FMA can do:
+So the results are picked to keep every step exact. Times and counters are
+small multiples of a power of two: an iteration of a suite takes 1/1024 s, an
+entry of the complexity suite 2^-24 s. A benchmark that is repeated is repeated
+two or four times, because a mean over four is exact and a mean over three is
+not. The sizes of a complexity fit are powers of two, and where the fit is not
+perfect the times are skewed so that the coefficient is still a power of two.
+Keep it that way, and check it by building the tests with fusing forced on,
+which an x86-64 machine with FMA can do:
 
 ```sh
 xmake f -m release --cxflags="-mfma -ffp-contract=fast"
@@ -72,6 +124,18 @@ xmake && xmake run ib-test
 ```
 
 The golden tests have to pass in that build as well as in the normal one.
+
+## Line endings
+
+An expected text is an array of strings with one literal per line, and every
+line break is written out as `"\n"`. No literal spans lines. A checkout may
+turn the line endings of the `.inc` files into CRLF, and what ends up in a raw
+string that spans lines then depends on the compiler and on what runs in front
+of it: xmake's compile cache preprocesses the file first, and the literal comes
+out with a carriage return at the end of every line.
+
+The array is there for MSVC, which takes at most 64 kB in one string however
+many literals it is made of. A text is cut into strings of forty lines.
 
 ## What is not upstream's in the expected texts
 
@@ -87,6 +151,10 @@ ASLR state and the name of the executable.
 
 - The line `CPU: <name>` of the console context and the key `cpu_name` of the
   JSON context. Upstream prints neither, they are additions of this port. The
-  scenario leaves the name of the CPU empty, and two tests of their own check
-  the additions.
-- The two reports of a complexity fit.
+  golden machine has no CPU name, and two tests of their own check the
+  additions.
+- The curves `2^N` and `N!` of the complexity fit, which upstream does not
+  have.
+- Names that upstream would not produce. The port tells benchmarks that are
+  registered under one name apart with `#1`, `#2`; the oracle prints the names
+  it is given.

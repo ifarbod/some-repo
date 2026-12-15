@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
 #include "ib/bench/bench.hpp"
+#include "ib/bench/golden/suite.hpp"
 #include "ib/bench/stats.hpp"
 #include "ib/bench/testing.hpp"
 #include "ib/test/test.hpp"
@@ -21,75 +22,13 @@ namespace ib::bench::test
 
 // MARK: the expected reports
 
-// GOLDEN_CONTEXT, GOLDEN_CONSOLE, GOLDEN_JSON, ...: one text per report
+// GOLDEN_CONSOLE, GOLDEN_JSON, GOLDEN_CSV, ...: one text per report
 #include "ib/bench/golden/reporter_golden.inc"
 
 // MARK: helpers
 
-// Compares two texts line by line, so that a failure names the line instead of printing two whole reports.
-static void assert_text_eq(Str actual, Str expected, ib::test::Loc loc = ib::test::Loc::current())
-{
-    auto a = actual;
-    auto e = expected;
-    auto line_no = usize{1};
-    while (!a.is_empty() || !e.is_empty())
-    {
-        const auto [a_line, a_rest] = a.split_once('\n').unwrap_or({a, Str{}});
-        const auto [e_line, e_rest] = e.split_once('\n').unwrap_or({e, Str{}});
-        ib::assert_(a_line == e_line, "line {} differs (from {})\n  actual:   `{}`\n  expected: `{}`", line_no, loc,
-            a_line, e_line);
-        a = a_rest;
-        e = e_rest;
-        line_no += 1;
-    }
-
-    // the lines are the same: what is left to differ is a missing or an extra line break at the end
-    ib::assert_eq(actual.len(), expected.len(), loc);
-}
-
-// The machine and the run the expected reports were made for.
-struct GoldenMachine
-{
-    CpuInfo cpu;
-    SystemInfo sys;
-    Vec<ContextEntry> custom;
-
-public:
-    GoldenMachine()
-    {
-        cpu.num_cpus = 8;
-        cpu.scaling = CpuInfo::Scaling::Enabled;
-        cpu.cycles_per_second = 2993790000.0;
-        cpu.caches.push(CpuInfo::CacheInfo{String::from("Data"), 1, 32768, 2});
-        cpu.caches.push(CpuInfo::CacheInfo{String::from("Instruction"), 1, 32768, 2});
-        cpu.caches.push(CpuInfo::CacheInfo{String::from("Unified"), 2, 1048576, 2});
-        cpu.caches.push(CpuInfo::CacheInfo{String::from("Unified"), 3, 33554432, 8});
-        cpu.load_avg.push(0.5);
-        cpu.load_avg.push(1.25);
-        cpu.load_avg.push(2.0);
-
-        sys.name = String::from("golden-host");
-        sys.aslr = SystemInfo::Aslr::Enabled;
-
-        custom.push(ContextEntry{String::from("branch"), String::from("main")});
-        custom.push(ContextEntry{String::from("compiler"), String::from("clang 23")});
-    }
-
-    GoldenMachine(const GoldenMachine&) = IB_DECL_DELETE("a context points into this");
-    GoldenMachine& operator=(const GoldenMachine&) = IB_DECL_DELETE("a context points into this");
-
-    // the context of a run on this machine, without the lines the user adds
-    auto context() const -> Context
-    {
-        auto res = Context{};
-        res.cpu_info = &cpu;
-        res.sys_info = &sys;
-        res.executable_name = "/opt/ib/bin/ib-bench";
-        res.date = "2026-01-02T03:04:05+00:00";
-        res.debug_build = false;
-        return res;
-    }
-};
+using golden::assert_text_eq;
+using golden::GOLDEN_CONTEXT;
 
 // the aggregates every benchmark computes unless it says otherwise
 static auto default_statistics() -> Vec<Statistics>
@@ -220,7 +159,7 @@ static constexpr usize SCENARIO_NAME_WIDTH = 25 + 1 + 6;
 // Hands the scenario to a reporter the way a run does: the context, the groups one by one, the end.
 static void report_scenario(Dyn<Reporter> reporter, bool as_one_group = false)
 {
-    const auto machine = GoldenMachine{};
+    const auto machine = golden::Machine{};
     const auto statistics = default_statistics();
     const auto groups = scenario(statistics.as_slice());
 
@@ -369,7 +308,7 @@ static auto run_golden(Format format, String& err) -> String
     options.format = format;
     options.run.clock = fake.clock();
 
-    const auto machine = GoldenMachine{};
+    const auto machine = golden::Machine{};
     auto out = String{};
     const auto selected = bench::run_specified_benchmarks(options, reg, machine.context(), Sink{out}, Sink{err});
     ib::assert_(selected.is_ok(), "the run succeeds");
@@ -411,7 +350,7 @@ IB_TEST(golden_run_csv)
 IB_TEST(golden_context_names_the_cpu)
 {
     // the one line this port adds to the context, when the name of the CPU is known
-    auto machine = GoldenMachine{};
+    auto machine = golden::Machine{};
     machine.cpu.name = String::from("Golden CPU @ 3.00GHz");
 
     auto text = String{};
@@ -428,7 +367,7 @@ IB_TEST(golden_context_names_the_cpu)
 
 IB_TEST(golden_context_warns_about_a_debug_build)
 {
-    const auto machine = GoldenMachine{};
+    const auto machine = golden::Machine{};
     auto context = machine.context();
     context.debug_build = true;
 
