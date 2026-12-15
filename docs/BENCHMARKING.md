@@ -275,9 +275,8 @@ python tools/bench/compare.py --run \
   one of the fast ones, and not the first, where the system does its own work.
   A suite that runs on four threads is pinned to four CPUs, one per core:
   `--filter 'sync/*' --cpus 0,2,4,6`.
-- **Three runs of each program**, alternating which goes first: A B, B A, A B.
-  Whatever drifts over the minutes, the temperature above all, drifts under
-  both.
+- **Three pairs of runs.** The two programs run one right after the other,
+  and which of them goes first alternates: A B, B A, A B.
 - **Ten repetitions of at least a second each** per run, after a tenth of a
   second of warm-up. `--repetitions`, `--min-time` and `--warmup` change that,
   and the report says what was used.
@@ -287,34 +286,39 @@ python tools/bench/compare.py --run \
 The script computes the statistics itself from the repetitions, the same way
 for both programs. It does not use the aggregate rows of either.
 
-**What a program says a benchmark takes.** A run is one start of a program.
-For a benchmark it has the median of its repetitions to show, and how much
-they scatter. A run whose repetitions scatter by more than 5% is left out. The
-time of the program is the mean over the runs that are left.
+**A pair is what is judged.** For a benchmark, a pair has the median of the
+repetitions of one program and the median of the repetitions of the other,
+and the thresholds say whether the two are close enough. A pair counts when
+the repetitions of both runs scatter by 5% at most.
 
-The runs are averaged because no start of a program is the true one. Where the
-code, the stack and the heap of a process end up in memory differs from start
-to start, and that alone moves some benchmarks by several percent, with
-repetitions that agree to a fraction of one. `bench/vector_push/65536` came out
-at 66 µs in one run and at 70 µs in the next, under either harness. One run
-of each program would have had them 6% apart, in whichever direction the two
-starts happened to fall.
+The pairs are there because the machine does not hold still. On the laptop
+this was measured on, the same loop took 1.8 ns at one time of the afternoon
+and 3.1 ns an hour later; nothing had changed but what else the machine was
+doing and how warm it was. A run of one program from one hour, held against a
+run of the other from the next, compares the hours. Within a pair both
+programs meet the same machine, as long as it does not change during the ten
+minutes a pair takes. When it does, that pair is off by as much as the machine
+changed, and that is what the other two pairs are for.
 
-**When there is nothing to compare.** A benchmark is `UNSTABLE`, and is not
-judged, in three cases:
+**The verdict is the majority's.**
 
-- No run of one of the programs holds still.
-- It runs on several threads, and a run of it does not hold still. Threads
-  that contend for one object settle into one of several states, and which
-  one is not up to the harness: `sync/mpmc/producer_consumer/threads:4` had
-  repetitions of 281 ns and of 426 ns in the same run. A run of such a
-  benchmark that does hold still has caught one of the states.
-- It is outside of its threshold, but the two programs are no further apart
-  than the runs of one of them are from each other. Then the difference is no
-  larger than what starting the same program twice does.
+- `PASS`: more than half of the pairs that count are within the threshold.
+- `FAIL`: more than half are outside, and all of those on the same side. A
+  `DIVERGENCE` is the same with a recorded reason, see below.
+- `UNSTABLE`: there is nothing to compare. No pair counts; or the pairs
+  disagree, half within and half outside, or outside on both sides; or the
+  benchmark runs on several threads and one of its pairs does not count.
 
-The report says which of the three it is. The mean, the standard deviation and
-the coefficient of variation of every run are in the JSON report.
+The last case is its own because threads that contend for one object settle
+into one of several states, and which one is not up to the harness:
+`sync/mpmc/producer_consumer/threads:4` had repetitions of 281 ns and of 426 ns
+in the same run. A run of such a benchmark that does hold still has caught one
+of the states.
+
+A row of the report shows the times of the middle pair and the median of the
+ratios of all pairs that count, and the report lists the ratio of every pair
+for whatever did not pass. The mean, the standard deviation and the
+coefficient of variation of every run are in the JSON report.
 
 Close what else is running. The script cannot see a browser.
 
