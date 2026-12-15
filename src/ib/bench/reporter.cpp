@@ -7,6 +7,8 @@
 
 #include "ib/bench/reporter.hpp"
 
+#include "ib/bench/decimal.hpp"
+
 namespace ib::bench
 {
 
@@ -15,32 +17,97 @@ namespace ib::bench
 namespace detail
 {
 
-static void write_float(String& out, f64 val, char type, u32 precision)
+// Writes what printf writes for a value that is not finite, and tells whether it did. The sign of a NaN is left
+// out, which is what the common C libraries print for the NaN an arithmetic operation produces.
+static auto append_non_finite(String& out, f64 val) -> bool
 {
-    auto spec = fmt::Spec{};
-    spec.m_point = '.';
-    spec.m_precision = u8(cmp::min(precision, 19U));
-    spec.m_type = type;
+    if (__builtin_isnan(val))
+    {
+        out.push_str("nan");
+        return true;
+    }
+    if (__builtin_isinf(val))
+    {
+        out.push_str(val < 0.0 ? Str{"-inf"} : Str{"inf"});
+        return true;
+    }
+    return false;
+}
 
-    auto f = fmt::Formatter{out};
-    f.write_arg(spec, val);
+// "e+XX": the sign, and at least two digits
+static void append_exponent(String& out, i32 exp10)
+{
+    out.push('e');
+    out.push(exp10 < 0 ? '-' : '+');
+    const auto abs_exp = u32(exp10 < 0 ? -exp10 : exp10);
+    if (abs_exp < 10)
+    {
+        out.push('0');
+    }
+    fmt::write(out, "{}", abs_exp);
 }
 
 void append_fixed(String& out, f64 val, u32 precision)
 {
-    write_float(out, val, 0, precision);
+    if (detail::append_non_finite(out, val))
+    {
+        return;
+    }
+    if (__builtin_signbit(val))
+    {
+        out.push('-');
+        val = -val;
+    }
+
+    const auto dec = detail::decimal_fixed(val, precision);
+    const auto digits = dec.as_str();
+
+    // a value below one has no digit before the point, a zero is written for it
+    const auto int_len = usize(dec.point);
+    if (int_len == 0)
+    {
+        out.push('0');
+    }
+    else
+    {
+        out.push_str(digits[{0, int_len}]);
+    }
+    if (digits.len() > int_len)
+    {
+        out.push('.');
+        out.push_str(digits[{int_len, $}]);
+    }
 }
 
 void append_fixed(String& out, f64 val, u32 precision, usize width)
 {
     auto digits = String{};
-    write_float(digits, val, 0, precision);
+    detail::append_fixed(digits, val, precision);
     detail::append_right(out, digits.as_str(), width);
 }
 
 void append_exp(String& out, f64 val, u32 precision)
 {
-    write_float(out, val, 'e', precision);
+    if (detail::append_non_finite(out, val))
+    {
+        return;
+    }
+    if (__builtin_signbit(val))
+    {
+        out.push('-');
+        val = -val;
+    }
+
+    const auto dec = detail::decimal_significant(val, usize{precision} + 1);
+    const auto digits = dec.as_str();
+
+    out.push_str(digits[{0, 1}]);
+    if (digits.len() > 1)
+    {
+        out.push('.');
+        out.push_str(digits[{1, $}]);
+    }
+    detail::append_exponent(out, dec.point - 1);
 }
 
 void append_general(String& out, f64 val)
@@ -48,77 +115,43 @@ void append_general(String& out, f64 val)
     // the significant digits "%g" keeps
     constexpr auto DIGITS = usize{6};
 
-    if (__builtin_isnan(val))
+    if (detail::append_non_finite(out, val))
     {
-        out.push_str("nan");
         return;
     }
-    if (__builtin_isinf(val))
-    {
-        out.push_str(val < 0.0 ? Str{"-inf"} : Str{"inf"});
-        return;
-    }
-    if (val == 0.0)
-    {
-        out.push_str("0");
-        return;
-    }
-    if (val < 0.0)
+    if (__builtin_signbit(val))
     {
         out.push('-');
         val = -val;
     }
-
-    // "d.ddddde+XX": the digits and the exponent, rounded the way the exponent format rounds them
-    auto sci = String{};
-    write_float(sci, val, 'e', u32(DIGITS - 1));
-    const auto text = sci.as_str();
-    const auto e_pos = text.find('e').unwrap_or(text.len());
-
-    char digits[DIGITS] = {'0', '0', '0', '0', '0', '0'};
-    auto digit_cnt = usize{0};
-    for (auto i = usize{0}; i < e_pos && digit_cnt < DIGITS; ++i)
+    if (val == 0.0)
     {
-        if (text[i] != '.')
-        {
-            digits[digit_cnt++] = text[i];
-        }
+        out.push('0');
+        return;
     }
 
-    // after the 'e': a sign, then the digits of the exponent
-    auto exp10 = i32{0};
-    for (auto i = e_pos + 2; i < text.len(); ++i)
-    {
-        exp10 = exp10 * 10 + (text[i] - '0');
-    }
-    if (text[e_pos + 1] == '-')
-    {
-        exp10 = -exp10;
-    }
+    // The digits and the exponent are the ones of the exponent format. Which of the two notations is used is
+    // decided by that exponent, so after the rounding: 999999.5 is "1e+06".
+    const auto dec = detail::decimal_significant(val, DIGITS);
+    const auto exp10 = dec.point - 1;
 
-    // the digits after which only zeros follow
-    auto significant = DIGITS;
-    while (significant > 1 && digits[significant - 1] == '0')
+    // the digits after which only zeros follow are left out
+    auto significant = dec.len;
+    while (significant > 1 && dec.digits[significant - 1] == '0')
     {
         significant -= 1;
     }
+    const auto digits = dec.as_str()[{0, significant}];
 
     if (exp10 < -4 || exp10 >= i32(DIGITS))
     {
-        out.push(char32_t(digits[0]));
+        out.push_str(digits[{0, 1}]);
         if (significant > 1)
         {
             out.push('.');
-            out.push_str(Str{digits + 1, significant - 1});
+            out.push_str(digits[{1, $}]);
         }
-        out.push('e');
-        out.push(exp10 < 0 ? '-' : '+');
-        const auto abs_exp = u32(exp10 < 0 ? -exp10 : exp10);
-        if (abs_exp < 10)
-        {
-            out.push('0');
-        }
-        fmt::write(out, "{}", abs_exp);
+        detail::append_exponent(out, exp10);
         return;
     }
 
@@ -130,18 +163,25 @@ void append_general(String& out, f64 val)
         {
             out.push('0');
         }
-        out.push_str(Str{digits, significant});
+        out.push_str(digits);
         return;
     }
 
     // ddd.ddd, the point after exp10 + 1 digits
     const auto int_digits = usize(exp10) + 1;
-    out.push_str(Str{digits, int_digits});
-    if (significant > int_digits)
+    if (significant <= int_digits)
     {
-        out.push('.');
-        out.push_str(Str{digits + int_digits, significant - int_digits});
+        // what was left out are zeros before the point
+        out.push_str(digits);
+        for (auto i = significant; i < int_digits; ++i)
+        {
+            out.push('0');
+        }
+        return;
     }
+    out.push_str(digits[{0, int_digits}]);
+    out.push('.');
+    out.push_str(digits[{int_digits, $}]);
 }
 
 void append_left(String& out, Str s, usize width)

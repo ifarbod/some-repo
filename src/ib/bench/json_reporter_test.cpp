@@ -82,9 +82,20 @@ IB_TEST(json_kv_float_has_17_significant_digits)
 {
     ib::assert_eq(json_kv("real_time", 1.0), Str{"\"real_time\": 1.0000000000000000e+00"});
     ib::assert_eq(json_kv("real_time", 976562.5), Str{"\"real_time\": 9.7656250000000000e+05"});
-    ib::assert_eq(json_kv("real_time", 0.0), Str{"\"real_time\": 0e+00"});
+    ib::assert_eq(json_kv("real_time", 0.0), Str{"\"real_time\": 0.0000000000000000e+00"});
     ib::assert_eq(json_kv("rate", -2.5), Str{"\"rate\": -2.5000000000000000e+00"});
     ib::assert_eq(json_kv("small", 0.0078125), Str{"\"small\": 7.8125000000000000e-03"});
+}
+
+IB_TEST(json_kv_float_reads_back_as_the_same_value)
+{
+    // seventeen digits name one double and no other, as long as they are the digits of its exact value: a
+    // tenth is a little more than 0.1, 0.72 a little less
+    ib::assert_eq(json_kv("x", 0.1), Str{"\"x\": 1.0000000000000001e-01"});
+    ib::assert_eq(json_kv("x", 0.72), Str{"\"x\": 7.1999999999999997e-01"});
+    ib::assert_eq(json_kv("x", 1.0 / 3.0), Str{"\"x\": 3.3333333333333331e-01"});
+    ib::assert_eq(json_kv("x", 1234.5678), Str{"\"x\": 1.2345678000000000e+03"});
+    ib::assert_eq(json_kv("x", 1e23), Str{"\"x\": 9.9999999999999992e+22"});
 }
 
 IB_TEST(json_kv_float_that_is_not_a_number)

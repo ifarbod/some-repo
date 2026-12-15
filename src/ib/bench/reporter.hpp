@@ -141,9 +141,8 @@ private:
 namespace detail
 {
 
-// The number formats of printf that the reports are defined in, built on `ib::fmt`. The digits come from
-// `ib::fmt`, so a value that sits within rounding error of a tie can end in a different last digit than printf
-// would print.
+// The number formats of printf that the reports are defined in. They print what printf prints, digit for digit:
+// the exact value rounded to nearest, a tie to the even digit. See `Decimal`.
 
 // "%.<precision>f"
 void append_fixed(String& out, f64 val, u32 precision);

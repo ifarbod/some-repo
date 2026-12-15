@@ -197,12 +197,9 @@ IB_TEST(human_readable_number)
 
 IB_TEST(human_readable_number_on_a_rounding_tie)
 {
-    // 10^6 / 1024 is 976.5625 exactly: the sixth digit sits on a tie, which printf implementations round
-    // differently. Upstream accepts any last digit for this case, and so does this test.
-    const auto text = detail::human_readable_number(1000 * 1000.0, Counter::OneK::Is1024);
-    ib::assert_eq(text.len(), 9U);
-    ib::assert_(text.starts_with("976.56"), "the first five digits do not depend on the tie");
-    ib::assert_(text.ends_with("Ki"), "the prefix is Ki");
+    // 10^6 / 1024 is 976.5625 exactly: the sixth digit sits on a tie. Upstream accepts any last digit here,
+    // because not every printf rounds a tie the same way. The one that rounds correctly gives the even digit.
+    ib::assert_eq(detail::human_readable_number(1000 * 1000.0, Counter::OneK::Is1024), Str{"976.562Ki"});
 }
 
 IB_TEST(human_readable_number_small)
@@ -264,14 +261,9 @@ IB_TEST(human_readable_number_stringify_exponent)
 
 IB_TEST(human_readable_number_stringify_exponent_on_a_rounding_tie)
 {
-    // 976.5625 again, see above: upstream's exact expectations here are "976.562*2^10" and "976.562e-6"
-    const auto binary = detail::human_readable_number(1000 * 1000.0, Counter::OneK::Is1024, true);
-    ib::assert_(binary.starts_with("976.56"), "the first five digits do not depend on the tie");
-    ib::assert_(binary.ends_with("*2^10"), "the exponent is ten powers of two");
-
-    const auto decimal = detail::human_readable_number(1.0 / 1024.0, Counter::OneK::Is1000, true);
-    ib::assert_(decimal.starts_with("976.56"), "the first five digits do not depend on the tie");
-    ib::assert_(decimal.ends_with("e-6"), "the exponent is two powers of a thousand");
+    // 976.5625 again, see above. These two are in upstream's table with exactly these digits.
+    ib::assert_eq(detail::human_readable_number(1000 * 1000.0, Counter::OneK::Is1024, true), Str{"976.562*2^10"});
+    ib::assert_eq(detail::human_readable_number(1.0 / 1024.0, Counter::OneK::Is1000, true), Str{"976.562e-6"});
 }
 
 }  // namespace ib::bench::test
