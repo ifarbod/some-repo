@@ -8,6 +8,8 @@
 #include "ib/bench/bench.hpp"
 
 #include "ib/bench/runner.hpp"
+#include "ib/env.hpp"
+#include "ib/fs.hpp"
 #include "ib/io/stdio.hpp"
 
 namespace ib::bench
@@ -103,43 +105,231 @@ void run_benchmarks(Slice<const Instance> benchmarks, const RunOptions& opts, Co
     }
 }
 
+// MARK: the run as a whole
+
+// whether the standard output is a terminal that understands the escape sequences of the colors
+static auto is_color_terminal() -> bool
+{
+    if (!io::Stdout{}.is_terminal())
+    {
+        return false;
+    }
+
+#if OS(WINDOWS)
+    // the console does, and TERM is usually not set there
+    return true;
+#else
+    // elsewhere TERM says. The list is the one Google Test uses.
+    static constexpr Str SUPPORTED_TERM_VALUES[] = {
+        "xterm",
+        "xterm-color",
+        "xterm-256color",
+        "screen",
+        "screen-256color",
+        "tmux",
+        "tmux-256color",
+        "rxvt-unicode",
+        "rxvt-unicode-256color",
+        "linux",
+        "cygwin",
+        "xterm-kitty",
+        "alacritty",
+        "foot",
+        "foot-extra",
+        "wezterm",
+    };
+
+    const auto term = env::var("TERM");
+    for (const auto candidate : SUPPORTED_TERM_VALUES)
+    {
+        if (term == candidate)
+        {
+            return true;
+        }
+    }
+    return false;
+#endif
+}
+
+// writes to a file, and remembers whether a write failed
+struct FileSink
+{
+    fs::File file;
+    bool failed = false;
+
+public:
+    void write_str(Str s)
+    {
+        if (file.write_all(s.as_bytes()).is_err())
+        {
+            failed = true;
+        }
+    }
+};
+
+// one of the three reporters, the one the format names
+struct AnyReporter
+{
+    Box<ConsoleReporter> console;
+    Box<JsonReporter> json;
+    Box<CsvReporter> csv;
+
+public:
+    static auto make(Format format, Sink out, Sink err, ConsoleReporter::Options console_opts) -> AnyReporter
+    {
+        auto res = AnyReporter{};
+        switch (format)
+        {
+            case Format::Console:
+                res.console = Box<ConsoleReporter>::new_(out, err, console_opts);
+                break;
+            case Format::Json:
+                res.json = Box<JsonReporter>::new_(out);
+                break;
+            case Format::Csv:
+                res.csv = Box<CsvReporter>::new_(out, err);
+                break;
+        }
+        return res;
+    }
+
+    auto dyn() -> Dyn<Reporter>
+    {
+        if (!console.is_null())
+        {
+            return Dyn<Reporter>{*console};
+        }
+        if (!json.is_null())
+        {
+            return Dyn<Reporter>{*json};
+        }
+        return Dyn<Reporter>{*csv};
+    }
+};
+
+auto run_specified_benchmarks(const Options& options, const Registry& registry, Context context,
+    Dyn<Reporter> display_reporter, Reporter::Impl* file_reporter, Sink err) -> usize
+{
+    auto instances = Vec<Instance>{};
+    auto remarks = String{};
+    const auto found = registry.find(instances, remarks, options.time_unit, Filter::parse(options.filter.as_str()));
+    if (!remarks.is_empty())
+    {
+        err.write_str(remarks.as_str());
+    }
+    if (!found)
+    {
+        return 0;
+    }
+
+    if (instances.is_empty())
+    {
+        const auto message = string::format("Failed to match any benchmarks against filter: {}\n", options.filter);
+        err.write_str(message.as_str());
+        return 0;
+    }
+
+    if (options.list_tests)
+    {
+        display_reporter.list(instances.as_slice());
+    }
+    else
+    {
+        context.custom = options.context.as_slice();
+        bench::run_benchmarks(instances.as_slice(), options.run, context, display_reporter, file_reporter);
+    }
+
+    return instances.len();
+}
+
+auto run_specified_benchmarks(const Options& options, const Registry& registry, Context context, Sink out, Sink err)
+    -> Result<usize, String>
+{
+    auto display = AnyReporter::make(options.format, out, err,
+        ConsoleReporter::Options{.color = options.color == ColorMode::Yes, .tabular = options.counters_tabular});
+
+    // The file gets everything its reporter writes, the context of a console or CSV report included, and never
+    // any color. It is made before the benchmarks are looked up, so a path that cannot be written is found out
+    // before anything runs.
+    auto file_sink = Box<FileSink>{};
+    auto file = AnyReporter{};
+    auto file_reporter = Option<Dyn<Reporter>>{};
+    if (!options.out.is_empty())
+    {
+        auto created = fs::File::create(options.out.as_str());
+        if (!created)
+        {
+            return string::format("invalid file name: '{}'", options.out);
+        }
+        file_sink = Box<FileSink>::new_(created.unwrap_unchecked(), false);
+
+        const auto sink = Sink{*file_sink};
+        file = AnyReporter::make(options.out_format, sink, sink,
+            ConsoleReporter::Options{.color = false, .tabular = options.counters_tabular});
+        file_reporter = file.dyn();
+    }
+
+    const auto selected = bench::run_specified_benchmarks(
+        options, registry, context, display.dyn(), file_reporter.is_some() ? &*file_reporter : nullptr, err);
+
+    if (!file_sink.is_null() && file_sink->failed)
+    {
+        return string::format("failed to write to '{}'", options.out);
+    }
+    return selected;
+}
+
 auto run(i32 argc, const char* argv[]) -> i32
 {
-    auto list_tests = false;
+    const auto executable = argc > 0 ? Str::from_cstr(argv[0]) : Str{};
+    auto program = fs::Path{executable}.file_name();
+    if (program.is_empty())
+    {
+        program = "benchmark";
+    }
+
+    auto args = Vec<Str>{};
     for (auto i = 1; i < argc; ++i)
     {
-        const auto arg = Str::from_cstr(argv[i]);
-        if (arg == "--benchmark_list_tests" || arg == "--benchmark_list_tests=true")
-        {
-            list_tests = true;
-        }
+        args.push(Str::from_cstr(argv[i]));
     }
 
     auto out = io::Stdout{};
     auto err = io::Stderr{};
-    auto display_reporter = ConsoleReporter{out, err};
 
-    auto instances = Vec<Instance>{};
-    auto find_err = String{};
-    const auto found = Registry::global().find(instances, find_err);
-    err.write_str(find_err.as_str());
-    if (!found)
+    auto parsed = bench::parse_options(args.as_slice());
+    if (const auto error = parsed.as_err())
     {
+        const auto message = string::format("{}: error: {}\n{}", program, *error, bench::usage(program));
+        err.write_str(message.as_str());
         return 1;
     }
+    auto options = parsed.unwrap_unchecked();
 
-    if (list_tests)
+    if (options.help)
     {
-        display_reporter.list(instances.as_slice());
+        out.write_str(bench::usage(program).as_str());
         return 0;
+    }
+
+    // only here is it known that the report goes to the standard output
+    if (options.color == ColorMode::Auto)
+    {
+        options.color = is_color_terminal() ? ColorMode::Yes : ColorMode::No;
     }
 
     const auto date = bench::local_date_time_string();
     auto context = Context{};
     context.date = date.as_str();
-    context.executable_name = argc > 0 ? Str::from_cstr(argv[0]) : Str{};
+    context.executable_name = executable;
 
-    bench::run_benchmarks(instances.as_slice(), RunOptions{}, context, display_reporter, nullptr);
+    const auto ran = bench::run_specified_benchmarks(options, Registry::global(), context, out, err);
+    if (const auto error = ran.as_err())
+    {
+        const auto message = string::format("{}: error: {}\n", program, *error);
+        err.write_str(message.as_str());
+        return 1;
+    }
     return 0;
 }
 

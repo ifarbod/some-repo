@@ -370,6 +370,37 @@ public:
     void teardown() const;
 };
 
+namespace detail
+{
+
+// whether `text` matches the glob `pattern` from its first character to its last: `*` stands for any run of
+// characters, the empty one included, and `?` for any single character
+auto glob_match(Str pattern, Str text) -> bool;
+
+}  // namespace detail
+
+// Selects benchmarks by name, the value of `--benchmark_filter`.
+//
+// A pattern with a `*` or a `?` in it is a glob that has to match the whole name: `alloc/*` selects the names
+// that start with "alloc/". Any other pattern selects the names it occurs in: `vec` selects every name with
+// "vec" in it. A leading `-` turns the selection around. An empty pattern, or `all`, selects everything.
+//
+// Upstream matches a regular expression here. `ib` has no regex engine, see docs/BENCHMARKING.md.
+class Filter
+{
+    String m_pattern;
+    bool m_negative = false;
+    bool m_is_glob = false;
+
+public:
+    // the filter that selects everything
+    Filter() = default;
+
+    static auto parse(Str spec) -> Filter;
+
+    auto matches(Str name) const -> bool;
+};
+
 // The set of registered benchmarks. `global` is the one the `BENCHMARK` macros fill, tests make their own.
 class Registry
 {
@@ -393,11 +424,12 @@ public:
 
     auto len() const -> usize;
 
-    // Appends the instances of every registered benchmark to `out`, in registration order. A name that was
-    // registered before gets "#1", "#2", ... appended. Instances whose name starts with "DISABLED_" are left
-    // out. Remarks for the user, like a family that expands to a very large number of instances, are appended
-    // to `err`.
-    auto find(Vec<Instance>& out, String& err, TimeUnit default_time_unit = TimeUnit::Nanosecond) const -> bool;
+    // Appends the instances of every registered benchmark that `filter` selects to `out`, in registration
+    // order. A name that was registered before gets "#1", "#2", ... appended. Instances whose name starts with
+    // "DISABLED_" are left out. Remarks for the user, like a family that expands to a very large number of
+    // instances, are appended to `err`.
+    auto find(Vec<Instance>& out, String& err, TimeUnit default_time_unit = TimeUnit::Nanosecond,
+        const Filter& filter = Filter{}) const -> bool;
 };
 
 // Registers a benchmark with the registry of the process.

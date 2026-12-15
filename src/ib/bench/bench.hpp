@@ -22,6 +22,7 @@
 //   }
 //   BENCHMARK(vec_push);
 
+#include "ib/bench/cli.hpp"
 #include "ib/bench/csv_reporter.hpp"
 #include "ib/bench/json_reporter.hpp"
 #include "ib/bench/registry.hpp"
@@ -40,8 +41,22 @@ namespace ib::bench
 auto version() -> Str;
 
 // Runs the benchmarks that are registered with the process, as the command line asks. Returns the exit code
-// for `main`.
+// for `main`: 0, or 1 when the command line or the output file is no good.
 auto run(i32 argc, const char* argv[]) -> i32;
+
+// Runs what `options` selects from `registry`, or lists it, and reports to `out` in the format the options name,
+// and to the file they name if any. The context that precedes a console or CSV report goes to `err`, as do the
+// remarks about the selection. `context` says what the report tells about the machine and the run; the lines
+// from the options are added to it. `ColorMode::Auto` is for the caller to settle, who knows where `out` leads:
+// here it means no colors. Returns how many instances were selected, or what is wrong with the output file.
+auto run_specified_benchmarks(const Options& options, const Registry& registry, Context context, Sink out, Sink err)
+    -> Result<usize, String>;
+
+// The same with reporters of the caller's instead of the ones the options name: `display_reporter` gets what is
+// shown, the list of names included, and `file_reporter`, which may be null, what is written. Only the remarks
+// about the selection are written here, to `err`.
+auto run_specified_benchmarks(const Options& options, const Registry& registry, Context context,
+    Dyn<Reporter> display_reporter, Reporter::Impl* file_reporter, Sink err) -> usize;
 
 // Runs `benchmarks` one after the other and hands the results to the reporters. `context` is what the report
 // says about the run as a whole, the width of its name column is filled in here. `file_reporter` may be null.
