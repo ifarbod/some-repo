@@ -207,14 +207,21 @@ target("ib-test", function()
     add_executable_settings()
 end)
 
--- the benchmark suites (`*_bench.cpp`, next to the module they measure) and the runner
-target("ib-bench", function()
-    -- built on demand, so the usual library build stays fast: xmake build ib-bench
-    set_default(false)
-    set_kind("binary")
-    add_deps("ib")
+-- The benchmark suites (`*_bench.cpp`, next to the module they measure) and the runner.
+--
+-- `ib-bench-pad16`, `ib-bench-pad32` and `ib-bench-pad48` are the same program with that many bytes in front of
+-- its code, for the comparison with upstream: see tools/bench/pad.cpp.
+for _, pad in ipairs({ 0, 16, 32, 48 }) do
+    target(pad == 0 and "ib-bench" or ("ib-bench-pad" .. pad), function()
+        -- built on demand, so the usual library build stays fast: xmake build ib-bench
+        set_default(false)
+        set_kind("binary")
+        add_deps("ib")
 
-    add_files("src/ib/**_bench.cpp", "tools/bench/main.cpp")
+        -- the pad is linked first: what comes after it is what it moves
+        add_files("tools/bench/pad.cpp", { defines = "IB_BENCH_PAD=" .. pad })
+        add_files("src/ib/**_bench.cpp", "tools/bench/main.cpp")
 
-    add_executable_settings()
-end)
+        add_executable_settings()
+    end)
+end
