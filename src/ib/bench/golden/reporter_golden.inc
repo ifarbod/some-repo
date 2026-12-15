@@ -36,15 +36,16 @@ core/str/find/64                       6.17 ns         6.11 ns     20000000 byte
 sync/mutex/lock/threads:4              46.9 us         46.0 us         5000 exp=1.5e6 inv=250ns ops=12.3457M ratio=0.25 wide_counter_name=1.5Ki
 io/file/write/1048576                  1235 ms         50.0 ms           10
 time/sleep                       1.2500e+10 ns      1000000 ns            1
-map/get/1024/repeats:3                  118 ns          117 ns      1000000 hits=951k
-map/get/1024/repeats:3                  121 ns          120 ns      1000000 hits=949k
-map/get/1024/repeats:3                  127 ns          125 ns      1000000 hits=953.5k
-map/get/1024/repeats:3_mean             122 ns          121 ns            3 hits=951.167k
-map/get/1024/repeats:3_median           121 ns          120 ns            3 hits=951k
-map/get/1024/repeats:3_stddev          4.58 ns         4.04 ns            3 hits=2.25462k
-map/get/1024/repeats:3_cv              3.76 %          3.35 %             3 hits=0.24%
-map/get/1024/repeats:3_min              118 ns          117 ns            3 hits=949k
-map/get/1024/repeats:3_max              127 ns          125 ns            3 hits=953.5k
+map/get/1024/repeats:4                  125 ns         62.5 ns      1000000 hits=951k
+map/get/1024/repeats:4                  250 ns          125 ns      1000000 hits=949k
+map/get/1024/repeats:4                  375 ns          188 ns      1000000 hits=953k
+map/get/1024/repeats:4                  250 ns          125 ns      1000000 hits=951k
+map/get/1024/repeats:4_mean             250 ns          125 ns            4 hits=951k
+map/get/1024/repeats:4_median           250 ns          125 ns            4 hits=951k
+map/get/1024/repeats:4_stddev           102 ns         51.0 ns            4 hits=1.63299k
+map/get/1024/repeats:4_cv             40.82 %         40.82 %             4 hits=0.17%
+map/get/1024/repeats:4_min              125 ns         62.5 ns            4 hits=949k
+map/get/1024/repeats:4_max              375 ns          188 ns            4 hits=953k
 fs/read/missing                  ERROR OCCURRED: 'file not found: "x\y.bin"'
 thread/spawn                     SKIPPED: 'threads unavailable, skipped'
 )gold";
@@ -71,15 +72,16 @@ time/sleep                       1.2500e+10 ns      1000000 ns            1
 --------------------------------------------------------------------------------------
 Benchmark                                 Time             CPU   Iterations       hits
 --------------------------------------------------------------------------------------
-map/get/1024/repeats:3                  118 ns          117 ns      1000000       951k
-map/get/1024/repeats:3                  121 ns          120 ns      1000000       949k
-map/get/1024/repeats:3                  127 ns          125 ns      1000000     953.5k
-map/get/1024/repeats:3_mean             122 ns          121 ns            3   951.167k
-map/get/1024/repeats:3_median           121 ns          120 ns            3       951k
-map/get/1024/repeats:3_stddev          4.58 ns         4.04 ns            3   2.25462k
-map/get/1024/repeats:3_cv              3.76 %          3.35 %             3      0.24%
-map/get/1024/repeats:3_min              118 ns          117 ns            3       949k
-map/get/1024/repeats:3_max              127 ns          125 ns            3     953.5k
+map/get/1024/repeats:4                  125 ns         62.5 ns      1000000       951k
+map/get/1024/repeats:4                  250 ns          125 ns      1000000       949k
+map/get/1024/repeats:4                  375 ns          188 ns      1000000       953k
+map/get/1024/repeats:4                  250 ns          125 ns      1000000       951k
+map/get/1024/repeats:4_mean             250 ns          125 ns            4       951k
+map/get/1024/repeats:4_median           250 ns          125 ns            4       951k
+map/get/1024/repeats:4_stddev           102 ns         51.0 ns            4   1.63299k
+map/get/1024/repeats:4_cv             40.82 %         40.82 %             4      0.17%
+map/get/1024/repeats:4_min              125 ns         62.5 ns            4       949k
+map/get/1024/repeats:4_max              375 ns          188 ns            4       953k
 ---------------------------------------------------------------------------
 Benchmark                                 Time             CPU   Iterations
 ---------------------------------------------------------------------------
@@ -97,15 +99,16 @@ static constexpr Str GOLDEN_CONSOLE_COLOR =
     "\033[m\033[0;32msync/mutex/lock/threads:4        \033[m\033[0;33m      46.9 us         46.0 us   \033[m\033[0;36m      5000\033[m exp=1.5e6\033[m inv=250ns\033[m ops=12.3457M\033[m ratio=0.25\033[m wide_counter_name=1.5Ki\033[m\n"
     "\033[m\033[0;32mio/file/write/1048576            \033[m\033[0;33m      1235 ms         50.0 ms   \033[m\033[0;36m        10\033[m\n"
     "\033[m\033[0;32mtime/sleep                       \033[m\033[0;33m1.2500e+10 ns      1000000 ns   \033[m\033[0;36m         1\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3           \033[m\033[0;33m       118 ns          117 ns   \033[m\033[0;36m   1000000\033[m hits=951k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3           \033[m\033[0;33m       121 ns          120 ns   \033[m\033[0;36m   1000000\033[m hits=949k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3           \033[m\033[0;33m       127 ns          125 ns   \033[m\033[0;36m   1000000\033[m hits=953.5k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_mean      \033[m\033[0;33m       122 ns          121 ns   \033[m\033[0;36m         3\033[m hits=951.167k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_median    \033[m\033[0;33m       121 ns          120 ns   \033[m\033[0;36m         3\033[m hits=951k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_stddev    \033[m\033[0;33m      4.58 ns         4.04 ns   \033[m\033[0;36m         3\033[m hits=2.25462k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_cv        \033[m\033[0;33m      3.76 %          3.35 %    \033[m\033[0;36m         3\033[m hits=0.24%\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_min       \033[m\033[0;33m       118 ns          117 ns   \033[m\033[0;36m         3\033[m hits=949k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_max       \033[m\033[0;33m       127 ns          125 ns   \033[m\033[0;36m         3\033[m hits=953.5k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4           \033[m\033[0;33m       125 ns         62.5 ns   \033[m\033[0;36m   1000000\033[m hits=951k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4           \033[m\033[0;33m       250 ns          125 ns   \033[m\033[0;36m   1000000\033[m hits=949k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4           \033[m\033[0;33m       375 ns          188 ns   \033[m\033[0;36m   1000000\033[m hits=953k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4           \033[m\033[0;33m       250 ns          125 ns   \033[m\033[0;36m   1000000\033[m hits=951k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_mean      \033[m\033[0;33m       250 ns          125 ns   \033[m\033[0;36m         4\033[m hits=951k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_median    \033[m\033[0;33m       250 ns          125 ns   \033[m\033[0;36m         4\033[m hits=951k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_stddev    \033[m\033[0;33m       102 ns         51.0 ns   \033[m\033[0;36m         4\033[m hits=1.63299k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_cv        \033[m\033[0;33m     40.82 %         40.82 %    \033[m\033[0;36m         4\033[m hits=0.17%\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_min       \033[m\033[0;33m       125 ns         62.5 ns   \033[m\033[0;36m         4\033[m hits=949k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_max       \033[m\033[0;33m       375 ns          188 ns   \033[m\033[0;36m         4\033[m hits=953k\033[m\n"
     "\033[m\033[0;32mfs/read/missing                  \033[m\033[0;31mERROR OCCURRED: 'file not found: \"x\\y.bin\"'\033[m\n"
     "\033[m\033[0;32mthread/spawn                     \033[m\033[0;37mSKIPPED: 'threads unavailable, skipped'\033[m\n"
     "\033[m";
@@ -132,15 +135,16 @@ static constexpr Str GOLDEN_CONSOLE_COLOR_TABULAR =
     "\033[m--------------------------------------------------------------------------------------\n"
     "Benchmark                                 Time             CPU   Iterations       hits\n"
     "--------------------------------------------------------------------------------------\n"
-    "\033[0;32mmap/get/1024/repeats:3           \033[m\033[0;33m       118 ns          117 ns   \033[m\033[0;36m   1000000\033[m       951k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3           \033[m\033[0;33m       121 ns          120 ns   \033[m\033[0;36m   1000000\033[m       949k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3           \033[m\033[0;33m       127 ns          125 ns   \033[m\033[0;36m   1000000\033[m     953.5k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_mean      \033[m\033[0;33m       122 ns          121 ns   \033[m\033[0;36m         3\033[m   951.167k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_median    \033[m\033[0;33m       121 ns          120 ns   \033[m\033[0;36m         3\033[m       951k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_stddev    \033[m\033[0;33m      4.58 ns         4.04 ns   \033[m\033[0;36m         3\033[m   2.25462k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_cv        \033[m\033[0;33m      3.76 %          3.35 %    \033[m\033[0;36m         3\033[m      0.24%\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_min       \033[m\033[0;33m       118 ns          117 ns   \033[m\033[0;36m         3\033[m       949k\033[m\n"
-    "\033[m\033[0;32mmap/get/1024/repeats:3_max       \033[m\033[0;33m       127 ns          125 ns   \033[m\033[0;36m         3\033[m     953.5k\033[m\n"
+    "\033[0;32mmap/get/1024/repeats:4           \033[m\033[0;33m       125 ns         62.5 ns   \033[m\033[0;36m   1000000\033[m       951k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4           \033[m\033[0;33m       250 ns          125 ns   \033[m\033[0;36m   1000000\033[m       949k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4           \033[m\033[0;33m       375 ns          188 ns   \033[m\033[0;36m   1000000\033[m       953k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4           \033[m\033[0;33m       250 ns          125 ns   \033[m\033[0;36m   1000000\033[m       951k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_mean      \033[m\033[0;33m       250 ns          125 ns   \033[m\033[0;36m         4\033[m       951k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_median    \033[m\033[0;33m       250 ns          125 ns   \033[m\033[0;36m         4\033[m       951k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_stddev    \033[m\033[0;33m       102 ns         51.0 ns   \033[m\033[0;36m         4\033[m   1.63299k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_cv        \033[m\033[0;33m     40.82 %         40.82 %    \033[m\033[0;36m         4\033[m      0.17%\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_min       \033[m\033[0;33m       125 ns         62.5 ns   \033[m\033[0;36m         4\033[m       949k\033[m\n"
+    "\033[m\033[0;32mmap/get/1024/repeats:4_max       \033[m\033[0;33m       375 ns          188 ns   \033[m\033[0;36m         4\033[m       953k\033[m\n"
     "\033[m---------------------------------------------------------------------------\n"
     "Benchmark                                 Time             CPU   Iterations\n"
     "---------------------------------------------------------------------------\n"
@@ -288,155 +292,170 @@ R"gold(    },
       "time_unit": "ns"
     },
     {
-      "name": "map/get/1024/repeats:3",
+      "name": "map/get/1024/repeats:4",
       "family_index": 6,
       "per_family_instance_index": 0,
-      "run_name": "map/get/1024/repeats:3",
+      "run_name": "map/get/1024/repeats:4",
       "run_type": "iteration",
-      "repetitions": 3,
+      "repetitions": 4,
       "repetition_index": 0,
       "threads": 1,
       "iterations": 1000000,
-      "real_time": 1.1800000000000000e+02,
-      "cpu_time": 1.1700000000000000e+02,
+      "real_time": 1.2500000000000000e+02,
+      "cpu_time": 6.2500000000000000e+01,
       "time_unit": "ns",
       "hits": 9.5100000000000000e+05
     },
     {
-      "name": "map/get/1024/repeats:3",
+      "name": "map/get/1024/repeats:4",
       "family_index": 6,
       "per_family_instance_index": 0,
-      "run_name": "map/get/1024/repeats:3",
+      "run_name": "map/get/1024/repeats:4",
       "run_type": "iteration",
-      "repetitions": 3,
+      "repetitions": 4,
       "repetition_index": 1,
       "threads": 1,
       "iterations": 1000000,
 )gold"
-R"gold(      "real_time": 1.2100000000000000e+02,
-      "cpu_time": 1.2000000000000000e+02,
+R"gold(      "real_time": 2.5000000000000000e+02,
+      "cpu_time": 1.2500000000000000e+02,
       "time_unit": "ns",
       "hits": 9.4900000000000000e+05
     },
     {
-      "name": "map/get/1024/repeats:3",
+      "name": "map/get/1024/repeats:4",
       "family_index": 6,
       "per_family_instance_index": 0,
-      "run_name": "map/get/1024/repeats:3",
+      "run_name": "map/get/1024/repeats:4",
       "run_type": "iteration",
-      "repetitions": 3,
+      "repetitions": 4,
       "repetition_index": 2,
       "threads": 1,
       "iterations": 1000000,
-      "real_time": 1.2700000000000000e+02,
+      "real_time": 3.7500000000000000e+02,
+      "cpu_time": 1.8750000000000000e+02,
+      "time_unit": "ns",
+      "hits": 9.5300000000000000e+05
+    },
+    {
+      "name": "map/get/1024/repeats:4",
+      "family_index": 6,
+      "per_family_instance_index": 0,
+      "run_name": "map/get/1024/repeats:4",
+      "run_type": "iteration",
+      "repetitions": 4,
+      "repetition_index": 3,
+      "threads": 1,
+      "iterations": 1000000,
+      "real_time": 2.5000000000000000e+02,
       "cpu_time": 1.2500000000000000e+02,
-      "time_unit": "ns",
-      "hits": 9.5350000000000000e+05
-    },
-    {
-      "name": "map/get/1024/repeats:3_mean",
-      "family_index": 6,
-      "per_family_instance_index": 0,
-      "run_name": "map/get/1024/repeats:3",
-      "run_type": "aggregate",
-      "repetitions": 3,
-      "threads": 1,
-      "aggregate_name": "mean",
-      "aggregate_unit": "time",
-      "iterations": 3,
-      "real_time": 1.2200000000000000e+02,
-      "cpu_time": 1.2066666666666667e+02,
-      "time_unit": "ns",
-      "hits": 9.5116666666666663e+05
-    },
-    {
-      "name": "map/get/1024/repeats:3_median",
-      "family_index": 6,
-      "per_family_instance_index": 0,
-)gold"
-R"gold(      "run_name": "map/get/1024/repeats:3",
-      "run_type": "aggregate",
-      "repetitions": 3,
-      "threads": 1,
-      "aggregate_name": "median",
-      "aggregate_unit": "time",
-      "iterations": 3,
-      "real_time": 1.2100000000000000e+02,
-      "cpu_time": 1.2000000000000000e+02,
       "time_unit": "ns",
       "hits": 9.5100000000000000e+05
     },
     {
-      "name": "map/get/1024/repeats:3_stddev",
+      "name": "map/get/1024/repeats:4_mean",
       "family_index": 6,
       "per_family_instance_index": 0,
-      "run_name": "map/get/1024/repeats:3",
+      "run_name": "map/get/1024/repeats:4",
+)gold"
+R"gold(      "run_type": "aggregate",
+      "repetitions": 4,
+      "threads": 1,
+      "aggregate_name": "mean",
+      "aggregate_unit": "time",
+      "iterations": 4,
+      "real_time": 2.5000000000000000e+02,
+      "cpu_time": 1.2500000000000000e+02,
+      "time_unit": "ns",
+      "hits": 9.5100000000000000e+05
+    },
+    {
+      "name": "map/get/1024/repeats:4_median",
+      "family_index": 6,
+      "per_family_instance_index": 0,
+      "run_name": "map/get/1024/repeats:4",
       "run_type": "aggregate",
-      "repetitions": 3,
+      "repetitions": 4,
+      "threads": 1,
+      "aggregate_name": "median",
+      "aggregate_unit": "time",
+      "iterations": 4,
+      "real_time": 2.5000000000000000e+02,
+      "cpu_time": 1.2500000000000000e+02,
+      "time_unit": "ns",
+      "hits": 9.5100000000000000e+05
+    },
+    {
+      "name": "map/get/1024/repeats:4_stddev",
+      "family_index": 6,
+      "per_family_instance_index": 0,
+      "run_name": "map/get/1024/repeats:4",
+      "run_type": "aggregate",
+      "repetitions": 4,
       "threads": 1,
       "aggregate_name": "stddev",
       "aggregate_unit": "time",
-      "iterations": 3,
-      "real_time": 4.5825756949555760e+00,
-      "cpu_time": 4.0414518843279348e+00,
-      "time_unit": "ns",
-      "hits": 2.2546248764204706e+03
+      "iterations": 4,
+      "real_time": 1.0206207261596575e+02,
+      "cpu_time": 5.1031036307982873e+01,
+)gold"
+R"gold(      "time_unit": "ns",
+      "hits": 1.6329931618554519e+03
     },
     {
-      "name": "map/get/1024/repeats:3_cv",
+      "name": "map/get/1024/repeats:4_cv",
       "family_index": 6,
       "per_family_instance_index": 0,
-      "run_name": "map/get/1024/repeats:3",
+      "run_name": "map/get/1024/repeats:4",
       "run_type": "aggregate",
-      "repetitions": 3,
+      "repetitions": 4,
       "threads": 1,
       "aggregate_name": "cv",
       "aggregate_unit": "percentage",
-      "iterations": 3,
-      "real_time": 3.7562095860291606e-02,
-)gold"
-R"gold(      "cpu_time": 3.3492695173988410e-02,
+      "iterations": 4,
+      "real_time": 4.0824829046386302e-01,
+      "cpu_time": 4.0824829046386302e-01,
       "time_unit": "ns",
-      "hits": 2.3703783526411119e-03
+      "hits": 1.7171326623085720e-03
     },
     {
-      "name": "map/get/1024/repeats:3_min",
+      "name": "map/get/1024/repeats:4_min",
       "family_index": 6,
       "per_family_instance_index": 0,
-      "run_name": "map/get/1024/repeats:3",
+      "run_name": "map/get/1024/repeats:4",
       "run_type": "aggregate",
-      "repetitions": 3,
+      "repetitions": 4,
       "threads": 1,
       "aggregate_name": "min",
       "aggregate_unit": "time",
-      "iterations": 3,
-      "real_time": 1.1799999999999999e+02,
-      "cpu_time": 1.1700000000000000e+02,
+      "iterations": 4,
+      "real_time": 1.2500000000000000e+02,
+      "cpu_time": 6.2500000000000000e+01,
       "time_unit": "ns",
       "hits": 9.4900000000000000e+05
     },
     {
-      "name": "map/get/1024/repeats:3_max",
+      "name": "map/get/1024/repeats:4_max",
       "family_index": 6,
       "per_family_instance_index": 0,
-      "run_name": "map/get/1024/repeats:3",
-      "run_type": "aggregate",
-      "repetitions": 3,
+      "run_name": "map/get/1024/repeats:4",
+)gold"
+R"gold(      "run_type": "aggregate",
+      "repetitions": 4,
       "threads": 1,
       "aggregate_name": "max",
       "aggregate_unit": "time",
-      "iterations": 3,
-      "real_time": 1.2700000000000001e+02,
-      "cpu_time": 1.2500000000000000e+02,
+      "iterations": 4,
+      "real_time": 3.7500000000000000e+02,
+      "cpu_time": 1.8750000000000000e+02,
       "time_unit": "ns",
-      "hits": 9.5350000000000000e+05
+      "hits": 9.5300000000000000e+05
     },
     {
       "name": "fs/read/missing",
       "family_index": 7,
       "per_family_instance_index": 0,
-)gold"
-R"gold(      "run_name": "fs/read/missing",
+      "run_name": "fs/read/missing",
       "run_type": "iteration",
       "repetitions": 1,
       "repetition_index": 0,
@@ -461,7 +480,8 @@ R"gold(      "run_name": "fs/read/missing",
       "skip_message": "threads unavailable, skipped",
       "iterations": 0,
       "real_time": 0.0000000000000000e+00,
-      "cpu_time": 0.0000000000000000e+00,
+)gold"
+R"gold(      "cpu_time": 0.0000000000000000e+00,
       "time_unit": "ns"
     }
   ]
@@ -476,15 +496,16 @@ R"gold(name,iterations,real_time,cpu_time,time_unit,bytes_per_second,items_per_s
 "sync/mutex/lock/threads:4",5000,46.9,46.02,us,,,,,,1.5e+06,,2.5e-07,1.23457e+07,0.25,1536
 "io/file/write/1048576",10,1234.56,50,ms,,,,,,,,,,,
 "time/sleep",1,1.25e+10,1e+06,ns,,,,,,,,,,,
-"map/get/1024/repeats:3",1000000,118,117,ns,,,,,,,951000,,,,
-"map/get/1024/repeats:3",1000000,121,120,ns,,,,,,,949000,,,,
-"map/get/1024/repeats:3",1000000,127,125,ns,,,,,,,953500,,,,
-"map/get/1024/repeats:3_mean",3,122,120.667,ns,,,,,,,951167,,,,
-"map/get/1024/repeats:3_median",3,121,120,ns,,,,,,,951000,,,,
-"map/get/1024/repeats:3_stddev",3,4.58258,4.04145,ns,,,,,,,2254.62,,,,
-"map/get/1024/repeats:3_cv",3,0.0375621,0.0334927,,,,,,,,0.00237038,,,,
-"map/get/1024/repeats:3_min",3,118,117,ns,,,,,,,949000,,,,
-"map/get/1024/repeats:3_max",3,127,125,ns,,,,,,,953500,,,,
+"map/get/1024/repeats:4",1000000,125,62.5,ns,,,,,,,951000,,,,
+"map/get/1024/repeats:4",1000000,250,125,ns,,,,,,,949000,,,,
+"map/get/1024/repeats:4",1000000,375,187.5,ns,,,,,,,953000,,,,
+"map/get/1024/repeats:4",1000000,250,125,ns,,,,,,,951000,,,,
+"map/get/1024/repeats:4_mean",4,250,125,ns,,,,,,,951000,,,,
+"map/get/1024/repeats:4_median",4,250,125,ns,,,,,,,951000,,,,
+"map/get/1024/repeats:4_stddev",4,102.062,51.031,ns,,,,,,,1632.99,,,,
+"map/get/1024/repeats:4_cv",4,0.408248,0.408248,,,,,,,,0.00171713,,,,
+"map/get/1024/repeats:4_min",4,125,62.5,ns,,,,,,,949000,,,,
+"map/get/1024/repeats:4_max",4,375,187.5,ns,,,,,,,953000,,,,
 "fs/read/missing",,,,,,,,true,"file not found: ""x\y.bin"""
 "thread/spawn",,,,,,,,false,"threads unavailable, skipped"
 )gold";

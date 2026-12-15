@@ -94,16 +94,19 @@ std::vector<std::vector<Run>> Scenario() {
   // a time too large for the column
   groups.push_back({MakeRun("time/sleep", "", 5, 1, 12.5, 0.001, kNanosecond)});
 
-  // three repetitions and their aggregates
+  // Four repetitions and their aggregates. The count and the values are picked so that the sums, the squares
+  // and the means are exact. The standard deviation is the difference of two nearly equal numbers: with values
+  // that round, a compiler that fuses a multiplication into the subtraction prints other digits than one that
+  // does not, and the expected texts would hold on one machine only.
   {
-    const double real[] = {0.118, 0.121, 0.127};
-    const double cpu[] = {0.117, 0.120, 0.125};
-    const double hits[] = {951000.0, 949000.0, 953500.0};
+    const double real[] = {0.125, 0.25, 0.375, 0.25};
+    const double cpu[] = {0.0625, 0.125, 0.1875, 0.125};
+    const double hits[] = {951000.0, 949000.0, 953000.0, 951000.0};
     std::vector<Run> reps;
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 4; ++i) {
       Run r = MakeRun("map/get", "1024", 6, 1000000, real[i], cpu[i], kNanosecond);
-      r.run_name.repetitions = "repeats:3";
-      r.repetitions = 3;
+      r.run_name.repetitions = "repeats:4";
+      r.repetitions = 4;
       r.repetition_index = i;
       r.counters["hits"] = Counter(hits[i]);
       reps.push_back(r);

@@ -48,6 +48,31 @@ the repeated benchmark with upstream's own `ComputeStats`.
 A golden test that fails for another reason has found a difference to
 upstream. Fix the reporter, not the expected text.
 
+## Numbers that hold on every machine
+
+JSON prints seventeen significant digits, so the last bit of every number is
+part of the expected text. Two machines agree on that bit only while the
+arithmetic behind the number is exact. Where it rounds, a compiler that fuses
+a multiplication and an addition into one instruction (FMA: every arm64
+compiler may, GCC does wherever the CPU can) gets another last digit than one
+that does not. The standard deviation shows it worst: upstream computes it as
+the difference of two nearly equal numbers, and with three repetitions of
+0.118, 0.121 and 0.127 seconds the fused and the unfused result already differ
+in the fourteenth digit.
+
+So the results of the scenario are picked to keep every step exact: times and
+counters are small multiples of a power of two, and the repeated benchmark has
+four repetitions, because a mean over four is exact and a mean over three is
+not. Keep it that way when the scenario changes, and check it by building the
+tests with fusing forced on, which an x86-64 machine with FMA can do:
+
+```sh
+xmake f -m release --cxflags="-mfma -ffp-contract=fast"
+xmake && xmake run ib-test
+```
+
+The golden tests have to pass in that build as well as in the normal one.
+
 ## What is not upstream's in the expected texts
 
 - The date. Upstream reads it from the clock, the oracle replaces it with

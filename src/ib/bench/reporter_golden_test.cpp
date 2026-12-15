@@ -172,18 +172,21 @@ static auto scenario(Slice<const Statistics> statistics) -> Vec<Vec<Run>>
     // a time too large for the column
     groups.push(group_of(make_run("time/sleep", "", 5, 1, 12.5, 0.001, TimeUnit::Nanosecond)));
 
-    // three repetitions and their aggregates
+    // Four repetitions and their aggregates. The count and the values are picked so that the sums, the squares
+    // and the means are exact. The standard deviation is the difference of two nearly equal numbers: with values
+    // that round, a compiler that fuses a multiplication into the subtraction prints other digits than one that
+    // does not, and the expected texts would hold on one machine only.
     {
-        const f64 real[] = {0.118, 0.121, 0.127};
-        const f64 cpu[] = {0.117, 0.120, 0.125};
-        const f64 hits[] = {951000.0, 949000.0, 953500.0};
+        const f64 real[] = {0.125, 0.25, 0.375, 0.25};
+        const f64 cpu[] = {0.0625, 0.125, 0.1875, 0.125};
+        const f64 hits[] = {951000.0, 949000.0, 953000.0, 951000.0};
 
         auto reps = Vec<Run>{};
-        for (auto i = usize{0}; i < 3; ++i)
+        for (auto i = usize{0}; i < 4; ++i)
         {
             auto run = make_run("map/get", "1024", 6, 1000000, real[i], cpu[i], TimeUnit::Nanosecond);
-            run.run_name.repetitions = String::from("repeats:3");
-            run.repetitions = 3;
+            run.run_name.repetitions = String::from("repeats:4");
+            run.repetitions = 4;
             run.repetition_index = i64(i);
             run.statistics = statistics;
             run.counters.set("hits", Counter{hits[i]});
