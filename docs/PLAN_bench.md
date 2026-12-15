@@ -1,0 +1,876 @@
+# PLAN: Port Google Benchmark to `ib::bench` and benchmark the ib standard library
+
+**Status:** APPROVED 2026-12-15, implementation in progress on branch `ib-bench`.
+Appendix C records the decisions taken at approval and the points where this
+plan was corrected against upstream and against the `ib` code.
+**Owner:** iFarbod
+**Date:** 2026-12-14
+**Related:** `AGENTS.md`, `README.md`, `xmake.lua`
+
+---
+
+## 0. Execution prompt
+
+You are working in the `ib` monorepo: a zero-STL, Rust-inspired foundational
+library for C++23. Port Google Benchmark's micro-benchmarking model into a new
+`ib::bench` module, using the ib standard library for everything (containers,
+strings, formatting, files, threads, synchronization, time, JSON). Then use the
+ported library to benchmark the performance-critical parts of ib, and prove the
+port is faithful and cheap by comparing it against upstream Google Benchmark on
+identical workloads.
+
+Work milestone by milestone (section 13). Each milestone is a sequence of
+small commits. Every commit must build and pass `ib-test`. Do not start until
+this plan is approved. Send a Telegram status report after each milestone
+(section 14).
+
+Port the behavior and the tests, not the STL plumbing. Any file that carries
+upstream code keeps its upstream copyright and license notice.
+
+---
+
+## 1. Mission
+
+Two deliverables, in this order:
+
+1. **`ib::bench`**: a zero-STL micro-benchmarking library that is source-level
+   familiar to Google Benchmark users (`BENCHMARK`, `State`, `Range`, `Arg`,
+   reporters, statistics, complexity, counters) but lives inside ib and follows
+   ib's conventions.
+2. **ib benchmarks**: a `ib-bench` executable with suites for the
+   performance-critical ib modules, validated against upstream Google Benchmark
+   with documented thresholds, plus a stored baseline and a comparison report.
+
+### Success in one sentence
+
+`ib-bench` produces stable, comparable numbers for every Tier-1 ib module, and
+on paired workloads its measurements stay within the thresholds in section 12
+of the same workload measured by upstream Google Benchmark, so the harness is
+not the bottleneck.
+
+---
+
+## 2. Deliverables
+
+- [ ] `src/ib/bench.hpp` umbrella and `src/ib/bench/` implementation.
+- [ ] `ib-bench` target in `xmake.lua`, built on demand.
+- [ ] Ported unit tests under `ib::bench::test`, wired into `ib-test`.
+- [ ] Tier-1 ib benchmark suites: `alloc`, `collections`, `core`, `sync`, `serde`.
+- [ ] Tier-2 ib benchmark suites: `io`, `fs`, `thread`, `time`, `log`, `app`.
+- [ ] Self-benchmarks that measure the harness itself (empty loop, `KeepRunning`,
+      counters, clock reads, `DoNotOptimize`).
+- [ ] Upstream comparison project + script that runs the same workloads through
+      Google Benchmark and `ib::bench` and reports ratios.
+- [ ] `docs/BENCHMARKING.md`: methodology, thresholds, how to run, how to read.
+- [ ] `docs/THIRD_PARTY.md` (or `THIRD_PARTY_NOTICES.md`): provenance and licenses.
+- [ ] Stored reference results for the development machine (JSON), clearly marked
+      as machine-specific and advisory.
+- [ ] Telegram progress reports after each milestone.
+
+---
+
+## 3. Hard constraints
+
+1. **Zero STL.** No C++ standard headers, no `std::` types or functions, in
+   `src/ib/**`. C library and OS headers are allowed, as `AGENTS.md` says.
+   Everything else comes from `ib/core`, `ib/alloc`, `ib/collections`, `ib/io`,
+   `ib/time`, `ib/sync`, `ib/thread`, `ib/serde`, `ib/app`, `ib/fs`, `ib/env`.
+2. **No exceptions.** Use `Result<T, E>`, `Option<T>`, and `ib::assert_` /
+   panics, following ib's existing error patterns.
+3. **Allocation is explicit.** Any API that allocates takes an allocator, as
+   `README.md` states. The benchmark hot loop must not allocate.
+4. **Platform parity.** Windows, POSIX, and WebAssembly share one set of
+   semantics. Platform code goes in `src/ib/bench/` behind the same
+   `OS(WINDOWS)` / `OS(...)` pattern used by `ib/sys`.
+5. **Warnings are errors.** MSVC `/W4 /WX`, GCC/Clang `-Wall -Wextra
+   -Wconversion -Werror`. The port must be warning-free on every supported
+   toolchain.
+6. **Never commit a red build.** One logical change per commit, conventional
+   prefixes (`bench:`, `tools:`, `docs:`, `build:`), as in the existing history.
+7. **Licenses are preserved.** See section 4.
+8. **No upstream `main` tracking.** Pin exact commits.
+9. **Do not benchmark debug builds.** Benchmark and comparison runs use
+   `xmake f -c -p <plat> -a <arch> -m release --lto=n` (LTO off so inlining is
+   comparable between the two harnesses).
+
+---
+
+## 4. License and provenance
+
+Google Benchmark is **Apache-2.0**. EASTL is **BSD-3-Clause** (its benchmark
+sources included). Both are permissive and compatible with porting.
+
+Rules:
+
+- Every ported file starts with the original upstream copyright line and the
+  original SPDX identifier, followed by ib's own copyright line for the
+  modifications. Do not replace upstream notices with `LicenseRef-Proprietary`.
+- `docs/THIRD_PARTY.md` records: upstream project, URL, pinned commit, license,
+  which files were ported, and what was rewritten.
+- Include `LICENSES/Apache-2.0.txt` and `LICENSES/BSD-3-Clause.txt` (or a single
+  `THIRD_PARTY_NOTICES.md` with the full texts) so a binary distribution can
+  carry them.
+- Only *behavior, structure, and tests* are ported. STL-dependent glue
+  (`std::string`, `std::vector`, `std::chrono`, `std::thread`, `std::regex`,
+  iostreams, `std::function`) is rewritten against ib.
+- EASTL is used for benchmark organization and scenario coverage, not for the
+  harness implementation.
+
+---
+
+## 5. Layout and build integration
+
+### 5.1 File tree
+
+```
+src/
+  ib/
+    bench.hpp                    # umbrella: includes bench/bench.hpp
+    bench/
+      bench.hpp                  # public API: State, Benchmark, macros, DoNotOptimize
+      bench.cpp                  # registry, naming, option parsing entry points
+      state.hpp / state.cpp      # State, ranges, counters, keep-running
+      runner.hpp / runner.cpp    # warmup, iteration estimation, repetitions
+      timer.hpp / timer.cpp      # wall clock, thread CPU time
+      stats.hpp / stats.cpp      # mean, median, stddev, CV, min, max
+      complexity.hpp / .cpp      # Big-O fitting
+      reporter.hpp / .cpp        # console reporter
+      json_reporter.hpp / .cpp   # JSON reporter
+      csv_reporter.hpp / .cpp    # CSV reporter
+      cli.hpp / cli.cpp          # flags, filter, list-tests, output selection
+      registry.hpp / .cpp        # BenchmarkFamilies, instance expansion
+      sysinfo.hpp / .cpp         # CPU name, frequency, cache sizes (best effort)
+      bench_test.cpp             # self-tests (IB_TEST)
+      stats_test.cpp
+      complexity_test.cpp
+      reporter_test.cpp
+      cli_test.cpp
+      <per-module suites are *_bench.cpp next to their module, see 5.3>
+tools/
+  bench/
+    main.cpp                     # main() for ib-bench, calls ib::bench::run(argc, argv)
+    compare/
+      CMakeLists.txt             # upstream Google Benchmark project (dev only)
+      workloads.hpp              # shared workloads, STL allowed HERE ONLY
+      upstream_main.cpp
+    compare.py                   # joins both JSON outputs, computes ratios
+docs/
+  BENCHMARKING.md
+  THIRD_PARTY.md
+```
+
+`src/ib/bench/` follows the module convention: a public header, implementation
+files, and `_test.cpp` unit tests colocated.
+
+### 5.2 xmake changes
+
+```lua
+target("ib", function()
+    ...
+    -- do not compile benchmark suites into the library
+    add_files("src/ib/**.cpp|**_test.cpp|**_bench.cpp|sys/**.cpp")
+end)
+
+target("ib-bench", function()
+    set_default(false)          -- built on demand: xmake build ib-bench
+    set_kind("binary")
+    add_deps("ib")
+    add_files("src/ib/**_bench.cpp", "tools/bench/main.cpp")
+end)
+```
+
+`ib-bench` is excluded from the default build so normal library builds stay
+fast. The comparison project under `tools/bench/compare/` is a separate CMake
+project, fetched/pinned by script, and is never linked into ib.
+
+### 5.3 Where benchmark suites live
+
+Following the `*_test.cpp` convention, suites live next to the module:
+
+```
+src/ib/alloc/vec_bench.cpp
+src/ib/collections/hash/hash_map_bench.cpp
+src/ib/core/fmt_bench.cpp
+src/ib/sync/mutex_bench.cpp
+src/ib/serde/json_bench.cpp
+...
+```
+
+They are compiled only into `ib-bench`.
+
+---
+
+## 6. Public API surface (v1)
+
+```cpp
+namespace ib::bench {
+
+struct State {
+    auto iterations() const -> i64;
+    auto keep_running() -> bool;              // hot path: inline, allocation-free
+    void pause_timing();
+    void resume_timing();
+
+    void set_bytes_processed(i64 n);
+    void set_items_processed(i64 n);
+    void set_label(Str label);
+    template <typename T> void set_counter(Str name, T value);
+
+    auto range(usize idx) const -> i64;       // Range/Arg values
+    auto thread_index() const -> usize;
+    auto threads() const -> usize;
+    auto skipped() const -> bool;
+    void skip(Str reason);
+};
+
+using Fun = void (*)(State&);
+
+struct Benchmark {                           // chainable registration
+    auto range(i64 lo, i64 hi) -> Benchmark&;
+    auto range_multiplier(i64 m) -> Benchmark&;
+    auto arg(i64 v) -> Benchmark&;
+    auto args(Slice<const i64> vs) -> Benchmark&;
+    auto unit(Str u) -> Benchmark&;
+    auto complexity(BigO o) -> Benchmark&;
+    auto repeats(usize n) -> Benchmark&;
+    auto min_time(f64 seconds) -> Benchmark&;
+    auto iterations(i64 n) -> Benchmark&;
+    auto threads(usize n) -> Benchmark&;
+    auto use_real_time() -> Benchmark&;
+};
+
+auto register_benchmark(Str name, Fun fn) -> bool;
+
+template <typename T> auto do_not_optimize(T&& value) -> ...
+void clobber_memory();
+
+}  // namespace ib::bench
+
+#define BENCHMARK(fn) ...
+#define BENCHMARK_CAPTURE(fn, name, ...) ...
+#define BENCHMARK_F(fixture, method) ...
+```
+
+Design notes:
+
+- **Function pointers, not `std::function`.** The registry mirrors
+  `ib::test::TestManager` (function-local static, `Vec`, never destroyed during
+  shutdown). Captures are supported by generating a unique static thunk per
+  registration, the same trick `IB_TEST` uses with a per-test struct.
+- **Names.** `BENCHMARK(fn)` stringizes to `fn`; args append `/arg`; ranges
+  append each value. Example: `alloc/vec/push/4096`.
+- **`DoNotOptimize`** is compiler-specific: inline asm with a memory clobber on
+  GCC/Clang, `_ReadWriteBarrier` + a volatile sink on MSVC. It lives in one
+  header with tests that prove the optimizer cannot delete the loop.
+- **`State::keep_running()`** is the only hot-path call: decrement a batch
+  counter, check one predictable branch, return. No clock reads, no allocation,
+  no virtual calls inside an iteration.
+
+---
+
+## 7. Upstream component map
+
+| Google Benchmark | ib port | Notes |
+| --- | --- | --- |
+| `include/benchmark/benchmark.h` | `bench/bench.hpp` | Public API; ib types (`Str`, `Slice`, `i64`, `f64`) |
+| `src/benchmark.cc` | `bench/bench.cpp` | `run(argc, argv)`, context, top-level flow |
+| `src/benchmark_register.cc/.h` | `bench/registry.cpp` | Families, ranges, argument expansion, naming |
+| `src/benchmark_api_internal.h/.cc` | `bench/registry.hpp` | `BenchmarkInstance` |
+| `src/benchmark_runner.cc/.h` | `bench/runner.cpp` | Warmup, iteration estimate, repetitions, complexity runs |
+| `src/thread_manager.h`, `thread_timer.h` | `bench/runner.cpp` (v1.1) | Uses `ib::thread` and `ib::sync` |
+| `src/timers.cc/.h` | `bench/timer.cpp` | `ib::time::Instant`; thread CPU time via `ib::sys` where available |
+| `src/sysinfo.cc/.h` | `bench/sysinfo.cpp` | CPU name/frequency/cache: Windows + POSIX; wasm best effort |
+| `src/statistics.cc/.h` | `bench/stats.cpp` | Mean, median, stddev, CV, min, max |
+| `src/complexity.cc/.h` | `bench/complexity.cpp` | Big-O fitting and RMS |
+| `src/counter.cc/.h` | `bench/state.cpp` | Counters and user counters |
+| `src/reporter.cc/.h`, `console_reporter.cc` | `bench/reporter.cpp` | Console table |
+| `src/json_reporter.cc` | `bench/json_reporter.cpp` | Use `ib::serde::json` where practical |
+| `src/csv_reporter.cc` | `bench/csv_reporter.cpp` | RFC 4180 quoting |
+| `src/string_util.cc/.h` | `bench/bench.cpp` | Human-readable time/rate formatting via `ib::fmt` |
+| `src/commandlineflags.cc/.h` | `bench/cli.cpp` | `ib::app::clap`; see divergence note |
+| `src/colorprint.cc/.h` | `bench/reporter.cpp` | Optional ANSI color, off by default |
+| `src/check.cc/.h`, `log.h` | ib assertions / `ib::log` | No separate check layer |
+| `src/perf_counters.*` | deferred | Linux `perf_event_open` is out of v1 scope |
+| `src/mutex.h`, `re.h` | ib `sync::Mutex`; no regex | See filter divergence |
+
+EASTL influence (organizational only):
+
+- Per-container benchmark files with a shared scenario vocabulary
+  (construct, insert, find, erase, iterate, destroy) at several sizes, like
+  `BenchmarkVector.cpp`, `BenchmarkHash.cpp`, `BenchmarkString.cpp`,
+  `BenchmarkSort.cpp`, `BenchmarkAlgorithm.cpp`.
+- `DoNotOptimize` around every result, and a black-box sink for accumulators.
+- A results table per suite, printed once at the end.
+- Same-operation-different-implementation comparisons where ib has more than
+  one implementation (e.g., `Queue` vs MPMC for SPSC, mutex vs spin paths).
+
+---
+
+## 8. Behavioral specification
+
+Keep upstream semantics unless explicitly noted. Document every divergence in
+`docs/BENCHMARKING.md`.
+
+### 8.1 Registration and instance expansion
+
+- Global family registry, registered during static init.
+- A family expands to instances over the Cartesian product of args, threads,
+  and repetitions settings.
+- Dense ranges (`Range(lo, hi)`) and multiplicative ranges
+  (`RangeMultiplier`) match upstream.
+- Duplicate names: upstream allows them and suffixes `#1`, `#2`; preserve that.
+- `--benchmark_list_tests` prints names without running.
+
+### 8.2 Iteration estimation and batching
+
+- Warmup: run at least one iteration, double until `min_time` is reached or
+  the cap is hit.
+- Estimate iterations from the warmup rate, then run with a safety factor.
+- Time a **batch** of iterations, not each iteration; read the clock at batch
+  boundaries only. This is the core of "harness must not be the bottleneck".
+- Honor `min_time` (seconds or `Nx`), `min_warmup_time`, fixed `iterations`,
+  and `repetitions`.
+
+### 8.3 Timing
+
+- Wall clock: `ib::time::Instant::now()`.
+- Thread CPU time: only if `ib::sys` exposes it on the platform; otherwise the
+  flag is rejected with a clear message, not silently ignored.
+- `PauseTiming`/`ResumeTiming` subtract paused intervals from both elapsed and
+  CPU time.
+- Report ns/op, us/op, ms/op, or s/op per `--benchmark_time_unit`.
+
+### 8.4 Statistics
+
+For each repetition set: mean, median, stddev, CV, min, max. Report the median
+as the headline number (upstream default is mean; document the choice, or keep
+mean for parity and use median for comparisons). Aggregate rows
+(`_mean`, `_median`, `_stddev`, `_cv`, `_min`, `_max`) are generated when
+`--benchmark_report_aggregates_only` or repetitions > 1.
+
+### 8.5 Reporters
+
+- **Console:** columns NAME, ITERATIONS, TIME, TIME/OP (and BYTES/OP or
+  ITEMS/OP when set), USER COUNTERS; a context block at the top.
+- **JSON:** upstream-compatible shape (`context`, `benchmarks[]` with `name`,
+  `iterations`, `real_time`, `cpu_time`, `time_unit`, `bytes_per_second`,
+  `items_per_second`, `counters`, `repetitions`).
+- **CSV:** header, one row per benchmark, quoted fields.
+- `--benchmark_out=<file>` writes a second format while the console still
+  prints. Use `ib::fs` / `ib::io`, never iostreams.
+
+### 8.6 CLI (v1)
+
+```
+--benchmark_filter=<substr|glob>
+--benchmark_list_tests[=true|false]
+--benchmark_min_time=<seconds|Nx>
+--benchmark_min_warmup_time=<seconds>
+--benchmark_repetitions=<n>
+--benchmark_report_aggregates_only[=true|false]
+--benchmark_display_aggregates_only[=true|false]
+--benchmark_format=console|json|csv
+--benchmark_out=<path>
+--benchmark_out_format=console|json|csv
+--benchmark_color=auto|yes|no
+--benchmark_counters_tabular[=true|false]
+--benchmark_time_unit=ns|us|ms|s
+--benchmark_context=<key>=<value>   (repeatable)
+```
+
+`--benchmark_filter` **divergence:** upstream uses `std::regex`. ib has no regex
+module. v1 supports substring and glob (`*`, `?`) matching, plus a leading `-`
+for exclusion. The upstream `filter_test` is adapted and the divergence is
+documented. A regex engine is out of scope.
+
+Flag parsing uses `ib::app::clap` if it can express repeatable `key=value`
+flags; otherwise a small internal parser mirrors upstream's
+`commandlineflags`. Decide in M3 and document.
+
+### 8.7 Complexity
+
+Fit `O(1)`, `O(log n)`, `O(n)`, `O(n log n)`, `O(n^2)`, `O(n^3)`, `O(2^n)`,
+`O(n!)` against (n, time) with least squares, report RMS and the best fit.
+Runs use a range of args and a fixed grid, like upstream.
+
+### 8.8 Counters
+
+`SetCounter(name, value)` per iteration; aggregate like upstream (sum for
+`SetBytesProcessed`-style counters, per-repetition reporting otherwise).
+Counters must not allocate in the hot loop: reserve before the loop.
+
+### 8.9 Threads
+
+v1 is single-threaded. `Threads(n)` is implemented in M7 (v1.1) with
+`ib::thread` + a start barrier + `ib::sync::atomic`. If the platform cannot
+spawn threads (wasm without pthreads), the option fails loudly.
+
+### 8.10 Errors and skips
+
+- `State::skip(reason)` records a skipped benchmark and continues.
+- A benchmark that returns early after `skip` reports `SKIPPED`, not a fake number.
+- Registration errors (`Range` with `lo > hi`, invalid multiplier) panic at
+  static init, matching upstream's `CHECK`.
+
+---
+
+## 9. Platform matrix
+
+| Platform | v1 | Notes |
+| --- | --- | --- |
+| Windows x64 (MSVC) | ✅ primary | QPC clock, `_ReadWriteBarrier` |
+| Windows arm64 | ✅ | same code paths |
+| Linux x86_64 (GCC/Clang) | ✅ | `CLOCK_MONOTONIC`, asm barrier |
+| macOS arm64 | ✅ | same POSIX paths |
+| FreeBSD | ✅ | same POSIX paths |
+| Android arm64 | ✅ compile | thread CPU time may be restricted |
+| WebAssembly | ✅ compile, restricted run | clock resolution may make sub-ms benchmarks unreliable; `ib-test` uses a fake clock |
+
+Platform code for CPU info is best effort: if the OS does not provide a value,
+print `unknown` rather than guessing.
+
+---
+
+## 10. Test strategy
+
+### 10.1 Ported upstream tests (behavioral oracle)
+
+Adapt each to `IB_TEST` in `namespace ib::bench::test`:
+
+- `basic_test`, `benchmark_test`, `register_benchmark_test`
+- `statistics_test`, `complexity_test`
+- `filter_test` (glob adaptation), `options_test`, `repetitions_test`
+- `user_counters_test`, `multiple_ranges_test`, `display_aggregates_only_test`
+- `donotoptimize_test`, `fixture_test`, `skip_with_error_test`
+- `reporter_output_test` (golden, normalized), `json_output_test`,
+  `csv_output_test`
+
+### 10.2 ib-native tests
+
+- Registry: duplicate names get suffixes; range expansion order; arg names.
+- Runner: fake clock drives deterministic iteration estimation, warmup, and
+  repetitions; no timing flakiness in tests.
+- Statistics: known sequences vs hand-computed values; CV of a constant set is 0.
+- Reporters: golden output after normalizing CPU name, time, and paths.
+- Allocation-free hot path: ib's allocator hooks count allocations during a
+  benchmark body that only calls `keep_running()` and `set_counter()`; assert
+  zero allocations after setup.
+- Optimizer barrier: a loop that computes a value but is `DoNotOptimize`d must
+  not be folded to a constant; test with a counter that would be impossible if
+  folded.
+- CLI: every flag parsed, invalid values produce an error and a usage line.
+
+### 10.3 Integration and hygiene
+
+- Run the full `ib-test` suite in debug and release.
+- Sanitizers where supported: ASAN + UBSAN (Linux via zigcc or clang), TSAN for
+  the thread manager once it exists.
+- Cross build matrix: Windows MSVC, Linux x86_64, wasm (compile + node tests).
+- Golden output is committed under `src/ib/bench/golden/` (or inline in tests
+  if ib's test runner has no file helper); normalize machine-dependent fields.
+
+---
+
+## 11. Benchmark suites for ib
+
+Naming: `<module>/<suite>/<case>/<arg>`, e.g. `alloc/vec/push/4096`.
+Every benchmark sets a unit and, where meaningful, bytes or items processed.
+Every benchmark uses `DoNotOptimize` on results.
+
+### Tier 1 (required for this plan)
+
+| Module | Workloads | Size grid | Metrics |
+| --- | --- | --- | --- |
+| `alloc` | `Vec::push` (growing), `push` with capacity, `insert` front/middle, `erase`, iterate/sum, `String` append/find/format, `Box` new/drop | 16, 256, 4K, 64K | ns/op |
+| `collections` | `HashMap` insert/find hit/find miss/erase/iterate, `HashSet` insert/find, `Queue` push/pop | 16, 256, 4K, 64K | ns/op |
+| `core` | `fmt` int/float/Str, `hash` Str/u64, `Str` eq/cmp/split, `Slice` iterate/sum | 8, 64, 1K, 64K | ns/op, MB/s |
+| `sync` | `Mutex` uncontended, `Atomic` add/CAS, `Arc` clone/drop, `RingBuf` write/read, MPMC push/pop | 1, 4 threads where applicable | ns/op |
+| `serde` | JSON parse/serialize small/medium/large documents | 64 B, 4 KB, 256 KB | MB/s |
+
+### Tier 2 (after Tier 1 is green)
+
+| Module | Workloads |
+| --- | --- |
+| `io` | buffered read/write small chunks, `stdio` formatted output |
+| `fs` | `Path` join/normalize, temp-file read/write |
+| `thread` | spawn+join, N threads |
+| `time` | `Instant::now`, datetime format |
+| `log` | filtered-out record, emitted record |
+| `app` | clap parse small/medium argv |
+
+### Meta suite (harness overhead, required)
+
+`bench/empty`, `bench/keep_running`, `bench/state_counter`,
+`bench/clock_now`, `bench/do_not_optimize`, `bench/vector_push` (a trivial
+workload) — used in section 12.
+
+---
+
+## 12. Validation against upstream Google Benchmark
+
+### 12.1 Two harnesses, one workload
+
+`tools/bench/compare/workloads.hpp` defines the workload bodies once as
+templates/macros that both harnesses instantiate:
+
+- Upstream side: Google Benchmark (STL allowed **only** in this dev-only
+  project, never in `src/ib`).
+- ib side: the same bodies through `ib::bench`.
+
+`compare.py` runs both executables with `--benchmark_format=json`,
+`--benchmark_repetitions=10`, `--benchmark_min_time=1s`, joins results by name,
+and emits a Markdown + JSON report with median, CV, ratio, and pass/fail.
+
+### 12.2 Run protocol
+
+- Release build, LTO off, same compiler and flags per side.
+- Pin to one CPU (Windows: `start /affinity`; Linux: `taskset -c`).
+- Close other workloads; run each side 3 times, alternating order
+  (A B B A A B) to cancel drift; use the best repetition set by median CV.
+- Discard repetitions with CV > 5%; if the whole set is noisy, report
+  `UNSTABLE` instead of a number.
+- Warm up before measuring; `min_time` ≥ 1 s for stable workloads.
+- Report median, not mean, for comparisons; keep mean/median/stddev/CV in the
+  JSON.
+
+### 12.3 Thresholds
+
+Comparison of `ib::bench` vs upstream on the same workload:
+
+| Workload duration | Acceptance |
+| --- | --- |
+| < 50 ns | absolute delta ≤ 2 ns/op, and ib ≤ 1.5× upstream |
+| 50 ns – 1 µs | ratio in [0.90, 1.10] |
+| > 1 µs | ratio in [0.95, 1.05] |
+
+Additionally:
+
+- **Harness overhead budget:** for any workload ≥ 200 ns, harness-induced
+  overhead must be ≤ 5% of the measured time. Estimated by comparing against
+  the upstream harness and by the meta suite.
+- **Empty benchmark:** ib overhead per iteration ≤ upstream + 2 ns.
+- **No hot-loop allocation:** allocation counter is exactly 0 after setup.
+- **Regression gate (advisory):** versus the stored baseline, a Tier-1
+  benchmark > 15% slower with CV ≤ 5% is flagged in the report; it fails only
+  when `--strict` is passed (machine-specific baselines must not break CI).
+
+A workload that fails a threshold is either (a) a real ib::bench bug to fix,
+(b) a measurement artifact documented as `UNSTABLE`, or (c) a justified
+divergence recorded in `docs/BENCHMARKING.md`. It is never silently waived.
+
+### 12.4 Proving the lib is not the bottleneck
+
+1. Meta suite: measure `bench/empty` and `bench/keep_running`; they must be
+   within the empty-benchmark budget.
+2. Pairing: for each ib workload, compare the ib harness number with the
+   upstream harness number on the same body (section 12.3).
+3. Scaling: run each workload at 4 sizes; the harness overhead is size
+   independent, so a flat offset (not a growing one) indicates harness cost.
+4. If a workload is too fast to measure (< 10 ns), batch it inside the body
+   (`for (i = 0; i < K; ++i)`) and divide, with K recorded in the label. The
+   harness must not be "fixed" by hiding behind a slow body.
+
+---
+
+## 13. Milestones and commit plan
+
+Each milestone ends with: full build + `ib-test` green, a Telegram report, and
+an updated checklist in this file (or in the PR description).
+
+### M0 — Plan and provenance (this file)
+
+- [x] `docs: Add the benchmarking plan and third-party license inventory`
+- Exit: this PLAN.md approved; `docs/THIRD_PARTY.md` drafted.
+
+### M1 — Skeleton and registration
+
+- [ ] `bench: Add the bench module skeleton and umbrella header`
+- [ ] `bench: Add benchmark registration and naming`
+- [ ] `bench: Add BENCHMARK and BENCHMARK_CAPTURE macros`
+- [ ] `bench: Add registry unit tests`
+- Exit: a benchmark can be registered and listed with `--benchmark_list_tests`.
+
+### M2 — Execution core
+
+- [ ] `bench: Add State, ranges, and iteration control`
+- [ ] `bench: Add the runner with warmup and adaptive iteration estimation`
+- [ ] `bench: Add wall-clock timing`
+- [ ] `bench: Add DoNotOptimize and ClobberMemory barriers`
+- [ ] `bench: Add runner tests with a fake clock`
+- Exit: a benchmark runs and prints iterations + ns/op; the barrier test passes.
+
+### M3 — Statistics, reporters, CLI
+
+- [ ] `bench: Add statistics (mean, median, stddev, CV)`
+- [ ] `bench: Add the console reporter`
+- [ ] `bench: Add JSON and CSV reporters`
+- [ ] `bench: Add CLI options and filtering`
+- [ ] `bench: Add reporter golden tests`
+- Exit: `ib-bench --benchmark_format=json` produces a valid JSON document with
+  the same shape as upstream; filters work.
+
+### M4 — Complexity and counters
+
+- [ ] `bench: Add Big-O complexity fitting`
+- [ ] `bench: Add user counters`
+- [ ] `bench: Port the upstream complexity and counter tests`
+- Exit: complexity is reported for a scaling benchmark; counters appear in all
+  three reporters.
+
+### M5 — Multi-threaded execution (v1.1)
+
+- [ ] `bench: Add multi-threaded benchmark execution`
+- [ ] `bench: Add contention benchmarks for Mutex and MPMC`
+- Exit: `Threads(4)` runs and aggregates; TSAN-clean on Linux.
+
+### M6 — Ported test suite and hot-path audit
+
+- [ ] `bench: Port the upstream benchmark unit tests`
+- [ ] `bench: Add the allocation-free hot-path test`
+- [ ] `bench: Add the harness self-benchmarks`
+- Exit: all ported tests pass; zero hot-loop allocations; meta suite runs.
+
+### M7 — Tier-1 ib benchmarks
+
+- [ ] `bench: Add alloc benchmarks`
+- [ ] `bench: Add collections benchmarks`
+- [ ] `bench: Add core benchmarks`
+- [ ] `bench: Add sync benchmarks`
+- [ ] `bench: Add serde benchmarks`
+- Exit: every Tier-1 workload runs at 4 sizes and produces a JSON result.
+
+### M8 — Tier-2 ib benchmarks
+
+- [ ] `bench: Add io and fs benchmarks`
+- [ ] `bench: Add thread and time benchmarks`
+- [ ] `bench: Add log and app benchmarks`
+- Exit: Tier-2 runs; no benchmark crashes on any supported platform.
+
+### M9 — Upstream comparison harness
+
+- [ ] `tools: Add the pinned upstream Google Benchmark comparison project`
+- [ ] `tools: Add the JSON comparison report script`
+- [ ] `docs: Add BENCHMARKING.md with methodology and thresholds`
+- Exit: `compare.py` produces a report for the meta suite and Tier 1.
+
+### M10 — Baselines and findings
+
+- [ ] `bench: Store the reference baseline results`
+- [ ] `bench: Fix the regressions found by the comparison` (one commit per fix)
+- [ ] `docs: Record the final comparison report and known divergences`
+- Exit: all section 12 thresholds pass or are documented as `UNSTABLE` /
+  justified divergence; final Telegram report.
+
+**Commit discipline:** a commit may contain one file and 30 lines. Prefer that
+over one 500-line commit. Never mix the harness, a benchmark suite, and a fix in
+one commit. Each commit message says what changed and why, e.g.
+`bench: Add adaptive iteration estimation to the runner`.
+
+---
+
+## 14. Telegram progress reporting
+
+**Endpoint (user-provided):**
+
+```bash
+curl -X POST "$IB_BENCH_TELEGRAM_URL/sendMessage" \
+  -H "Content-Type: application/json" \
+  -d '{"chat_id": <chat id>, "parse_mode": "HTML", "text": "<message>"}'
+```
+
+The relay URL and the chat id are supplied out of band and are deliberately not
+stored in the repository: the relay is unauthenticated, so the pair works like a
+credential.
+
+(use sendRichMessage with html, Send via /sendRichMessage. The catch is, the endpoint expects `rich_message` as a **JSON** object, not a string. {"chat_id": <chat id>, "rich_message": {"html": "<b>...</b>"}} is the shape that works.)
+
+**When:** after each milestone (M0–M10), when a milestone is blocked, and when
+the whole plan is done. Not after every commit (that is spam), unless the user
+asks for commit-level updates.
+
+**Status vocabulary:** `PENDING`, `TODO`, `DOING`, `DONE`, `BLOCKED`.
+
+**Format:** HTML with a compact checklist. The user asked for
+`<details><summary><input type="checkbox" checked>` formatting. Telegram's Bot
+API HTML subset does not officially support `<details>`, `<summary>`, or
+`<input>`; the relay may render richer HTML, so send the rich form first and,
+if the endpoint rejects it, fall back to `<b>`, `<code>`, and `[x]` / `[ ]`
+text checkboxes. Never drop the report because of a formatting error.
+
+Template:
+
+```html
+<b>ib-bench</b> · M3 · <b>DONE</b>
+<details>
+<summary><input type="checkbox" checked> Statistics, reporters, CLI</summary>
+
+<input type="checkbox" checked> statistics
+<input type="checkbox" checked> console reporter
+<input type="checkbox" checked> JSON/CSV reporters
+<input type="checkbox" checked> CLI options and filtering
+<input type="checkbox"> multi-threaded execution (M5)
+
+<b>Tests:</b> 42/42 · <b>Commits:</b> 5 · <b>Next:</b> M4 complexity
+</details>
+```
+
+Rules: escape `<`, `>`, `&` in dynamic text; keep messages under 4096 chars;
+retry once on network failure; never block the build or the commit on Telegram;
+log the payload to `build/telegram.log` when delivery fails. Do not send source
+code, secrets, or benchmark output files, only the status summary.
+
+---
+
+## 15. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| Timer resolution makes sub-µs benchmarks meaningless | Batch iterations; compare medians with CV gating; document the floor |
+| `DoNotOptimize` behaves differently on MSVC | One header, per-compiler implementation, optimizer-escape tests on all three compilers |
+| ib lacks a needed primitive (regex, thread CPU time) | Document the divergence, use a minimal substitute, or defer the flag with a clear error |
+| Port drifts from upstream behavior | Port upstream tests first, then implement until they pass |
+| Benchmark noise pollutes the comparison | Pinned CPU, alternating runs, CV filtering, median, 3 independent runs |
+| Harness overhead hides in fast workloads | Meta suite + 4-size scaling check + 5% overhead budget |
+| Upstream comparison uses STL and sneaks into ib | Separate CMake project under `tools/bench/compare/`, never linked into ib targets |
+| Telegram formatting rejected | Rich template first, supported-HTML fallback |
+| Scope creep (perf counters, regex, color, threads) | Explicit v1 list in section 8; everything else is deferred |
+
+---
+
+## 16. Open questions for review
+
+1. **Benchmark binary name:** `ib-bench` (proposed) or `bench`?
+2. **Module name:** `ib::bench` (proposed) or `ib::benchmark` to match upstream?
+3. **Headline statistic:** keep upstream's mean, or report median as the
+   headline (proposed) and keep mean in the aggregates?
+4. **Filter syntax:** glob + substring (proposed) vs implementing a regex
+   subset. Regex is a large port on its own.
+5. **Threading:** required in v1, or M5/v1.1 (proposed)?
+6. **Comparison baseline:** should the upstream comparison project pin a Google
+   Benchmark release tag or a commit? A commit is proposed for reproducibility.
+7. **Repo for the comparison harness:** keep it in this monorepo under
+   `tools/bench/compare/` (proposed) or a separate repo?
+8. **Baseline file location:** `bench/baseline/<platform>-<compiler>.json`
+   (proposed) vs `build/` (not committed). Committed is proposed so regressions
+   are reviewable; it is advisory, not a CI gate.
+
+---
+
+## 17. Definition of done
+
+- [ ] `ib::bench` is a zero-STL module with no `std::` in `src/ib/bench/**`.
+- [ ] Upstream-equivalent unit tests pass.
+- [ ] Console, JSON, and CSV reporters produce stable, golden-tested output.
+- [ ] Tier-1 and Tier-2 ib benchmark suites run.
+- [ ] The comparison report shows ib::bench within the section 12.3 thresholds
+      on paired workloads, or documents each exception.
+- [ ] Hot loop is allocation-free and within the overhead budget.
+- [ ] All supported platforms build warning-free; `ib-test` is green.
+- [ ] Licenses and provenance are recorded.
+- [ ] `docs/BENCHMARKING.md` explains how to reproduce every number.
+- [ ] Final Telegram report sent.
+
+---
+
+## Appendix A: reference commands
+
+```bash
+# configure a release benchmark build
+xmake f -c -p windows -a x64 -m release --lto=n
+
+# build and run the library tests
+xmake build ib-test
+./build/windows/x64/release/ib-test
+
+# build and run benchmarks
+xmake build ib-bench
+./build/windows/x64/release/ib-bench --benchmark_filter='alloc/*'
+
+# list benchmarks
+./build/windows/x64/release/ib-bench --benchmark_list_tests
+
+# JSON output
+./build/windows/x64/release/ib-bench --benchmark_format=json \
+  --benchmark_out=build/bench.json --benchmark_out_format=json
+
+# compare against upstream Google Benchmark
+python tools/bench/compare.py \
+  --ib build/windows/x64/release/ib-bench.json \
+  --upstream build/upstream-bench.json \
+  --thresholds docs/bench-thresholds.json \
+  --out build/bench-compare.md
+```
+
+## Appendix B: upstream references
+
+- Google Benchmark: https://github.com/google/benchmark
+  (pin the exact commit before porting; core files are `include/benchmark/benchmark.h`,
+  `src/benchmark_runner.cc`, `src/benchmark_register.cc`, `src/statistics.cc`,
+  `src/complexity.cc`, and the reporters).
+- EASTL benchmark sources:
+  https://github.com/electronicarts/EASTL/tree/master/benchmark/source
+  (`EASTLBenchmark.h/.cpp`, `BenchmarkVector.cpp`, `BenchmarkHash.cpp`,
+  `BenchmarkString.cpp`, `BenchmarkSort.cpp`, `BenchmarkAlgorithm.cpp`, ...).
+- ib conventions: `AGENTS.md`, `README.md`, `src/ib/test/test.hpp`.
+
+## Appendix C: decisions and corrections at approval (2026-12-15)
+
+The plan was approved as written. This appendix records how its open questions
+were settled and where its text did not match upstream Google Benchmark or the
+`ib` code. `docs/BENCHMARKING.md` is the authoritative list of divergences once
+it exists; this appendix only explains the starting point.
+
+### C.1 Open questions (section 16)
+
+All eight were settled with the proposed option:
+
+1. The binary is `ib-bench`.
+2. The module is `ib::bench`.
+3. The median is the headline statistic for comparisons; the mean stays in the
+   aggregates.
+4. The filter is substring + glob, not regex.
+5. Threading is milestone M5, after the single-threaded core and before the
+   suites.
+6. Upstream is pinned by commit: Google Benchmark
+   `a6b4a9f00b36c19af9997d68a1cf6e0b5b3d032c` (tag `v1.10.0`, 2026-10-14).
+   EASTL is referenced at `e323f67e5d93fdadcd44f7998069d804697b1945`.
+7. The comparison harness lives in this repository under `tools/bench/compare/`.
+8. The baseline is committed under `bench/baseline/` and is advisory.
+
+### C.2 Corrections against upstream v1.10.0
+
+| Section | Plan text | Upstream | What `ib::bench` does |
+| --- | --- | --- | --- |
+| 8.1 | duplicate names get `#1`, `#2` | names are not changed; `family_index` tells duplicates apart | suffixes duplicate family names, as this plan asks (a divergence) |
+| 8.2 | warm up by doubling, then estimate | each retry multiplies the iteration count by `1.4 * min_time / elapsed`, or by 10 while the last run was under 10% of `min_time`; warm-up is a separate phase, off by default | follows upstream |
+| 8.3 | CPU time from `ib::sys` | CPU time drives the iteration search by default | `ib::sys` has no CPU clock, so `bench/timer.cpp` reads one per platform |
+| 8.4 | `_min` and `_max` aggregate rows | default aggregates are mean, median, stddev, cv | adds min and max after upstream's four (a divergence) |
+| 8.5 | console columns NAME, ITERATIONS, TIME, TIME/OP | Benchmark, Time, CPU, Iterations, UserCounters | follows upstream, so the ported output tests apply |
+| 8.5 | JSON `counters` object | counters are top-level keys of each run | follows upstream |
+| 8.7 | fits O(2^n) and O(n!) | no such curves | adds both (a divergence); the automatic fit considers them only while the curve stays finite |
+| 8.9 | threads land in M7 | n/a | M5, as section 13 says |
+| 10.1 | `statistics_test`, `json_output_test`, `csv_output_test` | the first is `statistics_gtest`; the other two do not exist, their expectations live in `reporter_output_test.cc` | the three ports are split that way |
+| 10.1 | port the tests | the output tests match every line with a regex | ports run on a fake clock and compare exact text |
+| 4 | keep the original SPDX identifier | files carry the Apache header and no SPDX line | ported files keep the copyright line, state `Apache-2.0`, and say they were modified |
+
+### C.3 Corrections against the `ib` code
+
+- `AGENTS.md` and `README.md` do not exist. Conventions are taken from the code
+  and from `TOOLING.md`.
+- Constraint 3: allocating `ib` APIs do not take an allocator argument;
+  containers default theirs (`Vec<T, A = alloc::Global>`). `ib::bench` follows
+  the code.
+- Section 10.2 relies on allocator hooks. `ib::alloc` had none, so one is added
+  to `alloc::System` for the allocation-free test.
+- `ib` has no sort and no fake clock. The statistics carry their own sort and the
+  runner takes its clock as a parameter.
+- `ib::serde::json` writes strings unescaped and `f64` with six fixed decimals,
+  so the JSON reporter formats its own output.
+- `app::Clap` ignores unknown options, so the benchmark flags use a small parser
+  of their own that reports them.
+
+### C.4 Toolchains on the implementation machine
+
+Only LLVM clang 23 on Windows (x64 and x86) could build `ib` there: the installed
+MSVC is 19.44 and the WSL compilers are GCC 11 and clang 19, all below the
+minimums in `src/ib/macros.hpp`. Every other platform in section 9 depends on CI.
