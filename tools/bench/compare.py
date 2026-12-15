@@ -402,7 +402,7 @@ def json_report(rows, ib_runs, upstream_runs, thresholds, protocol, empty, regre
     return {
         'ib_context': without_host(ib_runs[0]['context']),
         'upstream_context': without_host(upstream_runs[0]['context']),
-        'protocol': dict(protocol),
+        'protocol': [list(item) for item in protocol],
         'thresholds': thresholds,
         'summary': counts,
         'empty_benchmark': empty,
@@ -427,8 +427,10 @@ def json_report(rows, ib_runs, upstream_runs, thresholds, protocol, empty, regre
 def baseline_of(rows, ib_runs, protocol):
     """What is stored of a run of `ib-bench` to hold later runs against."""
     return {
+        'about': 'A run of ib-bench on one machine, to hold later runs on the same machine against. It says '
+                 'nothing about another machine, and nothing fails because of it: see docs/BENCHMARKING.md.',
         'context': without_host(ib_runs[0]['context']),
-        'protocol': dict(protocol),
+        'protocol': [list(item) for item in protocol],
         'benchmarks': {
             r['name']: {'median_ns': r['ib']['median'], 'mean_ns': r['ib']['mean'], 'stddev_ns': r['ib']['stddev'],
                         'cv': r['ib']['cv'], 'repetitions': r['ib']['n']}
@@ -538,6 +540,9 @@ def main(argv):
     ap.add_argument('--json-out', help='the report in JSON')
     ap.add_argument('--baseline', help='a stored run of ib-bench to hold this one against')
     ap.add_argument('--write-baseline', help='store this run of ib-bench as a baseline')
+    ap.add_argument('--note', action='append', default=[], metavar='TEXT',
+                    help='a line for the head of the report, for what the results do not say about themselves: '
+                         'how they were made')
     ap.add_argument('--strict', action='store_true',
                     help='exit with 1 when a benchmark fails, or is slower than the baseline')
     ap.add_argument('--self-test', action='store_true', help='check the arithmetic of this script and exit')
@@ -565,6 +570,7 @@ def main(argv):
         ib_paths, upstream_paths = args.ib, args.upstream
         protocol += [('Runs', '%d of ib-bench, %d of ib-bench-upstream' % (len(ib_paths), len(upstream_paths)))]
     protocol += [('Of several runs', 'the one whose repetitions scatter least, for each benchmark and program')]
+    protocol += [('Note', note) for note in args.note]
 
     thresholds, thresholds_path = load_thresholds(args.thresholds)
     ib_runs = [load_results(p, args.metric) for p in ib_paths]
