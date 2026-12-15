@@ -194,9 +194,10 @@ asks for the wall clock (`use_real_time`), for times of its own
 
 **Threads.** On `n` threads the function runs `n` times at once, each with a
 state of its own, and the loops start together. The iterations, times and
-counters that are reported are the sums over the threads; the wall clock time
-is divided by the thread count, so it is the time of an iteration of one
-thread.
+counters that are reported are the sums over the threads. A time per iteration
+is one sum divided by the other, so it is what an iteration takes on one
+thread, and a rate is per second of the run, not of all the threads' seconds
+together.
 
 **What the harness adds.** On the machine this was written on, an Intel
 i5-12500H under Windows 11:
