@@ -23,6 +23,8 @@
 //   BENCHMARK(vec_push);
 
 #include "ib/bench/registry.hpp"
+#include "ib/bench/reporter.hpp"
+#include "ib/bench/runner.hpp"
 #include "ib/bench/state.hpp"
 
 #if COMPILER(MSVC) && !COMPILER(CLANG)
@@ -38,6 +40,11 @@ auto version() -> Str;
 // Runs the benchmarks that are registered with the process, as the command line asks. Returns the exit code
 // for `main`.
 auto run(i32 argc, const char* argv[]) -> i32;
+
+// Runs `benchmarks` one after the other and hands the results to the reporters. `context` is what the report
+// says about the run as a whole, the width of its name column is filled in here. `file_reporter` may be null.
+void run_benchmarks(Slice<const Instance> benchmarks, const RunOptions& opts, Context context,
+    Dyn<Reporter> display_reporter, Reporter::Impl* file_reporter);
 
 namespace detail
 {

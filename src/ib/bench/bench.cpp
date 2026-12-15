@@ -31,6 +31,78 @@ auto version() -> Str
     return "v1.10.0-ib";
 }
 
+// Reports the results of one instance: every repetition unless only the aggregates were asked for, then the
+// aggregates.
+static void report(Dyn<Reporter> display_reporter, Reporter::Impl* file_reporter, const RunResults& run_results)
+{
+    const auto report_one = [&](Reporter::Impl& reporter, bool aggregates_only)
+    {
+        // without aggregates the repetitions are all there is to show
+        aggregates_only = aggregates_only && !run_results.aggregates_only.is_empty();
+        if (!aggregates_only)
+        {
+            reporter.report_runs(run_results.non_aggregates.as_slice());
+        }
+        if (!run_results.aggregates_only.is_empty())
+        {
+            reporter.report_runs(run_results.aggregates_only.as_slice());
+        }
+    };
+
+    report_one(display_reporter, run_results.display_report_aggregates_only);
+    if (file_reporter != nullptr)
+    {
+        report_one(*file_reporter, run_results.file_report_aggregates_only);
+    }
+}
+
+void run_benchmarks(Slice<const Instance> benchmarks, const RunOptions& opts, Context context,
+    Dyn<Reporter> display_reporter, Reporter::Impl* file_reporter)
+{
+    // The name column is as wide as the longest name, and at least 10. An aggregate appends "_" and the name
+    // of its statistic to the name of its benchmark.
+    auto might_have_aggregates = opts.repetitions > 1;
+    auto name_field_width = usize{10};
+    auto stat_field_width = usize{0};
+    for (const auto& benchmark : benchmarks)
+    {
+        name_field_width = cmp::max(name_field_width, benchmark.name().str().len());
+        might_have_aggregates = might_have_aggregates || benchmark.repetitions() > 1;
+
+        for (const auto& stat : benchmark.statistics())
+        {
+            stat_field_width = cmp::max(stat_field_width, stat.name.len());
+        }
+    }
+    if (might_have_aggregates)
+    {
+        name_field_width += 1 + stat_field_width;
+    }
+    context.name_field_width = name_field_width;
+
+    if (display_reporter.report_context(context) &&
+        (file_reporter == nullptr || file_reporter->report_context(context)))
+    {
+        for (const auto& benchmark : benchmarks)
+        {
+            auto runner = Runner{benchmark, opts, nullptr};
+            while (runner.has_repeats_remaining())
+            {
+                runner.do_one_repetition();
+            }
+
+            const auto run_results = runner.take_results();
+            report(display_reporter, file_reporter, run_results);
+        }
+    }
+
+    display_reporter.finalize();
+    if (file_reporter != nullptr)
+    {
+        file_reporter->finalize();
+    }
+}
+
 auto run(i32 argc, const char* argv[]) -> i32
 {
     auto list_tests = false;
@@ -43,49 +115,31 @@ auto run(i32 argc, const char* argv[]) -> i32
         }
     }
 
+    auto out = io::Stdout{};
+    auto err = io::Stderr{};
+    auto display_reporter = ConsoleReporter{out, err};
+
     auto instances = Vec<Instance>{};
-    auto err = String{};
-    if (!Registry::global().find(instances, err))
+    auto find_err = String{};
+    const auto found = Registry::global().find(instances, find_err);
+    err.write_str(find_err.as_str());
+    if (!found)
     {
-        io::eprint("{}", err);
         return 1;
-    }
-    if (!err.is_empty())
-    {
-        io::eprint("{}", err);
     }
 
     if (list_tests)
     {
-        for (const auto& instance : instances)
-        {
-            io::println("{}", instance.name().str());
-        }
+        display_reporter.list(instances.as_slice());
         return 0;
     }
 
-    const auto opts = RunOptions{};
-    for (const auto& instance : instances)
-    {
-        auto runner = Runner{instance, opts, nullptr};
-        while (runner.has_repeats_remaining())
-        {
-            runner.do_one_repetition();
-        }
+    const auto date = bench::local_date_time_string();
+    auto context = Context{};
+    context.date = date.as_str();
+    context.executable_name = argc > 0 ? Str::from_cstr(argv[0]) : Str{};
 
-        const auto results = runner.take_results();
-        for (const auto& report : results.non_aggregates)
-        {
-            if (report.skipped != Skipped::No)
-            {
-                const auto what = report.skipped == Skipped::WithError ? Str{"ERROR OCCURRED"} : Str{"SKIPPED"};
-                io::println("{}  {}: '{}'", report.benchmark_name(), what, report.skip_message);
-                continue;
-            }
-            io::println("{}  {} iterations  {.2} {}/op", report.benchmark_name(), report.iterations,
-                report.get_adjusted_real_time(), bench::time_unit_str(report.time_unit));
-        }
-    }
+    bench::run_benchmarks(instances.as_slice(), RunOptions{}, context, display_reporter, nullptr);
     return 0;
 }
 

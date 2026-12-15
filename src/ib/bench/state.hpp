@@ -98,6 +98,35 @@ enum class BigO
 // a user-supplied fitting curve
 using BigOFunc = f64 (*)(ComplexityN);
 
+// how a complexity class is written in a report
+constexpr auto big_o_str(BigO complexity) -> Str
+{
+    switch (complexity)
+    {
+        case BigO::N:
+            return "N";
+        case BigO::NSquared:
+            return "N^2";
+        case BigO::NCubed:
+            return "N^3";
+        case BigO::LogN:
+            return "lgN";
+        case BigO::NLogN:
+            return "NlgN";
+        case BigO::TwoPowN:
+            return "2^N";
+        case BigO::Factorial:
+            return "N!";
+        case BigO::O1:
+            return "(1)";
+        case BigO::None:
+        case BigO::Auto:
+        case BigO::Lambda:
+            break;
+    }
+    return "f(N)";
+}
+
 enum class StatisticUnit
 {
     Time,
