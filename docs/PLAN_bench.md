@@ -687,10 +687,16 @@ an updated checklist in this file (or in the PR description).
 
 ### M8 — Tier-2 ib benchmarks
 
-- [ ] `bench: Add io and fs benchmarks`
-- [ ] `bench: Add thread and time benchmarks`
-- [ ] `bench: Add log and app benchmarks`
-- Exit: Tier-2 runs; no benchmark crashes on any supported platform.
+- [x] `bench: Add io and fs benchmarks`
+- [x] `bench: Add thread and time benchmarks`
+- [x] `bench: Add log and app benchmarks`
+- Exit: Tier-2 runs; no benchmark crashes on any supported platform. 73
+  benchmarks, 365 with the tiers before. All of them ran to the end, and wrote
+  a JSON document without an error in it, on the two platforms the
+  implementation machine has: Windows x64 and Linux x86_64. The others are
+  not verified, and CI does not build `ib-bench`, see C.4. A benchmark that
+  needs the null device or the temporary directory reports an error instead
+  of crashing where it does not get them.
 
 ### M9 — Upstream comparison harness
 
@@ -948,6 +954,10 @@ All eight were settled with the proposed option:
   reader left the closing bracket unread: `[[1,2],[3]]` read as one row,
   without an error. The benchmark gave it away by reading 256 KB as fast as
   64 bytes.
+- Section 11 asks for formatted output on the standard streams. A benchmark
+  that prints there prints into the report of its own run, and into the JSON
+  document when that is the format. The `io` and `log` benchmarks write to the
+  null device instead, and the `log` ones use a logger of their own.
 - `sync::RingBuf::push` can turn a value away while the ring is almost empty.
   A thread that is descheduled halfway through a `pop` keeps its cell until it
   runs again, and other threads that go round the ring meanwhile find that
