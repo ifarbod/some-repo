@@ -120,16 +120,36 @@ void CsvReporter::report_runs(Slice<const Run> reports)
     }
     else
     {
-        // a counter that is not a column has nowhere to go
+        // A counter that is not a column has nowhere to go. Upstream checks for it in a debug build, and in a
+        // release build leaves it out without a word. Here it is left out too, and the user is told once.
+        const auto was_left_out = [&](Str name)
+        {
+            for (const auto& known : m_left_out_counter_names)
+            {
+                if (known == name)
+                {
+                    return true;
+                }
+            }
+            return false;
+        };
+
         for (const auto& run : reports)
         {
             for (const auto& entry : run.counters.entries())
             {
                 const auto name = entry.name.as_str();
-                ib::assert_(is_fixed_column(name) || has_column(name),
-                    "CsvReporter: all counters must be present in each run. Counter named \"{}\" was not in a run "
-                    "after being added to the header",
+                if (is_fixed_column(name) || has_column(name) || was_left_out(name))
+                {
+                    continue;
+                }
+
+                m_left_out_counter_names.push(String::from(name));
+                const auto warning = string::format(
+                    "***WARNING*** The CSV report has no column for the counter \"{}\": the columns are the "
+                    "counters of the first benchmark. The counter is left out.\n",
                     name);
+                m_err.write_str(warning.as_str());
             }
         }
     }
