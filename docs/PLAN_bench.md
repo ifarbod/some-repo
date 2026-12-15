@@ -669,12 +669,21 @@ an updated checklist in this file (or in the PR description).
 
 ### M7 — Tier-1 ib benchmarks
 
-- [ ] `bench: Add alloc benchmarks`
-- [ ] `bench: Add collections benchmarks`
-- [ ] `bench: Add core benchmarks`
-- [ ] `bench: Add sync benchmarks`
-- [ ] `bench: Add serde benchmarks`
+- [x] `bench: Add alloc benchmarks`
+- [x] `bench: Add collections benchmarks`
+- [x] `bench: Add core benchmarks`
+- [x] `bench: Add sync benchmarks`
+- [x] `serde: Let a String be read out of a JSON document` (added: a bug in
+      `ib::serde::json` that the benchmarks ran into)
+- [x] `serde: Read the closing bracket of a JSON array or object` (added: a
+      second one, see C.3)
+- [x] `bench: Add serde benchmarks`
 - Exit: every Tier-1 workload runs at 4 sizes and produces a JSON result.
+  292 benchmarks with the meta suite. `alloc` and `collections` run at 16, 256,
+  4096 and 65536, `core` at 8, 64, 1024 and 65536. `serde` runs at the three
+  sizes section 11 gives it, and `sync` on one thread and on four, as that
+  section has it. One run of all of them writes a JSON document without an
+  error in it.
 
 ### M8 — Tier-2 ib benchmarks
 
@@ -932,6 +941,19 @@ All eight were settled with the proposed option:
 - Two bugs in `ib` itself surfaced and were fixed in commits of their own:
   `{e}` printed a wrong exponent for values below 0.1, and copying a non-const
   `Dyn` wrapped the copy instead of copying it.
+- The benchmarks of M7 found two more, both in `ib::serde::json`, and both
+  fixed in commits of their own. A `String` could not be read out of a
+  document: the code for it did not compile, and nothing instantiated it. And
+  an array or object inside of another one ended the outer one, because the
+  reader left the closing bracket unread: `[[1,2],[3]]` read as one row,
+  without an error. The benchmark gave it away by reading 256 KB as fast as
+  64 bytes.
+- `sync::RingBuf::push` can turn a value away while the ring is almost empty.
+  A thread that is descheduled halfway through a `pop` keeps its cell until it
+  runs again, and other threads that go round the ring meanwhile find that
+  cell occupied. That is how the algorithm works, not a bug, but a benchmark
+  that took a put into a ring of 1024 with four values in it for certain hung
+  on it. The benchmark now tries again and counts.
 - `ib` has no math module, and MSVC has none of the compiler builtins the code
   is written against beyond the few `core/mod.hpp` maps. `bench/math.hpp` holds
   the square root, the power, the base-2 logarithm and `ldexp` for both.
