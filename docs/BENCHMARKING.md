@@ -262,9 +262,13 @@ harnesses, and not one of the workload, the compiler or the library.
 `tools/bench/compare.py --run` runs both programs and compares:
 
 ```sh
+R=build/windows/x64/release
+U=build/compare
 python tools/bench/compare.py --run \
-    --ib-exe build/windows/x64/release/ib-bench.exe \
-    --upstream-exe build/compare/ib-bench-upstream.exe \
+    --ib-exe $R/ib-bench.exe $R/ib-bench-pad16.exe \
+        $R/ib-bench-pad32.exe $R/ib-bench-pad48.exe \
+    --upstream-exe $U/ib-bench-upstream.exe $U/ib-bench-upstream-pad16.exe \
+        $U/ib-bench-upstream-pad32.exe $U/ib-bench-upstream-pad48.exe \
     --filter 'bench/*' --cpus 2 --high-priority \
     --out build/bench-compare.md --json-out build/bench-compare.json
 ```
@@ -275,8 +279,12 @@ python tools/bench/compare.py --run \
   one of the fast ones, and not the first, where the system does its own work.
   A suite that runs on four threads is pinned to four CPUs, one per core:
   `--filter 'sync/*' --cpus 0,2,4,6`.
-- **Three pairs of runs.** The two programs run one right after the other,
-  and which of them goes first alternates: A B, B A, A B.
+- **Benchmark by benchmark.** One program runs a benchmark, the other runs the
+  same one right after it, and then it is the turn of the next benchmark.
+  Which program goes first alternates from round to round.
+- **Four rounds, at four positions of the code.** Each program is given in
+  four builds, and a round uses the next build of each. This is the part that
+  needs explaining, below.
 - **Ten repetitions of at least a second each** per run, after a tenth of a
   second of warm-up. `--repetitions`, `--min-time` and `--warmup` change that,
   and the report says what was used.
@@ -286,39 +294,93 @@ python tools/bench/compare.py --run \
 The script computes the statistics itself from the repetitions, the same way
 for both programs. It does not use the aggregate rows of either.
 
-**A pair is what is judged.** For a benchmark, a pair has the median of the
-repetitions of one program and the median of the repetitions of the other,
-and the thresholds say whether the two are close enough. A pair counts when
-the repetitions of both runs scatter by 5% at most.
+**A pair** is one benchmark, run by one program and then by the other. It has
+the median of the repetitions of each, and it counts when the repetitions of
+both scatter by 5% at most.
 
-The pairs are there because the machine does not hold still. On the laptop
-this was measured on, the same loop took 1.8 ns at one time of the afternoon
-and 3.1 ns an hour later; nothing had changed but what else the machine was
-doing and how warm it was. A run of one program from one hour, held against a
-run of the other from the next, compares the hours. Within a pair both
-programs meet the same machine, as long as it does not change during the ten
-minutes a pair takes. When it does, that pair is off by as much as the machine
-changed, and that is what the other two pairs are for.
+The two times of a pair are seconds apart, and that is on purpose. The machine
+does not hold still: on the laptop this was measured on, the same loop took
+1.8 ns at one time of the afternoon and 3.1 ns an hour later, and nothing had
+changed but what else the machine was doing and how warm it was. An earlier
+version of the script let one program run all of its benchmarks before the
+other started. Ten minutes lay between the two times of a pair then, and when
+the machine changed its speed in one of them, half of the benchmarks of that
+round came out 1.5 times slower in one program.
 
-**The verdict is the majority's.**
+**The position of the code.** How long a loop takes depends on where the
+linker put it. `ib-bench-pad16`, `ib-bench-pad32` and `ib-bench-pad48` are
+`ib-bench` with that many bytes in front of its code and nothing else changed:
+the same object files, the same library, the same harness.
+`tools/bench/pad.cpp` is those bytes, and `tools/bench/compare` builds
+`ib-bench-upstream` the same four times. What an iteration takes in each:
 
-- `PASS`: more than half of the pairs that count are within the threshold.
-- `FAIL`: more than half are outside, and all of those on the same side. A
-  `DIVERGENCE` is the same with a recorded reason, see below.
-- `UNSTABLE`: there is nothing to compare. No pair counts; or the pairs
-  disagree, half within and half outside, or outside on both sides; or the
-  benchmark runs on several threads and one of its pairs does not count.
+| | `ib-bench` | `-pad16` | `-pad32` | `-pad48` |
+| --- | ---: | ---: | ---: | ---: |
+| `core/slice/fold/64` | 22.1 ns | 28.7 ns | 21.2 ns | 15.3 ns |
+| `collections/queue/iterate/16` | 10.9 ns | 7.5 ns | 7.6 ns | 8.7 ns |
+| `fs/path/push/16` | 616 ns | 514 ns | 533 ns | 568 ns |
 
-The last case is its own because threads that contend for one object settle
-into one of several states, and which one is not up to the harness:
+| | `ib-bench-upstream` | `-pad16` | `-pad32` | `-pad48` |
+| --- | ---: | ---: | ---: | ---: |
+| `core/slice/fold/64` | 15.5 ns | 22.0 ns | 28.1 ns | 20.9 ns |
+| `collections/queue/iterate/16` | 6.8 ns | 7.7 ns | 9.3 ns | 11.0 ns |
+| `fs/path/push/16` | 516 ns | 522 ns | 550 ns | 620 ns |
+
+The loop of the first benchmark is the same instructions in both programs.
+It takes one of four times, and sixteen bytes decide which. Both programs go
+through the same four, one step apart. A comparison of one build of each
+compares two positions: it had this benchmark down as 1.4 times slower under
+`ib::bench`, and with the builds one column to the right it would have been
+1.3 times slower, and another column on 1.3 times faster.
+
+A processor keeps what it knows about code by address, the decoded
+instructions and the history of the branches among it, and that is as far as
+this document goes into the why. Functions are aligned to 16 bytes and a cache
+line has 64, so the four builds are the four places that a function can have
+in a cache line.
+
+**The time of a program** for a benchmark is the geometric mean of its medians
+over the pairs that count, and **the ratio** of the two times is what the
+thresholds are held against. It is the geometric mean of the ratios of the
+pairs. What a position does to one program in one pair, it does to the other
+program in another, and over the four it cancels: the four pairs of
+`core/slice/fold/64` above have ratios of 1.43, 1.30, 0.75 and 0.73, and the
+ratio over them is 1.01.
+
+**The verdict.**
+
+- `PASS`: the two times are within the threshold.
+- `FAIL`: they are outside of it, and so is every pair that counts, all of
+  them on the same side. A `DIVERGENCE` is the same with a recorded reason,
+  see below.
+- `UNSTABLE`: there is nothing to compare. No pair counts; or the times are
+  outside of the threshold and the pairs do not agree on it, some being
+  within it or on the other side; or the benchmark runs on several threads
+  and one of its pairs does not count.
+
+A difference between the harnesses is in every pair, whatever the position
+and whatever the minute. That is what a `FAIL` asks for. A benchmark whose
+pairs are apart and whose times are within the threshold over all of them has
+passed, and the report lists it in a section of its own with the ratio of
+every pair: it is one that the position of the code moves.
+
+The case of the threads is its own because threads that contend for one object
+settle into one of several states, and which one is not up to the harness:
 `sync/mpmc/producer_consumer/threads:4` had repetitions of 281 ns and of 426 ns
 in the same run. A run of such a benchmark that does hold still has caught one
 of the states.
 
-A row of the report shows the times of the middle pair and the median of the
-ratios of all pairs that count, and the report lists the ratio of every pair
-for whatever did not pass. The mean, the standard deviation and the
-coefficient of variation of every run are in the JSON report.
+The mean, the standard deviation and the coefficient of variation of every run
+are in the JSON report.
+
+`compare.py --control` compares `ib-bench` with another build of itself, which
+is how to see what two builds of one program differ by:
+
+```sh
+python tools/bench/compare.py --run --control \
+    --ib-exe $R/ib-bench.exe --upstream-exe $R/ib-bench-pad16.exe \
+    --filter 'core/slice/*' --cpus 2 --high-priority
+```
 
 Close what else is running. The script cannot see a browser.
 
@@ -354,7 +416,8 @@ report says which:
 
 - `FAIL`: a difference nobody has explained. It is a bug in `ib::bench` until
   shown otherwise.
-- `UNSTABLE`: the measurement did not hold still.
+- `UNSTABLE`: the measurement did not hold still, from one repetition to the
+  next or from one position of the code to the next.
 - `DIVERGENCE`: a difference with a reason, which is recorded in
   `docs/bench-thresholds.json` next to a pattern for the names it holds for,
   and in the list below. The report shows the benchmark and the reason. It is
@@ -381,11 +444,20 @@ Four things say it is not.
 
 ## The baseline
 
-`bench/baseline/<platform>-<compiler>.json` is a stored run of `ib-bench` on
-one machine: the median and the scatter of every benchmark.
-`compare.py --baseline <file>` holds a new run against it and lists the
-benchmarks that are more than 15% slower with repetitions that scatter by 5%
-at most. `--write-baseline <file>` stores a new one.
+`bench/baseline/<platform>-<compiler>.json` has what `ib-bench` measured on one
+machine in one session of `compare.py`: for every benchmark the time of an
+iteration, the fastest and the slowest of its runs, and how much the
+repetitions scattered. The time is the geometric mean of the medians of the
+runs, which are the program at the four positions of its code. A run whose
+repetitions scatter by more than 5% is left out, and a benchmark that has no
+other run is not in the file.
+
+`compare.py --baseline <file>` holds a new session against it and lists the
+benchmarks that got slower: those whose fastest run now is more than 15%
+slower than the slowest run of the baseline, with repetitions that scatter by
+5% at most. The runs of one session are apart by what the position of the
+code does and by what the machine does, and neither is the library getting
+slower. `--write-baseline <file>` stores a new one.
 
 This is advisory. A baseline is the run of one machine on one day, and says
 nothing about another machine. It does not fail anything unless `--strict` is

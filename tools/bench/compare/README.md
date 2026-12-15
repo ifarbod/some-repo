@@ -18,19 +18,29 @@ with `Vec`, `HashMap` or a file is the same code on both sides, out of the same
 `ib` library. So a difference between the two programs is a difference
 between the harnesses.
 
+Each program is built four times. `ib-bench-pad16`, `ib-bench-pad32` and
+`ib-bench-pad48` are `ib-bench` with that many bytes in front of its code, and
+`ib-bench-upstream-pad16` and the others are the same for this side. Where the
+linker puts a loop decides how long it takes, by more than the two harnesses
+differ, so the comparison runs both programs at all four positions.
+`tools/bench/pad.cpp` is the bytes, and `docs/BENCHMARKING.md` has the numbers.
+
 This is a development tool. It is the one build in the repository that uses
 the C++ standard library, it is not part of the xmake build, and nothing of it
 is linked into `ib`.
 
 ## Building
 
-Build `ib` and `ib-bench` in release mode without link time optimization, then
-this project with the same compiler:
+Build `ib` and the four `ib-bench` programs in release mode without link time
+optimization, then this project with the same compiler:
 
 ```sh
 xmake f -m release --lto=n
 xmake build ib
 xmake build ib-bench
+xmake build ib-bench-pad16
+xmake build ib-bench-pad32
+xmake build ib-bench-pad48
 
 cmake -S tools/bench/compare -B build/compare -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
@@ -38,6 +48,10 @@ cmake -S tools/bench/compare -B build/compare -G Ninja \
     -DIB_LIBRARY=$PWD/build/linux/x86_64/release/libib.a
 cmake --build build/compare
 ```
+
+That makes `ib-bench-upstream` and its three padded copies out of one set of
+object files. The pad is written for clang and GCC; another compiler gets the
+one program.
 
 `IB_LIBRARY` is the static library xmake built; on Windows it is
 `build/windows/x64/release/ib.lib`. Upstream is fetched from GitHub at the
