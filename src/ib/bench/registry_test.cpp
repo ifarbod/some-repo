@@ -7,6 +7,7 @@
 // See docs/THIRD_PARTY.md.
 
 #include "ib/bench/registry.hpp"
+#include "ib/bench/runner.hpp"
 #include "ib/test/test.hpp"
 
 namespace ib::bench::test
@@ -703,6 +704,122 @@ IB_TEST(registry_clear_removes_the_benchmarks)
     reg.clear();
     ib::assert_eq(reg.len(), 0U);
     ib::assert_eq(expand(reg).len(), 0U);
+}
+
+// MARK: what can be registered
+
+// runs the first instance of `reg` for one iteration and returns its report
+static auto run_once(const Registry& reg) -> Run
+{
+    const auto instances = expand(reg);
+    ib::assert_(!instances.is_empty(), "the registry holds an instance");
+
+    auto opts = RunOptions{};
+    opts.min_time = BenchTime::of_iters(1);
+
+    auto runner = Runner{instances[0], opts, nullptr};
+    runner.do_one_repetition();
+    auto results = runner.take_results();
+    return results.non_aggregates[0].clone();
+}
+
+static void labelled_function(State& state, Str label, i64 number)
+{
+    for (auto _ : state)
+    {
+    }
+    state.set_label(label);
+    state.set_counter("number", f64(number));
+}
+
+IB_TEST(registry_runs_a_function_with_the_arguments_it_was_registered_with)
+{
+    auto reg = Registry{};
+    reg.add("with_args", labelled_function, Str{"from the registration"}, i64{42});
+
+    const auto run = run_once(reg);
+    ib::assert_eq(run.benchmark_name(), Str{"with_args"});
+    ib::assert_eq(run.report_label, Str{"from the registration"});
+    ib::assert_eq(run.counters.find("number")->value, 42.0);
+}
+
+IB_TEST(registry_runs_a_lambda_that_captures)
+{
+    auto calls = 0;
+    const auto label = String::from("captured");
+
+    auto reg = Registry{};
+    reg.add("capturing",
+        [&calls, label = label.clone()](State& state)
+        {
+            calls += 1;
+            for (auto _ : state)
+            {
+            }
+            state.set_label(label.as_str());
+        });
+
+    const auto run = run_once(reg);
+    ib::assert_eq(calls, 1);
+    ib::assert_eq(run.report_label, Str{"captured"});
+}
+
+// counts its calls in the object that was registered: a copy of the one that was handed in
+struct CountingBenchmark
+{
+    i32* calls;
+    i32 own_calls = 0;
+
+public:
+    void operator()(State& state)
+    {
+        *calls += 1;
+        own_calls += 1;
+        for (auto _ : state)
+        {
+        }
+        state.set_counter("own_calls", f64(own_calls));
+    }
+};
+
+IB_TEST(registry_runs_an_object_that_can_be_called)
+{
+    auto calls = 0;
+    auto object = CountingBenchmark{&calls};
+
+    auto reg = Registry{};
+    reg.add("object", object).iterations(1);
+
+    // The object is copied in, and the copy is kept: it remembers the first run in the second.
+    ib::assert_eq(run_once(reg).counters.find("own_calls")->value, 1.0);
+    ib::assert_eq(run_once(reg).counters.find("own_calls")->value, 2.0);
+    ib::assert_eq(calls, 2);
+    ib::assert_eq(object.own_calls, 0);
+}
+
+IB_TEST(registry_keeps_a_lambda_without_captures_a_function)
+{
+    // both overloads take it, and nothing is ambiguous
+    auto reg = Registry{};
+    reg.add("plain",
+        [](State& state)
+        {
+            for (auto _ : state)
+            {
+            }
+            state.set_label("plain");
+        });
+    ib::assert_eq(run_once(reg).report_label, Str{"plain"});
+}
+
+IB_TEST(registry_options_chain_on_whatever_was_registered)
+{
+    auto reg = Registry{};
+    reg.add("with_args", labelled_function, Str{"label"}, i64{7}).arg(1).arg(2).unit(TimeUnit::Microsecond);
+
+    const Str expected[] = {"with_args/1", "with_args/2"};
+    assert_names(reg, expected);
+    ib::assert_(expand(reg)[0].time_unit() == TimeUnit::Microsecond, "the options are the benchmark's");
 }
 
 }  // namespace ib::bench::test

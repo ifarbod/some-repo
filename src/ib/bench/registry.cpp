@@ -77,7 +77,7 @@ auto BenchmarkName::clone() const -> BenchmarkName
 
 // MARK: Benchmark
 
-Benchmark::Benchmark(Str name, Fun fun) : m_name{String::from(name)}, m_fun{fun}
+Benchmark::Benchmark(Str name, Box<void(State&)> fun) : m_name{String::from(name)}, m_fun{mem::move(fun)}
 {
     this->compute_statistics("mean", bench::statistics_mean);
     this->compute_statistics("median", bench::statistics_median);
@@ -585,8 +585,13 @@ auto Registry::global() -> Registry&
 
 auto Registry::add(Str name, Fun fun) -> Benchmark&
 {
+    return this->add(name, Box<void(State&)>::new_(fun));
+}
+
+auto Registry::add(Str name, Box<void(State&)> fun) -> Benchmark&
+{
     const auto guard = registry_lock().lock();
-    auto& family = m_families.push(Box<Benchmark>::new_(name, fun));
+    auto& family = m_families.push(Box<Benchmark>::new_(name, mem::move(fun)));
     return *family;
 }
 

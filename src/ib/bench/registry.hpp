@@ -152,7 +152,10 @@ class Benchmark
     friend class Registry;
 
     String m_name;
-    Fun m_fun;
+
+    // what is run: a function, or an object that is called like one
+    mutable Box<void(State&)> m_fun;
+
     u32 m_report_mode = ReportMode::UNSPECIFIED;
     Vec<String> m_arg_names;
     Vec<Vec<i64>> m_args;
@@ -177,7 +180,7 @@ class Benchmark
     Callback m_teardown = nullptr;
 
 public:
-    Benchmark(Str name, Fun fun);
+    Benchmark(Str name, Box<void(State&)> fun);
     ~Benchmark();
 
     Benchmark(const Benchmark&) = IB_DECL_DELETE("a Benchmark is owned by its registry");
@@ -392,6 +395,27 @@ public:
 public:
     // Registers a benchmark. The reference stays valid until `clear`.
     auto add(Str name, Fun fun) -> Benchmark&;
+    auto add(Str name, Box<void(State&)> fun) -> Benchmark&;
+
+    // Registers anything that can be called with a `State&` and is no plain function: a lambda that captures,
+    // or an object with a call operator. With more arguments, `fun` is called with the state and then with
+    // them, on every run. `fun` and the arguments are copied in and live as long as the benchmark.
+    //
+    //   reg.add("find/short", find, Str{"needle"}, 16);    // runs find(state, "needle", 16)
+    template <typename F, typename... Args>
+        requires(sizeof...(Args) > 0 || !requires(F f) { static_cast<Fun>(f); })
+    auto add(Str name, F fun, Args... args) -> Benchmark&
+    {
+        if constexpr (sizeof...(Args) == 0)
+        {
+            return this->add(name, Box<void(State&)>::new_(mem::move(fun)));
+        }
+        else
+        {
+            return this->add(name, Box<void(State&)>::new_([fun = mem::move(fun), ... args = mem::move(args)](
+                                                               State& state) mutable { fun(state, args...); }));
+        }
+    }
 
     void clear();
 
@@ -405,8 +429,16 @@ public:
         const Filter& filter = Filter{}) const -> bool;
 };
 
-// Registers a benchmark with the registry of the process.
+// Registers a benchmark with the registry of the process. Like `Registry::add`, it takes a function, or anything
+// else that can be called with a `State&`, and arguments to call it with.
 auto register_benchmark(Str name, Fun fun) -> Benchmark&;
+
+template <typename F, typename... Args>
+    requires(sizeof...(Args) > 0 || !requires(F f) { static_cast<Fun>(f); })
+auto register_benchmark(Str name, F fun, Args... args) -> Benchmark&
+{
+    return Registry::global().add(name, mem::move(fun), mem::move(args)...);
+}
 
 // Removes every benchmark from the registry of the process.
 void clear_registered_benchmarks();
