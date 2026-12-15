@@ -7,6 +7,7 @@
 
 #include "ib/bench/registry.hpp"
 
+#include "ib/bench/stats.hpp"
 #include "ib/sync/mutex.hpp"
 
 namespace ib::bench
@@ -75,7 +76,17 @@ auto BenchmarkName::clone() const -> BenchmarkName
 
 // MARK: Benchmark
 
-Benchmark::Benchmark(Str name, Fun fun) : m_name{String::from(name)}, m_fun{fun} {}
+Benchmark::Benchmark(Str name, Fun fun) : m_name{String::from(name)}, m_fun{fun}
+{
+    this->compute_statistics("mean", bench::statistics_mean);
+    this->compute_statistics("median", bench::statistics_median);
+    this->compute_statistics("stddev", bench::statistics_stddev);
+    this->compute_statistics("cv", bench::statistics_cv, StatisticUnit::Percentage);
+
+    // not in upstream: the fastest and the slowest repetition
+    this->compute_statistics("min", bench::statistics_min);
+    this->compute_statistics("max", bench::statistics_max);
+}
 
 Benchmark::~Benchmark() = default;
 

@@ -133,6 +133,9 @@ struct Run
         Aggregate,
     };
 
+    // the repetition index of an aggregate, which belongs to no single repetition
+    static constexpr i64 NO_REPETITION_INDEX = -1;
+
     BenchmarkName run_name;
     i64 family_index = 0;
     i64 per_family_instance_index = 0;

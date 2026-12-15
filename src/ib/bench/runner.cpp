@@ -7,6 +7,8 @@
 
 #include "ib/bench/runner.hpp"
 
+#include "ib/bench/stats.hpp"
+
 namespace ib::bench
 {
 
@@ -445,6 +447,10 @@ void Runner::do_one_repetition()
 auto Runner::take_results() -> RunResults
 {
     ib::assert_(!this->has_repeats_remaining(), "Runner: not all the repetitions have run yet");
+
+    // the aggregates over the repetitions of this instance
+    m_results.aggregates_only = bench::compute_stats(m_results.non_aggregates.as_slice());
+
     return mem::move(m_results);
 }
 

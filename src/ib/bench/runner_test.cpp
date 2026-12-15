@@ -422,6 +422,49 @@ IB_TEST(runner_repetitions_of_the_benchmark_win_over_the_flag)
     ib::assert_eq(results.non_aggregates[1].repetitions, 2);
 }
 
+IB_TEST(runner_repetitions_produce_the_aggregates)
+{
+    auto h = RunnerHarness{};
+    h.opts.repetitions = 3;
+    h.reg.add("tick", body_tick).iterations(8);
+
+    const auto results = h.run();
+
+    // upstream's four, then the minimum and the maximum
+    const Str names[] = {
+        "tick/iterations:8_mean",
+        "tick/iterations:8_median",
+        "tick/iterations:8_stddev",
+        "tick/iterations:8_cv",
+        "tick/iterations:8_min",
+        "tick/iterations:8_max",
+    };
+    ib::assert_eq(results.aggregates_only.len(), 6U);
+    for (auto i = usize{0}; i < 6; ++i)
+    {
+        ib::assert_eq(results.aggregates_only[i].benchmark_name(), names[i]);
+        ib::assert_eq(results.aggregates_only[i].iterations, 3);
+    }
+
+    // every repetition took the same 8 ticks: 976562.5 ns per iteration, and no spread
+    ib::assert_flt_eq(results.aggregates_only[0].get_adjusted_real_time(), 976562.5);
+    ib::assert_flt_eq(results.aggregates_only[1].get_adjusted_real_time(), 976562.5);
+    ib::assert_flt_eq(results.aggregates_only[2].real_accumulated_time, 0.0);
+    ib::assert_flt_eq(results.aggregates_only[3].real_accumulated_time, 0.0);
+    ib::assert_flt_eq(results.aggregates_only[4].get_adjusted_real_time(), 976562.5);
+    ib::assert_flt_eq(results.aggregates_only[5].get_adjusted_real_time(), 976562.5);
+}
+
+IB_TEST(runner_a_single_repetition_has_no_aggregates)
+{
+    auto h = RunnerHarness{};
+    h.reg.add("tick", body_tick).iterations(8);
+
+    const auto results = h.run();
+    ib::assert_eq(results.non_aggregates.len(), 1U);
+    ib::assert_eq(results.aggregates_only.len(), 0U);
+}
+
 // MARK: warm-up
 
 IB_TEST(runner_warm_up_runs_first_and_is_not_reported)
