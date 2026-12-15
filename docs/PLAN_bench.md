@@ -593,11 +593,11 @@ an updated checklist in this file (or in the PR description).
 
 ### M2 — Execution core
 
-- [ ] `bench: Add State, ranges, and iteration control`
-- [ ] `bench: Add the runner with warmup and adaptive iteration estimation`
-- [ ] `bench: Add wall-clock timing`
-- [ ] `bench: Add DoNotOptimize and ClobberMemory barriers`
-- [ ] `bench: Add runner tests with a fake clock`
+- [x] `bench: Add wall-clock timing`
+- [x] `bench: Add State, ranges, and iteration control`
+- [x] `bench: Add DoNotOptimize and ClobberMemory barriers`
+- [x] `bench: Add the runner with warmup and adaptive iteration estimation`
+- [x] `bench: Add runner tests with a fake clock`
 - Exit: a benchmark runs and prints iterations + ns/op; the barrier test passes.
 
 ### M3 — Statistics, reporters, CLI

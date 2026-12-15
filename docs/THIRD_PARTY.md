@@ -62,6 +62,11 @@ The table is filled in as each milestone lands.
 | `include/benchmark/benchmark_api.h`, `src/benchmark_register.{h,cc}`, `src/benchmark_api_internal.{h,cc}`, `src/benchmark_name.cc` | `src/ib/bench/registry.{hpp,cpp}` | `Benchmark`, `Instance`, name building, the range helpers. The registry became an object; duplicate names get a suffix. |
 | `include/benchmark/registration.h` | `src/ib/bench/bench.hpp` | The registration macros. Fixtures use a generated struct and a static thunk instead of virtual functions. |
 | `test/benchmark_gtest.cc` (the `AddRange` cases), `test/benchmark_name_gtest.cc` | `src/ib/bench/registry_test.cpp` | Rewritten for `IB_TEST`. The registry tests in the same file are new. |
+| `src/timers.{h,cc}`, `src/thread_timer.h` | `src/ib/bench/timer.{hpp,cpp}` | The clocks are reached through a `Clock` of function pointers so tests can replace them. POSIX systems all use `clock_gettime`. |
+| `include/benchmark/counter.h`, `include/benchmark/state.h`, `src/counter.cc`, `src/benchmark.cc` (the `State` members) | `src/ib/bench/state.{hpp,cpp}` | Counters live in a vector sorted by name instead of a `std::map`. |
+| `src/benchmark_runner.{h,cc}`, `src/thread_manager.h`, `src/mutex.h`, the `Run` type of `include/benchmark/reporter.h` and `src/reporter.cc` | `src/ib/bench/runner.{hpp,cpp}` | The flags the runner read from globals are a `RunOptions` argument. The memory manager, the profiler manager and perf counters are not ported. |
+| `include/benchmark/utils.h`, `src/benchmark.cc` (`UseCharPointer`) | `src/ib/bench/bench.{hpp,cpp}` | `do_not_optimize`, `clobber_memory`. |
+| `test/donotoptimize_test.cc` | `src/ib/bench/bench_test.cpp` | Rewritten for `IB_TEST`, with a test that shows the barrier keeping a loop alive. |
 
 ## EASTL
 
