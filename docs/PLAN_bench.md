@@ -584,10 +584,11 @@ an updated checklist in this file (or in the PR description).
 
 ### M1 — Skeleton and registration
 
-- [ ] `bench: Add the bench module skeleton and umbrella header`
-- [ ] `bench: Add benchmark registration and naming`
-- [ ] `bench: Add BENCHMARK and BENCHMARK_CAPTURE macros`
-- [ ] `bench: Add registry unit tests`
+- [x] `bench: Add the bench module skeleton and umbrella header`
+- [x] `bench: Add benchmark registration and naming`
+- [x] `bench: Add BENCHMARK and BENCHMARK_CAPTURE macros`
+- [x] `build: Add the ib-bench target` (added: the exit criterion needs the binary)
+- [x] `bench: Add registry unit tests`
 - Exit: a benchmark can be registered and listed with `--benchmark_list_tests`.
 
 ### M2 — Execution core

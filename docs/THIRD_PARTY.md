@@ -58,6 +58,10 @@ The table is filled in as each milestone lands.
 
 | Upstream | `ib` | Notes |
 | --- | --- | --- |
+| `include/benchmark/types.h`, `include/benchmark/statistics.h` | `src/ib/bench/state.hpp` | Enumerations and aliases. `std::function` callbacks became function pointers. |
+| `include/benchmark/benchmark_api.h`, `src/benchmark_register.{h,cc}`, `src/benchmark_api_internal.{h,cc}`, `src/benchmark_name.cc` | `src/ib/bench/registry.{hpp,cpp}` | `Benchmark`, `Instance`, name building, the range helpers. The registry became an object; duplicate names get a suffix. |
+| `include/benchmark/registration.h` | `src/ib/bench/bench.hpp` | The registration macros. Fixtures use a generated struct and a static thunk instead of virtual functions. |
+| `test/benchmark_gtest.cc` (the `AddRange` cases), `test/benchmark_name_gtest.cc` | `src/ib/bench/registry_test.cpp` | Rewritten for `IB_TEST`. The registry tests in the same file are new. |
 
 ## EASTL
 
