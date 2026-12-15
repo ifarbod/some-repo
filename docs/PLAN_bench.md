@@ -621,9 +621,18 @@ an updated checklist in this file (or in the PR description).
 
 ### M4 — Complexity and counters
 
-- [ ] `bench: Add Big-O complexity fitting`
-- [ ] `bench: Add user counters`
-- [ ] `bench: Port the upstream complexity and counter tests`
+- [x] `bench: Keep the golden reports the same on every machine` (added: the
+      expected reports must not depend on whether a compiler fuses a
+      multiplication into an addition)
+- [x] `bench: Reach the math functions through one header` (added: MSVC has
+      none of the builtins the module used)
+- [x] `bench: Add Big-O complexity fitting`
+- [x] `bench: Add user counters`
+- [x] `bench: Add an observer for the results of an instance` (added: what the
+      golden suites need to see)
+- [x] `bench: Take the results of a ported output test to upstream` (added:
+      see C.2, row 10.1)
+- [x] `bench: Port the upstream complexity and counter tests`
 - Exit: complexity is reported for a scaling benchmark; counters appear in all
   three reporters.
 
@@ -860,7 +869,9 @@ All eight were settled with the proposed option:
 | 8.7 | fits O(2^n) and O(n!) | no such curves | adds both (a divergence); the automatic fit considers them only while the curve stays finite |
 | 8.9 | threads land in M7 | n/a | M5, as section 13 says |
 | 10.1 | `statistics_test`, `json_output_test`, `csv_output_test` | the first is `statistics_gtest`; the other two do not exist, their expectations live in `reporter_output_test.cc` | the three ports are split that way |
-| 10.1 | port the tests | the output tests match every line with a regex | ports run on a fake clock and compare exact text |
+| 10.1 | port the tests | the output tests match every line with a regex | a ported output test is a `golden::Suite`: its benchmarks run on a fake clock, and its three reports are compared, byte for byte, with what upstream prints for the same runs. Upstream's own `ComputeStats` and `ComputeBigO` make the aggregates and the fit of the expected text, so the port's statistics and complexity fit are checked against upstream's code, see `tools/bench/golden/README.md` |
+| 10.1 | port the tests | test times are decimal (42 ns an entry), and noisy where they are real | ported tests use times that are exact in binary, so that the last digit of every reported number is the same on every machine; where upstream's constants cannot give that, the port says so in the file |
+| 8.8 | `SetCounter(name, value)` | `state.counters["name"] = value`, a map whose entries stay put | `State::set_counter` and `State::counter`; the counters keep their address while others are added, as in the map |
 | 4 | keep the original SPDX identifier | files carry the Apache header and no SPDX line | ported files keep the copyright line, state `Apache-2.0`, and say they were modified |
 | 8.1 | `--benchmark_list_tests` prints names | each reporter has a `List`: names one per line on the console, a `benchmarks` array in JSON, a `name` column in CSV | follows upstream |
 | 8.6 | the v1 flag list | also `--benchmark_dry_run`, `--benchmark_enable_random_interleaving`, `--benchmark_perf_counters`, `--v`, and every flag can be given as a `BENCHMARK_*` environment variable | only the v1 list, and only on the command line; anything else is an unrecognized flag |
@@ -893,6 +904,13 @@ All eight were settled with the proposed option:
 - Two bugs in `ib` itself surfaced and were fixed in commits of their own:
   `{e}` printed a wrong exponent for values below 0.1, and copying a non-const
   `Dyn` wrapped the copy instead of copying it.
+- `ib` has no math module, and MSVC has none of the compiler builtins the code
+  is written against beyond the few `core/mod.hpp` maps. `bench/math.hpp` holds
+  the square root, the power, the base-2 logarithm and `ldexp` for both.
+- xmake's compile cache preprocesses a file before it compiles it. For a file
+  with CRLF line endings that leaves a carriage return in every line of a raw
+  string that spans lines. The expected reports of the golden tests are
+  therefore written with one literal per line.
 
 ### C.4 Toolchains on the implementation machine
 

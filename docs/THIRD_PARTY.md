@@ -55,10 +55,10 @@ comparison and golden tooling) keep the repository's usual
 
 ### Expected reports
 
-`src/ib/bench/golden/reporter_golden.inc` holds no upstream source, but its
-content is upstream's: it is the text that the reporters of the pinned release
-print for the results that `tools/bench/golden/oracle.cc` hands them. The
-golden tests compare the reports of the port with it.
+The files `src/ib/bench/golden/*_golden.inc` hold no upstream source, but
+their content is upstream's: it is the text that the reporters of the pinned
+release print for the results that `tools/bench/golden/oracle.cc` hands them.
+The golden tests compare the reports of the port with it.
 [`tools/bench/golden/README.md`](../tools/bench/golden/README.md) says how it
 is made.
 
@@ -88,6 +88,11 @@ The table is filled in as each milestone lands.
 | `test/commandlineflags_gtest.cc` | `src/ib/bench/cli_test.cpp` | The values a switch takes. The tests of the options are new. |
 | `test/filter_test.cc`, `test/CMakeLists.txt` (the filters it is run with) | `src/ib/bench/filter_test.cpp` | Every regular expression rewritten as the substring or glob that selects the same names. The tests of the filter itself are new. |
 | `test/reporter_list_gtest.cc` | `src/ib/bench/reporter_list_test.cpp` | Rewritten for `IB_TEST`. |
+| `src/complexity.{h,cc}` | `src/ib/bench/complexity.{hpp,cpp}` | The curves 2^N and N! are additions; the automatic fit tries them last and not at all where they are infinite. The unit tests in `complexity_fit_test.cpp` are new. |
+| `test/complexity_test.cc` | `src/ib/bench/complexity_test.cpp` | A golden suite. The times are exact in binary, which changes upstream's constants; the file lists them. |
+| `test/user_counters_test.cc` | `src/ib/bench/user_counters_test.cpp` | A golden suite. The three benchmarks that run on several threads are not ported yet. |
+| `test/user_counters_thousands_test.cc` | `src/ib/bench/user_counters_thousands_test.cpp` | A golden suite. |
+| `test/output_test.h`, `test/output_test_helper.cc` (the reporter that fans out to three, the checks of results) | `src/ib/bench/golden/suite.hpp` | Not a port: upstream's helper matches regular expressions. What is taken over is the idea of one run reported three ways. |
 
 ## EASTL
 
