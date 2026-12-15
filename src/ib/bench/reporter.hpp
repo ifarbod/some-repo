@@ -52,14 +52,16 @@ struct Context
     bool debug_build = IS_DEBUG_BUILD;
 };
 
-// A reporter turns the results of a run into text. The trait is implemented by any type with the four functions
-// below; `Dyn<Reporter>` refers to one without knowing which.
+// A reporter turns the results of a run into text. The trait is implemented by any type with the functions
+// `report_context`, `report_runs`, `finalize` and `list` below; `Dyn<Reporter>` refers to one without knowing
+// which. `report_runs_config` is for the reporters that want it: a type may leave it out.
 struct Reporter
 {
     struct Impl;
     struct Vtbl
     {
         bool (*report_context)(void*, const Context&);
+        void (*report_runs_config)(void*, f64, bool, IterationCount);
         void (*report_runs)(void*, Slice<const Run>);
         void (*finalize)(void*);
         void (*list)(void*, Slice<const Instance>);
@@ -68,6 +70,21 @@ struct Reporter
     template <typename X>
     static constexpr auto VTBL = Vtbl{
         .report_context = [](void* x, const Context& context) { return static_cast<X*>(x)->report_context(context); },
+        .report_runs_config =
+            [](void* x, f64 min_time, bool has_explicit_iters, IterationCount iters)
+        {
+            if constexpr (requires(X& reporter) { reporter.report_runs_config(min_time, has_explicit_iters, iters); })
+            {
+                static_cast<X*>(x)->report_runs_config(min_time, has_explicit_iters, iters);
+            }
+            else
+            {
+                static_cast<void>(x);
+                static_cast<void>(min_time);
+                static_cast<void>(has_explicit_iters);
+                static_cast<void>(iters);
+            }
+        },
         .report_runs = [](void* x, Slice<const Run> reports) { static_cast<X*>(x)->report_runs(reports); },
         .finalize = [](void* x) { static_cast<X*>(x)->finalize(); },
         .list = [](void* x, Slice<const Instance> benchmarks) { static_cast<X*>(x)->list(benchmarks); },
@@ -82,6 +99,14 @@ struct Reporter::Impl
 public:
     // Called once, before any result. Returning false stops the run before it starts.
     auto report_context(const Context& context) -> bool { return (m_vtbl->report_context)(m_impl, context); }
+
+    // Called once for the runs of every instance, before `report_runs` is called with them: the least time a
+    // repetition had to run for in seconds, whether the iteration count was given instead of searched for, and
+    // the count the repetitions ran with. Does nothing for a reporter that has no such function.
+    void report_runs_config(f64 min_time, bool has_explicit_iters, IterationCount iters)
+    {
+        (m_vtbl->report_runs_config)(m_impl, min_time, has_explicit_iters, iters);
+    }
 
     // Called with the repetitions of an instance, and again with its aggregates.
     void report_runs(Slice<const Run> reports) { (m_vtbl->report_runs)(m_impl, reports); }

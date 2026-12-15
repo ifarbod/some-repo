@@ -135,6 +135,12 @@ void run_benchmarks(Slice<const Instance> benchmarks, const RunOptions& opts, Co
                 runner.do_one_repetition();
             }
 
+            display_reporter.report_runs_config(runner.min_time(), runner.has_explicit_iters(), runner.iters());
+            if (file_reporter != nullptr)
+            {
+                file_reporter->report_runs_config(runner.min_time(), runner.has_explicit_iters(), runner.iters());
+            }
+
             auto run_results = runner.take_results();
             if (opts.observer.fun != nullptr)
             {

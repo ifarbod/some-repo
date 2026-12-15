@@ -511,4 +511,104 @@ IB_TEST(run_benchmarks_runs_without_an_observer)
     ib::assert_eq(observed.reported_runs, 1U);
 }
 
+// MARK: what a reporter is told about the set-up of its runs
+
+// a reporter that wants to know how the runs it is about to get were set up
+struct ConfigSeen
+{
+    struct Config
+    {
+        f64 min_time;
+        bool has_explicit_iters;
+        IterationCount iters;
+    };
+
+    Vec<Config> configs;
+
+    // how many of them it had been told when each report came in
+    Vec<usize> configs_at_report;
+
+public:
+    auto report_context(const Context&) -> bool { return true; }
+
+    void report_runs_config(f64 min_time, bool has_explicit_iters, IterationCount iters)
+    {
+        configs.push(Config{min_time, has_explicit_iters, iters});
+    }
+
+    void report_runs(Slice<const Run>) { configs_at_report.push(configs.len()); }
+
+    void finalize() {}
+
+    void list(Slice<const Instance>) {}
+};
+
+IB_TEST(run_benchmarks_tells_a_reporter_how_the_runs_were_set_up)
+{
+    auto reg = Registry{};
+    reg.add("by_flag", observed_body);
+    reg.add("by_count", observed_body).iterations(7).repeats(2);
+
+    auto instances = Vec<Instance>{};
+    auto err = String{};
+    ib::assert_(reg.find(instances, err), "the registry expands");
+
+    auto display = ConfigSeen{};
+    auto file = ConfigSeen{};
+    auto file_reporter = Dyn<Reporter>{file};
+
+    // --benchmark_min_time=3x
+    auto opts = RunOptions{};
+    opts.min_time = BenchTime::of_iters(3);
+
+    bench::run_benchmarks(instances.as_slice(), opts, Context{}, Dyn<Reporter>{display}, &file_reporter);
+
+    const ConfigSeen* const both[] = {&display, &file};
+    for (const auto* seen : both)
+    {
+        // Once per instance. A count on the command line leaves the least time at its default, and a count
+        // of the benchmark's own goes before it.
+        ib::assert_eq(seen->configs.len(), 2U);
+        ib::assert_eq(seen->configs[0].min_time, DEFAULT_MIN_TIME);
+        ib::assert_(seen->configs[0].has_explicit_iters, "the flag gave the count");
+        ib::assert_eq(seen->configs[0].iters, IterationCount{3});
+
+        ib::assert_eq(seen->configs[1].min_time, DEFAULT_MIN_TIME);
+        ib::assert_(seen->configs[1].has_explicit_iters, "the benchmark gave the count");
+        ib::assert_eq(seen->configs[1].iters, IterationCount{7});
+
+        // The set-up of an instance comes before its reports: one for the first instance, and for the second
+        // its two repetitions and then their aggregates.
+        ib::assert_eq(seen->configs_at_report.len(), 3U);
+        ib::assert_eq(seen->configs_at_report[0], 1U);
+        ib::assert_eq(seen->configs_at_report[1], 2U);
+        ib::assert_eq(seen->configs_at_report[2], 2U);
+    }
+}
+
+IB_TEST(run_benchmarks_reports_to_a_reporter_that_does_not_ask_for_the_set_up)
+{
+    auto reg = Registry{};
+    reg.add("plain", observed_body);
+
+    auto instances = Vec<Instance>{};
+    auto err = String{};
+    ib::assert_(reg.find(instances, err), "the registry expands");
+
+    // one reporter of each kind, in both places
+    auto with = ConfigSeen{};
+    auto without = Observed{};
+    auto file_with = Dyn<Reporter>{with};
+    auto file_without = Dyn<Reporter>{without};
+
+    auto opts = RunOptions{};
+    opts.min_time = BenchTime::of_iters(1);
+
+    bench::run_benchmarks(instances.as_slice(), opts, Context{}, Dyn<Reporter>{without}, &file_with);
+    bench::run_benchmarks(instances.as_slice(), opts, Context{}, Dyn<Reporter>{with}, &file_without);
+
+    ib::assert_eq(without.reported_runs, 2U);
+    ib::assert_eq(with.configs.len(), 2U);
+}
+
 }  // namespace ib::bench::test
