@@ -455,7 +455,11 @@ public:
     // The argument at `idx` of the instance being run.
     auto range(usize idx = 0) const -> i64
     {
-        ib::assert_(idx < m_range.len(), "State::range: idx(={}) out of range(={})", idx, m_range.len());
+        // Not an `assert_` with its message: this is compiled into the benchmark, see range_out_of_bounds().
+        if (idx >= m_range.len()) [[unlikely]]
+        {
+            this->range_out_of_bounds(idx);
+        }
         return m_range.m_ptr[idx];
     }
 
@@ -485,6 +489,13 @@ public:
 private:
     void start_keep_running();
     void finish_keep_running();
+
+    // Panics, for `range()`. It is a function of its own because a panic puts its message together on the stack
+    // of the function it is written in, and `range()` is written into the benchmark that calls it. With the
+    // message there, the frame of every benchmark that asks for an argument was 400 bytes larger than the
+    // benchmark needed. A harness leaves the code it measures the way it would be without the harness.
+    [[noreturn]]
+    void range_out_of_bounds(usize idx) const;
 
     IB_BENCH_ALWAYS_INLINE auto keep_running_internal(IterationCount n, bool is_batch) -> bool
     {

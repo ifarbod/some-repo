@@ -243,6 +243,11 @@ void State::set_label(Str label)
     m_manager->results.report_label = String::from(label);
 }
 
+void State::range_out_of_bounds(usize idx) const
+{
+    panic::panic_fmt(panic::SourceLoc::current(), "State::range: idx(={}) out of range(={})", idx, m_range.len());
+}
+
 void State::start_keep_running()
 {
     ib::assert_(!m_started && !m_finished, "State: the benchmark loop was started twice");
