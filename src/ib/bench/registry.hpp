@@ -249,7 +249,7 @@ public:
     auto iterations(IterationCount n) -> Benchmark&;
 
     // How many times the benchmark is repeated. More than one produces the aggregate reports.
-    auto repeats(i32 n) -> Benchmark&;
+    auto repeats(usize n) -> Benchmark&;
 
     // Reports only the aggregates of a repeated benchmark, on the display and in the output file.
     auto report_aggregates_only(bool value = true) -> Benchmark&;
@@ -277,13 +277,13 @@ public:
         -> Benchmark&;
 
     // Runs the benchmark on `n` threads at once. Can be given more than once.
-    auto threads(i32 n) -> Benchmark&;
+    auto threads(usize n) -> Benchmark&;
 
     // Runs the benchmark on `min_threads`, on each power of `mult` up to `max_threads`, and on `max_threads`.
-    auto thread_range(i32 min_threads, i32 max_threads, i32 mult = 2) -> Benchmark&;
+    auto thread_range(usize min_threads, usize max_threads, usize mult = 2) -> Benchmark&;
 
     // Runs the benchmark on every thread count in [min_threads, max_threads] that is `stride` apart.
-    auto dense_thread_range(i32 min_threads, i32 max_threads, i32 stride = 1) -> Benchmark&;
+    auto dense_thread_range(usize min_threads, usize max_threads, usize stride = 1) -> Benchmark&;
 
 public:
     auto get_name() const -> Str;
@@ -362,11 +362,12 @@ public:
 
     auto threads() const -> i32 { return m_threads; }
 
-    auto setup_callback() const -> Callback { return m_setup; }
-
-    auto teardown_callback() const -> Callback { return m_teardown; }
-
     auto benchmark() const -> const Benchmark& { return *m_benchmark; }
+
+    // Calls the set-up or tear-down callback of the benchmark, if it has one, with a state that holds the
+    // arguments and the thread count of this instance.
+    void setup() const;
+    void teardown() const;
 };
 
 // The set of registered benchmarks. `global` is the one the `BENCHMARK` macros fill, tests make their own.

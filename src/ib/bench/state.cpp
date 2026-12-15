@@ -1,0 +1,184 @@
+// Copyright 2015 Google Inc. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+//
+// SPDX-FileCopyrightText: 2026 iFarbod
+// Modified: ported from Google Benchmark's src/benchmark.cc (the State members) to the ib standard library
+// (no STL). See docs/THIRD_PARTY.md.
+
+#include "ib/bench/state.hpp"
+
+#include "ib/bench/runner.hpp"
+
+namespace ib::bench
+{
+
+// MARK: UserCounters
+
+auto UserCounters::find(Str name) const -> Option<const Counter&>
+{
+    for (const auto& entry : m_entries)
+    {
+        if (entry.name == name)
+        {
+            return entry.counter;
+        }
+    }
+    return {};
+}
+
+auto UserCounters::find_mut(Str name) -> Option<Counter&>
+{
+    for (auto& entry : m_entries)
+    {
+        if (entry.name == name)
+        {
+            return entry.counter;
+        }
+    }
+    return {};
+}
+
+auto UserCounters::get_or_insert(Str name) -> Counter&
+{
+    // the position that keeps the entries sorted: before the first name that is greater
+    auto pos = usize{0};
+    for (; pos < m_entries.len(); ++pos)
+    {
+        const auto order = m_entries[pos].name.as_str().cmp(name);
+        if (order == 0)
+        {
+            return m_entries[pos].counter;
+        }
+        if (order > 0)
+        {
+            break;
+        }
+    }
+    return m_entries.insert(pos, Entry{String::from(name), Counter{}}).counter;
+}
+
+void UserCounters::set(Str name, Counter counter)
+{
+    this->get_or_insert(name) = counter;
+}
+
+auto UserCounters::clone() const -> UserCounters
+{
+    auto res = UserCounters{};
+    res.m_entries.reserve(m_entries.len());
+    for (const auto& entry : m_entries)
+    {
+        res.m_entries.push(Entry{entry.name.clone(), entry.counter});
+    }
+    return res;
+}
+
+// MARK: State
+
+State::State(Str name, IterationCount max_iters, Slice<const i64> ranges, i32 thread_i, i32 n_threads,
+    ThreadTimer* timer, ThreadManager* manager)
+    : m_max_iterations{max_iters}
+    , m_range{ranges}
+    , m_name{name}
+    , m_thread_index{thread_i}
+    , m_threads{n_threads}
+    , m_timer{timer}
+    , m_manager{manager}
+{
+    ib::assert_(m_max_iterations != 0, "State: at least one iteration must be run");
+    ib::assert_(m_thread_index < m_threads, "State: thread_index(={}) must be less than threads(={})", m_thread_index,
+        m_threads);
+
+    // The members the loop touches have to sit on the first cache line. A State is made once per run and thread
+    // and never inside the loop, so the check costs nothing that is measured.
+    const auto hot_end = reinterpret_cast<const char*>(&m_skipped) + sizeof(m_skipped);
+    ib::assert_(hot_end - reinterpret_cast<const char*>(this) <= 64,
+        "State: the members the loop touches do not fit in the first cache line");
+}
+
+void State::pause_timing()
+{
+    ib::assert_(this->in_timed_section(), "State::pause_timing: called outside of the benchmark loop");
+    // the time accumulated so far is kept
+    m_timer->stop_timer();
+}
+
+void State::resume_timing()
+{
+    ib::assert_(this->in_timed_section(), "State::resume_timing: called outside of the benchmark loop");
+    m_timer->start_timer();
+}
+
+void State::skip(Str reason)
+{
+    m_skipped = Skipped::WithMessage;
+    {
+        const auto guard = m_manager->benchmark_mutex().lock();
+        if (m_manager->results.skipped == Skipped::No)
+        {
+            m_manager->results.skip_message = String::from(reason);
+            m_manager->results.skipped = m_skipped;
+        }
+    }
+    m_total_iterations = 0;
+    if (m_timer->running())
+    {
+        m_timer->stop_timer();
+    }
+}
+
+void State::skip_with_error(Str msg)
+{
+    m_skipped = Skipped::WithError;
+    {
+        const auto guard = m_manager->benchmark_mutex().lock();
+        if (m_manager->results.skipped == Skipped::No)
+        {
+            m_manager->results.skip_message = String::from(msg);
+            m_manager->results.skipped = m_skipped;
+        }
+    }
+    m_total_iterations = 0;
+    if (m_timer->running())
+    {
+        m_timer->stop_timer();
+    }
+}
+
+void State::set_iteration_time(f64 seconds)
+{
+    m_timer->set_iteration_time(seconds);
+}
+
+void State::set_label(Str label)
+{
+    const auto guard = m_manager->benchmark_mutex().lock();
+    m_manager->results.report_label = String::from(label);
+}
+
+void State::start_keep_running()
+{
+    ib::assert_(!m_started && !m_finished, "State: the benchmark loop was started twice");
+    m_started = true;
+    m_total_iterations = this->skipped() ? 0 : m_max_iterations;
+    m_manager->start_stop_barrier();
+    if (!this->skipped())
+    {
+        m_timer->start_timer();
+    }
+}
+
+void State::finish_keep_running()
+{
+    ib::assert_(m_started && (!m_finished || this->skipped()), "State: the benchmark loop was finished twice");
+    if (!this->skipped())
+    {
+        m_timer->stop_timer();
+    }
+    // the counter has wrapped around past 0 by now
+    m_total_iterations = 0;
+    m_finished = true;
+    m_manager->start_stop_barrier();
+}
+
+}  // namespace ib::bench

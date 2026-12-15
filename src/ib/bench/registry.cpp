@@ -287,10 +287,13 @@ auto Benchmark::iterations(IterationCount n) -> Benchmark&
     return *this;
 }
 
-auto Benchmark::repeats(i32 n) -> Benchmark&
+// the largest count of threads or repetitions the registry stores
+static constexpr usize MAX_COUNT = usize(num::I32::MAX);
+
+auto Benchmark::repeats(usize n) -> Benchmark&
 {
-    ib::assert_(n > 0, "Benchmark::repeats: n(={}) must be positive", n);
-    m_repetitions = n;
+    ib::assert_(n > 0 && n <= MAX_COUNT, "Benchmark::repeats: n(={}) must be positive", n);
+    m_repetitions = i32(n);
     return *this;
 }
 
@@ -356,36 +359,38 @@ auto Benchmark::compute_statistics(Str stat_name, StatisticsFunc compute, Statis
     return *this;
 }
 
-auto Benchmark::threads(i32 n) -> Benchmark&
+auto Benchmark::threads(usize n) -> Benchmark&
 {
-    ib::assert_(n > 0, "Benchmark::threads: n(={}) must be positive", n);
-    m_thread_counts.push(n);
+    ib::assert_(n > 0 && n <= MAX_COUNT, "Benchmark::threads: n(={}) must be positive", n);
+    m_thread_counts.push(i32(n));
     return *this;
 }
 
-auto Benchmark::thread_range(i32 min_threads, i32 max_threads, i32 mult) -> Benchmark&
+auto Benchmark::thread_range(usize min_threads, usize max_threads, usize mult) -> Benchmark&
 {
     ib::assert_(min_threads > 0, "Benchmark::thread_range: min_threads(={}) must be positive", min_threads);
     ib::assert_(max_threads >= min_threads, "Benchmark::thread_range: max_threads(={}) is below min_threads(={})",
         max_threads, min_threads);
-    ib::assert_(mult >= 2, "Benchmark::thread_range: mult(={}) must be at least 2", mult);
+    ib::assert_(max_threads <= MAX_COUNT, "Benchmark::thread_range: max_threads(={}) is too large", max_threads);
+    ib::assert_(mult >= 2 && mult <= MAX_COUNT, "Benchmark::thread_range: mult(={}) must be at least 2", mult);
 
-    detail::add_range(m_thread_counts, min_threads, max_threads, mult);
+    detail::add_range(m_thread_counts, i32(min_threads), i32(max_threads), i32(mult));
     return *this;
 }
 
-auto Benchmark::dense_thread_range(i32 min_threads, i32 max_threads, i32 stride) -> Benchmark&
+auto Benchmark::dense_thread_range(usize min_threads, usize max_threads, usize stride) -> Benchmark&
 {
     ib::assert_(min_threads > 0, "Benchmark::dense_thread_range: min_threads(={}) must be positive", min_threads);
     ib::assert_(max_threads >= min_threads, "Benchmark::dense_thread_range: max_threads(={}) is below min_threads(={})",
         max_threads, min_threads);
+    ib::assert_(max_threads <= MAX_COUNT, "Benchmark::dense_thread_range: max_threads(={}) is too large", max_threads);
     ib::assert_(stride >= 1, "Benchmark::dense_thread_range: stride(={}) must be at least 1", stride);
 
     for (auto i = min_threads; i < max_threads; i += stride)
     {
-        m_thread_counts.push(i);
+        m_thread_counts.push(i32(i));
     }
-    m_thread_counts.push(max_threads);
+    m_thread_counts.push(i32(max_threads));
     return *this;
 }
 
@@ -515,6 +520,24 @@ Instance::Instance(const Benchmark& benchmark, Str function_name, i32 family_idx
     if (!benchmark.m_thread_counts.is_empty())
     {
         fmt::write(m_name.threads, "threads:{}", m_threads);
+    }
+}
+
+void Instance::setup() const
+{
+    if (m_setup != nullptr)
+    {
+        const auto st = State{m_name.function_name.as_str(), 1, m_args, 0, m_threads, nullptr, nullptr};
+        m_setup(st);
+    }
+}
+
+void Instance::teardown() const
+{
+    if (m_teardown != nullptr)
+    {
+        const auto st = State{m_name.function_name.as_str(), 1, m_args, 0, m_threads, nullptr, nullptr};
+        m_teardown(st);
     }
 }
 
