@@ -8,9 +8,7 @@
 
 #include "ib/bench/stats.hpp"
 
-#if COMPILER(MSVC) && !COMPILER(CLANG)
-#include <math.h>
-#endif
+#include "ib/bench/math.hpp"
 
 namespace ib::bench
 {
@@ -22,11 +20,7 @@ static auto square_root(f64 x) -> f64
     {
         return 0.0;
     }
-#if COMPILER(MSVC) && !COMPILER(CLANG)
-    return ::sqrt(x);
-#else
-    return __builtin_sqrt(x);
-#endif
+    return detail::math_sqrt(x);
 }
 
 // `ib` has no sort. Heapsort needs no recursion and no extra memory, and the inputs here are one value per

@@ -8,6 +8,7 @@
 #include "ib/bench/reporter.hpp"
 
 #include "ib/bench/decimal.hpp"
+#include "ib/bench/math.hpp"
 
 namespace ib::bench
 {
@@ -53,7 +54,7 @@ void append_fixed(String& out, f64 val, u32 precision)
     {
         return;
     }
-    if (__builtin_signbit(val))
+    if (detail::math_signbit(val))
     {
         out.push('-');
         val = -val;
@@ -92,7 +93,7 @@ void append_exp(String& out, f64 val, u32 precision)
     {
         return;
     }
-    if (__builtin_signbit(val))
+    if (detail::math_signbit(val))
     {
         out.push('-');
         val = -val;
@@ -119,7 +120,7 @@ void append_general(String& out, f64 val)
     {
         return;
     }
-    if (__builtin_signbit(val))
+    if (detail::math_signbit(val))
     {
         out.push('-');
         val = -val;
