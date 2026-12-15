@@ -22,6 +22,7 @@
 //   }
 //   BENCHMARK(vec_push);
 
+#include "ib/bench/registry.hpp"
 #include "ib/bench/state.hpp"
 
 namespace ib::bench
