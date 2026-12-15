@@ -111,6 +111,18 @@ auto parse_bench_min_time(Str value) -> Option<BenchTime>;
 // the least time a repetition runs for when nothing else is said, in seconds
 constexpr f64 DEFAULT_MIN_TIME = 0.5;
 
+class Instance;
+struct RunResults;
+
+// Is told what every instance produced, as soon as its last repetition is done and before any of it is
+// reported: all the repetitions and the aggregates over them, whether or not the reports show them. For tools
+// and tests that need the results themselves and not their text.
+struct ResultsObserver
+{
+    void (*fun)(void* ctx, const Instance& instance, const RunResults& results) = nullptr;
+    void* ctx = nullptr;
+};
+
 // What the runner takes from the command line. The defaults are the defaults of the flags.
 struct RunOptions
 {
@@ -122,6 +134,9 @@ struct RunOptions
 
     // the clocks the runs are timed with, a test passes a clock of its own here
     Clock clock = Clock::system();
+
+    // not called when its function is null
+    ResultsObserver observer;
 };
 
 // The result of one repetition of an instance, or an aggregate that was computed over the repetitions.

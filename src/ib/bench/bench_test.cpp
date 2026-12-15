@@ -299,4 +299,91 @@ IB_TEST(do_not_optimize_keeps_a_loop_alive)
     ib::assert_ge(elapsed_ns, ITERATIONS / 50);
 }
 
+// MARK: the observer of a run
+
+static void observed_body(State& state)
+{
+    for (auto _ : state)
+    {
+    }
+}
+
+// what the observer and the reporter of the test below were shown
+struct Observed
+{
+    Vec<String> instances;
+    Vec<usize> repetitions;
+    Vec<usize> aggregates;
+    usize reported_runs = 0;
+
+public:
+    auto report_context(const Context&) -> bool { return true; }
+
+    void report_runs(Slice<const Run> reports) { reported_runs += reports.len(); }
+
+    void finalize() {}
+
+    void list(Slice<const Instance>) {}
+};
+
+IB_TEST(run_benchmarks_tells_the_observer_what_every_instance_produced)
+{
+    auto reg = Registry{};
+    reg.add("plain", observed_body).arg(1).arg(2);
+    reg.add("repeated", observed_body).repeats(3).report_aggregates_only();
+
+    auto instances = Vec<Instance>{};
+    auto err = String{};
+    ib::assert_(reg.find(instances, err), "the registry expands");
+
+    auto observed = Observed{};
+    auto opts = RunOptions{};
+    opts.min_time = BenchTime::of_iters(1);
+    opts.observer = ResultsObserver{
+        .fun =
+            [](void* ctx, const Instance& instance, const RunResults& results)
+        {
+            auto& seen = *static_cast<Observed*>(ctx);
+            seen.instances.push(instance.name().str());
+            seen.repetitions.push(results.non_aggregates.len());
+            seen.aggregates.push(results.aggregates_only.len());
+        },
+        .ctx = &observed,
+    };
+
+    bench::run_benchmarks(instances.as_slice(), opts, Context{}, Dyn<Reporter>{observed}, nullptr);
+
+    // once per instance, in the order they ran
+    ib::assert_eq(observed.instances.len(), 3U);
+    ib::assert_eq(observed.instances[0], Str{"plain/1"});
+    ib::assert_eq(observed.instances[1], Str{"plain/2"});
+    ib::assert_eq(observed.instances[2], Str{"repeated/repeats:3"});
+
+    // The observer is shown every repetition. The report of "repeated" has only its six aggregates, which is
+    // what the benchmark asked for.
+    ib::assert_eq(observed.repetitions[0], 1U);
+    ib::assert_eq(observed.aggregates[0], 0U);
+    ib::assert_eq(observed.repetitions[2], 3U);
+    ib::assert_eq(observed.aggregates[2], 6U);
+    ib::assert_eq(observed.reported_runs, 2U + 6U);
+}
+
+IB_TEST(run_benchmarks_runs_without_an_observer)
+{
+    auto reg = Registry{};
+    reg.add("plain", observed_body);
+
+    auto instances = Vec<Instance>{};
+    auto err = String{};
+    ib::assert_(reg.find(instances, err), "the registry expands");
+
+    auto observed = Observed{};
+    auto opts = RunOptions{};
+    opts.min_time = BenchTime::of_iters(1);
+    ib::assert_(opts.observer.fun == nullptr, "there is no observer unless one is set");
+
+    bench::run_benchmarks(instances.as_slice(), opts, Context{}, Dyn<Reporter>{observed}, nullptr);
+    ib::assert_eq(observed.reported_runs, 1U);
+}
+
 }  // namespace ib::bench::test

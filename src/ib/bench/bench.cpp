@@ -136,6 +136,10 @@ void run_benchmarks(Slice<const Instance> benchmarks, const RunOptions& opts, Co
             }
 
             auto run_results = runner.take_results();
+            if (opts.observer.fun != nullptr)
+            {
+                opts.observer.fun(opts.observer.ctx, benchmark, run_results);
+            }
 
             // the last run of a family is what its complexity fit was waiting for
             if (reports_for_family != nullptr &&
