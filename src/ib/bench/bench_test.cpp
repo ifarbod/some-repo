@@ -1,9 +1,13 @@
-// SPDX-FileCopyrightText: 2026 iFarbod
+// Copyright The Google Benchmark Authors. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
 //
-// SPDX-License-Identifier: LicenseRef-Proprietary
+// SPDX-FileCopyrightText: 2026 iFarbod
+// Modified: the optimizer barrier cases are ported from Google Benchmark's test/donotoptimize_test.cc to the ib
+// standard library (no STL); the other tests are new. See docs/THIRD_PARTY.md.
 
 #include "ib/bench.hpp"
 #include "ib/test/test.hpp"
+#include "ib/time.hpp"
 
 namespace ib::bench::test
 {
@@ -116,6 +120,183 @@ IB_TEST(macro_fixture_registers_class_and_method)
 {
     ib::assert_(global_has("MacroFixture/direct"), "BENCHMARK_F registers under class/method");
     ib::assert_(global_has("MacroFixture/deferred/3"), "BENCHMARK_REGISTER_F yields the benchmark");
+}
+
+// MARK: optimizer barriers (donotoptimize_test.cc)
+
+#if COMPILER(GCC) || COMPILER(CLANG)
+[[gnu::const]]
+#endif
+static auto double_up(i64 x) -> i64
+{
+    return x * 2;
+}
+
+// a reference member makes a type unassignable, which the inline assembly of both GCC and clang is picky about
+struct BitRef
+{
+    i32 index;
+    u8& byte;
+
+public:
+    static auto make() -> BitRef
+    {
+        static u8 arr[2] = {};
+        return BitRef{1, arr[0]};
+    }
+};
+
+// a type with a const member cannot be an output operand of inline assembly
+struct ConstMember
+{
+    const i32 value = 0;
+};
+
+// the same, and too large for a register
+struct BigConstMember
+{
+    const i32 value = 0;
+    i32 padding[16] = {};
+};
+
+// a barrier is mostly reached through a deduced reference like this one
+template <typename T>
+static void pass_by_reference(T& value)
+{
+    bench::do_not_optimize(value);
+}
+
+IB_TEST(do_not_optimize_compiles_for_buffers)
+{
+    char buffer1[1] = "";
+    bench::do_not_optimize(buffer1);
+
+    char buffer2[2] = "";
+    bench::do_not_optimize(buffer2);
+
+    char buffer3[3] = "";
+    bench::do_not_optimize(buffer3);
+
+    char buffer8[8] = "";
+    bench::do_not_optimize(buffer8);
+
+    char buffer20[20] = "";
+    bench::do_not_optimize(buffer20);
+
+    char buffer1024[1024] = "";
+    bench::do_not_optimize(buffer1024);
+    char* bptr = &buffer1024[0];
+    bench::do_not_optimize(bptr);
+
+    ib::assert_eq(buffer1024[0], '\0');
+    ib::assert_(bptr == &buffer1024[0], "a pointer comes back from the barrier unchanged");
+}
+
+IB_TEST(do_not_optimize_leaves_values_alone)
+{
+    auto x = i32{123};
+    bench::do_not_optimize(x);
+    ib::assert_eq(x, 123);
+
+    auto* xp = &x;
+    bench::do_not_optimize(xp);
+    ib::assert_(xp == &x, "a pointer comes back from the barrier unchanged");
+
+    bench::do_not_optimize(x += 42);
+    ib::assert_eq(x, 165);
+
+    auto y = double_up(x);
+    bench::do_not_optimize(y);
+    ib::assert_eq(y, 330);
+
+    const auto z = f64{1.5};
+    bench::do_not_optimize(z);
+    ib::assert_flt_eq(z, 1.5);
+
+    // a temporary
+    bench::do_not_optimize(x * 3);
+    bench::do_not_optimize(double_up(21));
+}
+
+IB_TEST(do_not_optimize_compiles_for_unassignable_types)
+{
+    auto lval = BitRef::make();
+    bench::do_not_optimize(lval);
+    bench::do_not_optimize(BitRef::make());
+    ib::assert_eq(lval.index, 1);
+
+    auto cm = ConstMember{};
+    bench::do_not_optimize(cm);
+    pass_by_reference(cm);
+    bench::do_not_optimize(ConstMember{});
+    ib::assert_eq(cm.value, 0);
+
+    auto bcm = BigConstMember{};
+    bench::do_not_optimize(bcm);
+    pass_by_reference(bcm);
+    bench::do_not_optimize(BigConstMember{});
+    ib::assert_eq(bcm.value, 0);
+}
+
+IB_TEST(do_not_optimize_compiles_for_ib_types)
+{
+    auto vec = Vec<i32>{};
+    vec.push(7);
+    bench::do_not_optimize(vec);
+    ib::assert_eq(vec.len(), 1U);
+    ib::assert_eq(vec[0], 7);
+
+    auto text = String::from("barrier");
+    bench::do_not_optimize(text);
+    ib::assert_eq(text, Str{"barrier"});
+
+    auto view = Str{"view"};
+    bench::do_not_optimize(view);
+    ib::assert_eq(view, Str{"view"});
+
+    const auto opt = Option<i64>{9};
+    bench::do_not_optimize(opt);
+    ib::assert_eq(*opt, 9);
+}
+
+IB_TEST(clobber_memory_keeps_stores)
+{
+    i32 data[4] = {};
+    for (auto i = 0; i < 4; ++i)
+    {
+        data[i] = i + 1;
+        bench::clobber_memory();
+    }
+    ib::assert_eq(data[0] + data[1] + data[2] + data[3], 10);
+}
+
+// The loop below computes a value that nothing reads. An optimizing compiler deletes such a loop, unless the
+// barrier makes every intermediate value count. A deleted loop takes no time; a kept one carries a dependency
+// from each addition to the next, so it cannot do better than one iteration per cycle. The test asks for far
+// less than that, a bound no machine exceeds and that nothing can push the result above: it fails only if the
+// barrier stops working.
+IB_TEST(do_not_optimize_keeps_a_loop_alive)
+{
+#if defined(__OPTIMIZE__) || (COMPILER(MSVC) && !COMPILER(CLANG) && !defined(_DEBUG))
+    constexpr auto ITERATIONS = u64{20000000};
+#else
+    // without optimization nothing is deleted anyway, keep the test quick
+    constexpr auto ITERATIONS = u64{2000000};
+#endif
+
+    const auto start = time::Instant::now();
+    auto sum = u64{0};
+    for (auto i = u64{0}; i < ITERATIONS; ++i)
+    {
+        sum += i;
+        bench::do_not_optimize(sum);
+    }
+    const auto elapsed_ns = start.elapsed().as_nanos();
+
+    ib::assert_eq(sum, ITERATIONS * (ITERATIONS - 1) / 2);
+
+    // 50 iterations per nanosecond would be a 50 GHz core
+    ib::assert_ge(elapsed_ns, ITERATIONS / 50);
 }
 
 }  // namespace ib::bench::test

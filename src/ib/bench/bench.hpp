@@ -25,6 +25,10 @@
 #include "ib/bench/registry.hpp"
 #include "ib/bench/state.hpp"
 
+#if COMPILER(MSVC) && !COMPILER(CLANG)
+#include <intrin.h>  // _ReadWriteBarrier
+#endif
+
 namespace ib::bench
 {
 
@@ -34,6 +38,158 @@ auto version() -> Str;
 // Runs the benchmarks that are registered with the process, as the command line asks. Returns the exit code
 // for `main`.
 auto run(i32 argc, const char* argv[]) -> i32;
+
+namespace detail
+{
+
+// Stores the pointer into a volatile global. A volatile store cannot be elided, so neither can whatever computed
+// the pointer. Defined out of line, where the caller's optimizer cannot look.
+void use_char_pointer(const volatile char* ptr);
+
+// whether a value of type T can be an output operand of an inline assembly statement: it has to be something
+// that can be stored into
+template <typename T>
+concept asm_output_ = __is_array(T) || __is_assignable(T&, const T&) || __is_assignable(T&, T&&);
+
+// whether a value of type T fits in a register
+template <typename T>
+concept asm_register_ = __is_trivially_copyable(T) && sizeof(T) <= sizeof(void*);
+
+}  // namespace detail
+
+// MARK: optimizer barriers
+
+// `do_not_optimize(value)` makes the compiler treat `value` as used, and as possibly changed, by code it cannot
+// see. The computation that produced the value therefore has to happen, and what follows cannot assume the value.
+// It costs no instruction where inline assembly is available.
+//
+// `clobber_memory()` makes the compiler assume that all memory was read and written by code it cannot see, so
+// stores that are pending have to be done.
+
+#if (COMPILER(GCC) || COMPILER(CLANG)) && !OS(EMSCRIPTEN)
+
+// An empty assembly statement that names the value as an operand. clang takes "register or memory" for
+// everything. GCC wants memory for what does not fit in a register, and neither accepts as an output a value
+// that cannot be stored into (a const object, a struct with a const or reference member).
+
+template <typename T>
+IB_BENCH_ALWAYS_INLINE inline void do_not_optimize(T& value)
+{
+#if COMPILER(CLANG)
+    if constexpr (detail::asm_output_<T>)
+    {
+        asm volatile("" : "+r,m"(value) : : "memory");
+    }
+    else
+    {
+        asm volatile("" : : "r,m"(value) : "memory");
+    }
+#else
+    if constexpr (detail::asm_output_<T> && detail::asm_register_<T>)
+    {
+        asm volatile("" : "+m,r"(value) : : "memory");
+    }
+    else if constexpr (detail::asm_output_<T>)
+    {
+        asm volatile("" : "+m"(value) : : "memory");
+    }
+    else if constexpr (detail::asm_register_<T>)
+    {
+        asm volatile("" : : "r,m"(value) : "memory");
+    }
+    else
+    {
+        asm volatile("" : : "m"(value) : "memory");
+    }
+#endif
+}
+
+template <typename T>
+IB_BENCH_ALWAYS_INLINE inline void do_not_optimize(T&& value)
+{
+#if COMPILER(CLANG)
+    if constexpr (detail::asm_output_<T>)
+    {
+        asm volatile("" : "+r,m"(value) : : "memory");
+    }
+    else
+    {
+        asm volatile("" : : "r,m"(value) : "memory");
+    }
+#else
+    if constexpr (detail::asm_output_<T> && detail::asm_register_<T>)
+    {
+        asm volatile("" : "+m,r"(value) : : "memory");
+    }
+    else if constexpr (detail::asm_output_<T>)
+    {
+        asm volatile("" : "+m"(value) : : "memory");
+    }
+    else if constexpr (detail::asm_register_<T>)
+    {
+        asm volatile("" : : "r,m"(value) : "memory");
+    }
+    else
+    {
+        asm volatile("" : : "m"(value) : "memory");
+    }
+#endif
+}
+
+IB_BENCH_ALWAYS_INLINE inline void clobber_memory()
+{
+    asm volatile("" : : : "memory");
+}
+
+#elif COMPILER(MSVC)
+
+// MSVC has no inline assembly on x64. The address of the value escapes into a volatile global through a call the
+// optimizer cannot see into, and `_ReadWriteBarrier` makes it assume that global memory changed.
+
+template <typename T>
+IB_BENCH_ALWAYS_INLINE void do_not_optimize(T& value)
+{
+    detail::use_char_pointer(&reinterpret_cast<const volatile char&>(value));
+    _ReadWriteBarrier();
+}
+
+template <typename T>
+IB_BENCH_ALWAYS_INLINE void do_not_optimize(T&& value)
+{
+    detail::use_char_pointer(&reinterpret_cast<const volatile char&>(value));
+    _ReadWriteBarrier();
+}
+
+IB_BENCH_ALWAYS_INLINE void clobber_memory()
+{
+    _ReadWriteBarrier();
+}
+
+#else
+
+// no inline assembly (wasm): the address of the value escapes through an out-of-line call
+
+template <typename T>
+IB_BENCH_ALWAYS_INLINE inline void do_not_optimize(T& value)
+{
+    detail::use_char_pointer(&reinterpret_cast<const volatile char&>(value));
+}
+
+template <typename T>
+IB_BENCH_ALWAYS_INLINE inline void do_not_optimize(T&& value)
+{
+    detail::use_char_pointer(&reinterpret_cast<const volatile char&>(value));
+}
+
+IB_BENCH_ALWAYS_INLINE inline void clobber_memory()
+{
+#if COMPILER(GCC) || COMPILER(CLANG)
+    // a fence for the compiler only: no instruction, but nothing is moved across it
+    __atomic_signal_fence(4);
+#endif
+}
+
+#endif
 
 // The base of benchmarks that share set-up and tear-down. `BENCHMARK_F` makes one object per registered
 // benchmark and calls `set_up`, the benchmark body and `tear_down` on it for every run. The object lives as long

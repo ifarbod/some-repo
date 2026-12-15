@@ -12,6 +12,19 @@
 namespace ib::bench
 {
 
+namespace detail
+{
+
+// volatile, so that a store to it is never elided
+static const volatile void* volatile g_force_escape_pointer;
+
+void use_char_pointer(const volatile char* ptr)
+{
+    g_force_escape_pointer = static_cast<const volatile void*>(ptr);
+}
+
+}  // namespace detail
+
 auto version() -> Str
 {
     return "v1.10.0-ib";
