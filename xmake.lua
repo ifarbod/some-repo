@@ -191,9 +191,9 @@ target("ib", function()
         add_cxflags("-pthread")
     end
 
-    -- SymInitialize and friends (sys/windows/backtrace.cc)
+    -- SymInitialize and friends (sys/windows/backtrace.cc), the registry (bench/sysinfo.cpp)
     if is_plat("windows", "mingw") then
-        add_syslinks("dbghelp", { public = true })
+        add_syslinks("dbghelp", "advapi32", { public = true })
     end
 end)
 
