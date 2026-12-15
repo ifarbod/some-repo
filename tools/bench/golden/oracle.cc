@@ -46,6 +46,11 @@ std::vector<internal::Statistics>* g_stats = nullptr;
 double StatMin(const std::vector<double>& v) { return *std::min_element(v.begin(), v.end()); }
 double StatMax(const std::vector<double>& v) { return *std::max_element(v.begin(), v.end()); }
 
+// The two statistics upstream's reporter_output_test adds, both under the empty name: one that is a time, and
+// one that is a percentage.
+double UserStatistics(const std::vector<double>& v) { return v.back(); }
+double UserPercentStatistics(const std::vector<double>&) { return 1. / 100.; }
+
 Run MakeRun(const char* function, const char* args, int64_t family, IterationCount iters, double real, double cpu,
             TimeUnit unit) {
   Run r;
@@ -337,6 +342,9 @@ internal::Statistics StatisticOf(const std::string& name, StatisticUnit unit) {
       {"mean", StatisticsMean}, {"median", StatisticsMedian}, {"stddev", StatisticsStdDev},
       {"cv", StatisticsCV},     {"min", StatMin},             {"max", StatMax},
   };
+  if (name.empty()) {
+    return internal::Statistics(name, unit == kPercentage ? UserPercentStatistics : UserStatistics, unit);
+  }
   const auto it = kFunctions.find(name);
   if (it == kFunctions.end()) {
     Fail("no statistic is called " + name);

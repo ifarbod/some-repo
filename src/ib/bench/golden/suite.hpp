@@ -263,6 +263,11 @@ public:
     String csv_out;
     String csv_err;
 
+    // What a file named with `--benchmark_out` would hold: the JSON report of the same run. A benchmark can ask
+    // for other reports in the file than on the display, which is what this is for; there are no expected
+    // texts for it.
+    String file_out;
+
     // every report the reporters were handed, in order
     Vec<Run> runs;
 
@@ -327,9 +332,12 @@ public:
             &runs,
             &configs,
         };
+        auto file = JsonReporter{Sink{file_out}};
+        auto file_reporter = Dyn<Reporter>{file};
+
         remarks.clear();
         ran = bench::run_specified_benchmarks(
-            options, this->registry(), m_machine.context(), Dyn<Reporter>{fan_out}, nullptr, Sink{remarks});
+            options, this->registry(), m_machine.context(), Dyn<Reporter>{fan_out}, &file_reporter, Sink{remarks});
         if (ran > 0)
         {
             ib::assert_eq(remarks, Str{""});

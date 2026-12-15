@@ -31,6 +31,11 @@ What a suite does not check is the results themselves, which are the port's:
 the names of the instances, their iteration counts, times and counters. The
 tests assert those next to the comparison, the way upstream's tests do.
 
+A suite also keeps the JSON report that a file named with `--benchmark_out`
+would get, for the tests of benchmarks that want other reports in the file than
+on the display. There are no expected texts for it: those tests count names in
+it, as upstream's do.
+
 ## Making the expected texts again
 
 Needed: Google Benchmark at the commit that `docs/THIRD_PARTY.md` pins, built
@@ -85,7 +90,8 @@ Then make the expected texts again. The generator overwrites the file.
 A curve that a benchmark passes to `complexity` has to exist on both sides:
 give it a name with `golden::Suite::name_curve`, and add a curve of that name
 to `NamedCurve` in `oracle.cc`. The same goes for a statistic that a benchmark
-adds, in `StatisticOf`.
+adds, in `StatisticOf`. The two that upstream's `reporter_output_test` adds
+have the same empty name there; the oracle tells them apart by their unit.
 
 ## When to make them again
 
@@ -111,12 +117,19 @@ in the fourteenth digit.
 
 So the results are picked to keep every step exact. Times and counters are
 small multiples of a power of two: an iteration of a suite takes 1/1024 s, an
-entry of the complexity suite 2^-24 s. A benchmark that is repeated is repeated
-two or four times, because a mean over four is exact and a mean over three is
-not. The sizes of a complexity fit are powers of two, and where the fit is not
-perfect the times are skewed so that the coefficient is still a power of two.
-Keep it that way, and check it by building the tests with fusing forced on,
-which an x86-64 machine with FMA can do:
+entry of the complexity suite 2^-24 s, and a time that a benchmark reports
+itself is 2^-23 s where upstream's test has 150 ns. Repetitions that differ
+from each other come in twos or fours, because a mean over four is exact and a
+mean over three is not. Three repetitions, which some of upstream's tests ask
+for, are fine while all three are the same: the sum of three equal values and
+of their squares is exact, a third of it rounds back to the value, and the
+deviation is zero whichever way it is computed. None of this holds for a value
+that rounds, like a rate that is a quotient: a benchmark with such a counter is
+not repeated at all. The sizes of a
+complexity fit are powers of two, and where the fit is not perfect the times
+are skewed so that the coefficient is still a power of two. Keep it that way,
+and check it by building the tests with fusing forced on, which an x86-64
+machine with FMA can do:
 
 ```sh
 xmake f -m release --cxflags="-mfma -ffp-contract=fast"
@@ -136,6 +149,13 @@ out with a carriage return at the end of every line.
 
 The array is there for MSVC, which takes at most 64 kB in one string however
 many literals it is made of. A text is cut into strings of forty lines.
+
+A report can hold characters that a source file should not: the escape
+sequences of the colors, and whatever a benchmark puts into an error message.
+A line with such a character is written as an ordinary literal with the
+character as an octal escape. A carriage return is one of them. The generator
+takes a carriage return in front of a line break for a line ending that some
+system converted, and drops it; anywhere else it is part of the report.
 
 ## What is not upstream's in the expected texts
 

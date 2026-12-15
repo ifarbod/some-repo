@@ -59,7 +59,6 @@ HEADER = '''// SPDX-FileCopyrightText: 2026 iFarbod
 
 IB_VERSION = 'v1.10.0-ib'
 
-ESC = chr(27)
 BACKSLASH = chr(92)
 QUOTE = chr(34)
 NEWLINE = chr(10)
@@ -92,6 +91,11 @@ def pin_version(text, versions):
     return pattern.sub('"library_version": "%s"' % IB_VERSION, text)
 
 
+def is_control(c):
+    """Whether a source file should not hold `c` as it is: an escape, a tab, a carriage return."""
+    return ord(c) < 32 or ord(c) == 127
+
+
 def line_literal(line, ends_line, escaped):
     """One line of a text as a literal, or as two when the line break is added to it.
 
@@ -99,11 +103,11 @@ def line_literal(line, ends_line, escaped):
     CRLF, and what a compiler then puts into a raw string that spans lines depends on the compiler and on the
     build system in front of it: xmake's compile cache preprocesses first and leaves a carriage return in.
     """
-    if escaped or ')~"' in line:
+    if escaped or ')~"' in line or any(is_control(c) for c in line):
         line = line.replace(BACKSLASH, BACKSLASH + BACKSLASH).replace(QUOTE, BACKSLASH + QUOTE)
-        line = line.replace(ESC, BACKSLASH + '033')
+        # three octal digits, so that a digit that follows is not taken for one of them
+        line = ''.join(BACKSLASH + '%03o' % ord(c) if is_control(c) else c for c in line)
         return QUOTE + line + (BACKSLASH + 'n' if ends_line else '') + QUOTE
-    assert ESC not in line
     return 'R"~(' + line + ')~"' + (' ' + QUOTE + BACKSLASH + 'n' + QUOTE if ends_line else '')
 
 
@@ -131,7 +135,9 @@ def write(path, what, constants):
 
 
 def main():
-    oracle = open(sys.argv[1], encoding='utf-8', newline='').read().replace(chr(13), '')
+    # A file that went through a system that writes line breaks as CRLF is taken back. A carriage return anywhere
+    # else is part of a report: an error message may have one.
+    oracle = open(sys.argv[1], encoding='utf-8', newline='').read().replace(chr(13) + NEWLINE, NEWLINE)
     out_dir = sys.argv[2]
     sections = sections_of(oracle)
     versions = set()
