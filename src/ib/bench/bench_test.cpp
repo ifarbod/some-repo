@@ -122,6 +122,131 @@ IB_TEST(macro_fixture_registers_class_and_method)
     ib::assert_(global_has("MacroFixture/deferred/3"), "BENCHMARK_REGISTER_F yields the benchmark");
 }
 
+// the forms with a fixed number of template arguments, and the ones that capture
+
+template <typename A, typename B>
+static void macro_template2(State&)
+{
+}
+BENCHMARK_TEMPLATE1(macro_template, u8);
+BENCHMARK_TEMPLATE2(macro_template2, i32, i64);
+BENCHMARK_TEMPLATE(macro_template2, u8, u16);
+
+template <typename T>
+static void macro_template_capture(State&, T)
+{
+}
+BENCHMARK_TEMPLATE1_CAPTURE(macro_template_capture, i32, forty_two, 42);
+
+template <typename A, typename B>
+static void macro_template2_capture(State&, A, B)
+{
+}
+BENCHMARK_TEMPLATE2_CAPTURE(macro_template2_capture, i32, i64, one_two, 1, i64{2});
+
+IB_TEST(macro_template_forms_name_their_arguments)
+{
+    ib::assert_(global_has("macro_template<u8>"), "BENCHMARK_TEMPLATE1 names its argument");
+
+    // the form for two arguments puts no space after the comma, the general one keeps what was written
+    ib::assert_(global_has("macro_template2<i32,i64>"), "BENCHMARK_TEMPLATE2 names both arguments");
+    ib::assert_(global_has("macro_template2<u8, u16>"), "BENCHMARK_TEMPLATE names what it was given");
+
+    ib::assert_(global_has("macro_template_capture<i32>/forty_two"), "BENCHMARK_TEMPLATE1_CAPTURE appends the case");
+    ib::assert_(global_has("macro_template2_capture<i32,i64>/one_two"), "BENCHMARK_TEMPLATE2_CAPTURE appends the case");
+}
+
+// the shorthands
+
+static void macro_with_arg(State&) {}
+BENCHMARK_WITH_ARG(macro_with_arg, 7);
+
+static void macro_with_arg2(State&) {}
+BENCHMARK_WITH_ARG2(macro_with_arg2, 7, 8);
+
+static void macro_with_unit(State&) {}
+BENCHMARK_WITH_UNIT(macro_with_unit, TimeUnit::Microsecond);
+
+static void macro_range(State&) {}
+BENCHMARK_RANGE(macro_range, 1, 64);
+
+static void macro_range2(State&) {}
+BENCHMARK_RANGE2(macro_range2, 1, 8, 16, 128);
+
+IB_TEST(macro_shorthands_set_the_option)
+{
+    ib::assert_(global_has("macro_with_arg/7"), "BENCHMARK_WITH_ARG adds the argument");
+    ib::assert_(global_has("macro_with_arg2/7/8"), "BENCHMARK_WITH_ARG2 adds both arguments");
+
+    ib::assert_(global_has("macro_range/1"), "BENCHMARK_RANGE starts at the low end");
+    ib::assert_(global_has("macro_range/8"), "BENCHMARK_RANGE steps by the default multiplier");
+    ib::assert_(global_has("macro_range/64"), "BENCHMARK_RANGE ends at the high end");
+
+    ib::assert_(global_has("macro_range2/1/16"), "BENCHMARK_RANGE2 pairs the two ranges");
+    ib::assert_(global_has("macro_range2/8/128"), "BENCHMARK_RANGE2 pairs the two ranges");
+
+    auto instances = Vec<Instance>{};
+    auto err = String{};
+    ib::assert_(Registry::global().find(instances, err), "the global registry expands");
+    for (const auto& instance : instances)
+    {
+        if (instance.name().str() == "macro_with_unit")
+        {
+            ib::assert_(instance.time_unit() == TimeUnit::Microsecond, "BENCHMARK_WITH_UNIT sets the unit");
+            return;
+        }
+    }
+    ib::assert_(false, "BENCHMARK_WITH_UNIT registers the benchmark");
+}
+
+// fixtures that are templates
+
+template <typename T>
+struct MacroTemplateFixture : Fixture
+{
+    T data = {};
+};
+BENCHMARK_TEMPLATE_F(MacroTemplateFixture, direct, i32)(State&) {}
+BENCHMARK_TEMPLATE1_F(MacroTemplateFixture, direct_one, u8)(State&) {}
+BENCHMARK_TEMPLATE_DEFINE_F(MacroTemplateFixture, deferred, f64)(State&) {}
+BENCHMARK_REGISTER_F(MacroTemplateFixture, deferred).arg(3);
+BENCHMARK_TEMPLATE1_DEFINE_F(MacroTemplateFixture, deferred_one, u16)(State&) {}
+BENCHMARK_REGISTER_F(MacroTemplateFixture, deferred_one);
+
+template <typename A, typename B>
+struct MacroTemplate2Fixture : Fixture
+{
+};
+BENCHMARK_TEMPLATE2_F(MacroTemplate2Fixture, direct_two, i32, i64)(State&) {}
+BENCHMARK_TEMPLATE2_DEFINE_F(MacroTemplate2Fixture, deferred_two, u8, u16)(State&) {}
+BENCHMARK_REGISTER_F(MacroTemplate2Fixture, deferred_two);
+
+// one body for every set of template arguments
+BENCHMARK_TEMPLATE_METHOD_F(MacroTemplateFixture, method)(State& state)
+{
+    for (auto _ : state)
+    {
+        this->data = decltype(Base::data)(this->data + 1);
+    }
+}
+BENCHMARK_TEMPLATE_INSTANTIATE_F(MacroTemplateFixture, method, i32);
+BENCHMARK_TEMPLATE_INSTANTIATE_F(MacroTemplateFixture, method, f64);
+
+IB_TEST(macro_template_fixture_names_the_arguments)
+{
+    ib::assert_(global_has("MacroTemplateFixture<i32>/direct"), "BENCHMARK_TEMPLATE_F registers");
+    ib::assert_(global_has("MacroTemplateFixture<u8>/direct_one"), "BENCHMARK_TEMPLATE1_F registers");
+    ib::assert_(global_has("MacroTemplate2Fixture<i32,i64>/direct_two"), "BENCHMARK_TEMPLATE2_F registers");
+
+    // a benchmark that is only defined is registered under the name its definition gave it
+    ib::assert_(global_has("MacroTemplateFixture<f64>/deferred/3"), "BENCHMARK_TEMPLATE_DEFINE_F");
+    ib::assert_(global_has("MacroTemplateFixture<u16>/deferred_one"), "BENCHMARK_TEMPLATE1_DEFINE_F");
+    ib::assert_(global_has("MacroTemplate2Fixture<u8,u16>/deferred_two"), "BENCHMARK_TEMPLATE2_DEFINE_F");
+
+    ib::assert_(global_has("MacroTemplateFixture<i32>/method"), "BENCHMARK_TEMPLATE_INSTANTIATE_F, first");
+    ib::assert_(global_has("MacroTemplateFixture<f64>/method"), "BENCHMARK_TEMPLATE_INSTANTIATE_F, second");
+}
+
 // MARK: optimizer barriers (donotoptimize_test.cc)
 
 #if COMPILER(GCC) || COMPILER(CLANG)

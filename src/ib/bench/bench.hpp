@@ -246,6 +246,13 @@ struct Fixture
 #define BENCHMARK(...) \
     IB_BENCH_DECLARE = ::ib::bench::register_benchmark(#__VA_ARGS__, static_cast<::ib::bench::Fun>(__VA_ARGS__))
 
+// Shorthands for the most common options.
+#define BENCHMARK_WITH_ARG(n, a) BENCHMARK(n).arg((a))
+#define BENCHMARK_WITH_ARG2(n, a1, a2) BENCHMARK(n).args((a1), (a2))
+#define BENCHMARK_WITH_UNIT(n, t) BENCHMARK(n).unit((t))
+#define BENCHMARK_RANGE(n, lo, hi) BENCHMARK(n).range((lo), (hi))
+#define BENCHMARK_RANGE2(n, l1, h1, l2, h2) BENCHMARK(n).range_pair((l1), (h1), (l2), (h2))
+
 // Registers `func` under "func/test_case_name" and passes the extra arguments to it on every run:
 //   static void find(State& state, usize len, char needle);
 //   BENCHMARK_CAPTURE(find, short_miss, 16, 'x');
@@ -262,20 +269,65 @@ struct Fixture
     IB_BENCH_DECLARE =             \
         ::ib::bench::register_benchmark(#n "<" #__VA_ARGS__ ">", static_cast<::ib::bench::Fun>(n<__VA_ARGS__>))
 
+// The forms for exactly one and exactly two template arguments, which upstream keeps from before it had the one
+// above. The name of the second has no space after the comma: "n<a,b>".
+#define BENCHMARK_TEMPLATE1(n, a) \
+    IB_BENCH_DECLARE = ::ib::bench::register_benchmark(#n "<" #a ">", static_cast<::ib::bench::Fun>(n<a>))
+
+#define BENCHMARK_TEMPLATE2(n, a, b) \
+    IB_BENCH_DECLARE = ::ib::bench::register_benchmark(#n "<" #a "," #b ">", static_cast<::ib::bench::Fun>(n<a, b>))
+
+// `BENCHMARK_CAPTURE` for a function template with one or two template arguments.
+#define BENCHMARK_TEMPLATE1_CAPTURE(func, a, test_case_name, ...) \
+    BENCHMARK_CAPTURE(func<a>, test_case_name, __VA_ARGS__)
+
+#define BENCHMARK_TEMPLATE2_CAPTURE(func, a, b, test_case_name, ...)              \
+    IB_BENCH_DECLARE = ::ib::bench::register_benchmark(#func "<" #a "," #b ">"    \
+                                                             "/" #test_case_name, \
+        [](::ib::bench::State& st) { func<a, b>(st, __VA_ARGS__); })
+
 #define IB_BENCH_FIXTURE_NAME(BaseClass, Method) BaseClass##_##Method##_Benchmark
 
-#define IB_BENCH_DECLARE_F(BaseClass, Method)                                  \
-    struct IB_BENCH_FIXTURE_NAME(BaseClass, Method) : public BaseClass         \
-    {                                                                          \
-        void benchmark_case(::ib::bench::State& st);                           \
-                                                                               \
-        static void run(::ib::bench::State& st)                                \
-        {                                                                      \
-            static auto instance = IB_BENCH_FIXTURE_NAME(BaseClass, Method){}; \
-            instance.set_up(st);                                               \
-            instance.benchmark_case(st);                                       \
-            instance.tear_down(st);                                            \
-        }                                                                      \
+// What a benchmark of a fixture is made of: the body, and the function that is registered. That function has
+// the one object of the benchmark, and calls `set_up`, the body and `tear_down` on it.
+#define IB_BENCH_FIXTURE_MEMBERS(BaseClass, Method)                        \
+    void benchmark_case(::ib::bench::State& st);                           \
+                                                                           \
+    static void run(::ib::bench::State& st)                                \
+    {                                                                      \
+        static auto instance = IB_BENCH_FIXTURE_NAME(BaseClass, Method){}; \
+        instance.set_up(st);                                               \
+        instance.benchmark_case(st);                                       \
+        instance.tear_down(st);                                            \
+    }
+
+#define IB_BENCH_DECLARE_F(BaseClass, Method)                          \
+    struct IB_BENCH_FIXTURE_NAME(BaseClass, Method) : public BaseClass \
+    {                                                                  \
+        static constexpr ::ib::Str NAME = #BaseClass "/" #Method;      \
+        IB_BENCH_FIXTURE_MEMBERS(BaseClass, Method)                    \
+    };
+
+// The same for a fixture that is a class template: the benchmark is named "BaseClass<args>/Method".
+#define IB_BENCH_TEMPLATE_DECLARE_F(BaseClass, Method, ...)                         \
+    struct IB_BENCH_FIXTURE_NAME(BaseClass, Method) : public BaseClass<__VA_ARGS__> \
+    {                                                                               \
+        static constexpr ::ib::Str NAME = #BaseClass "<" #__VA_ARGS__ ">/" #Method; \
+        IB_BENCH_FIXTURE_MEMBERS(BaseClass, Method)                                 \
+    };
+
+#define IB_BENCH_TEMPLATE1_DECLARE_F(BaseClass, Method, a)                \
+    struct IB_BENCH_FIXTURE_NAME(BaseClass, Method) : public BaseClass<a> \
+    {                                                                     \
+        static constexpr ::ib::Str NAME = #BaseClass "<" #a ">/" #Method; \
+        IB_BENCH_FIXTURE_MEMBERS(BaseClass, Method)                       \
+    };
+
+#define IB_BENCH_TEMPLATE2_DECLARE_F(BaseClass, Method, a, b)                    \
+    struct IB_BENCH_FIXTURE_NAME(BaseClass, Method) : public BaseClass<a, b>     \
+    {                                                                            \
+        static constexpr ::ib::Str NAME = #BaseClass "<" #a "," #b ">/" #Method; \
+        IB_BENCH_FIXTURE_MEMBERS(BaseClass, Method)                              \
     };
 
 // Defines a benchmark of the fixture `BaseClass` without registering it, `BENCHMARK_REGISTER_F` does that.
@@ -283,10 +335,23 @@ struct Fixture
     IB_BENCH_DECLARE_F(BaseClass, Method)     \
     void IB_BENCH_FIXTURE_NAME(BaseClass, Method)::benchmark_case
 
-// Registers a benchmark that `BENCHMARK_DEFINE_F` defined, under "BaseClass/Method".
-#define BENCHMARK_REGISTER_F(BaseClass, Method) \
-    IB_BENCH_DECLARE =                          \
-        ::ib::bench::register_benchmark(#BaseClass "/" #Method, &IB_BENCH_FIXTURE_NAME(BaseClass, Method)::run)
+#define BENCHMARK_TEMPLATE_DEFINE_F(BaseClass, Method, ...)     \
+    IB_BENCH_TEMPLATE_DECLARE_F(BaseClass, Method, __VA_ARGS__) \
+    void IB_BENCH_FIXTURE_NAME(BaseClass, Method)::benchmark_case
+
+#define BENCHMARK_TEMPLATE1_DEFINE_F(BaseClass, Method, a) \
+    IB_BENCH_TEMPLATE1_DECLARE_F(BaseClass, Method, a)     \
+    void IB_BENCH_FIXTURE_NAME(BaseClass, Method)::benchmark_case
+
+#define BENCHMARK_TEMPLATE2_DEFINE_F(BaseClass, Method, a, b) \
+    IB_BENCH_TEMPLATE2_DECLARE_F(BaseClass, Method, a, b)     \
+    void IB_BENCH_FIXTURE_NAME(BaseClass, Method)::benchmark_case
+
+// Registers a benchmark that one of the `..._DEFINE_F` macros defined, under the name that macro gave it:
+// "BaseClass/Method", or "BaseClass<args>/Method" for a fixture template.
+#define BENCHMARK_REGISTER_F(BaseClass, Method)         \
+    IB_BENCH_DECLARE = ::ib::bench::register_benchmark( \
+        IB_BENCH_FIXTURE_NAME(BaseClass, Method)::NAME, &IB_BENCH_FIXTURE_NAME(BaseClass, Method)::run)
 
 // Defines and registers a benchmark of the fixture `BaseClass`. The body follows the macro:
 //   BENCHMARK_F(MapFixture, lookup)(ib::bench::State& state) { ... }
@@ -294,5 +359,61 @@ struct Fixture
     IB_BENCH_DECLARE_F(BaseClass, Method)    \
     BENCHMARK_REGISTER_F(BaseClass, Method); \
     void IB_BENCH_FIXTURE_NAME(BaseClass, Method)::benchmark_case
+
+// The same for a fixture template, with its template arguments after the method. In upstream's v1.10.0 this
+// macro defines the benchmark without registering it, which its siblings with one and two arguments do; here
+// all three register.
+#define BENCHMARK_TEMPLATE_F(BaseClass, Method, ...)            \
+    IB_BENCH_TEMPLATE_DECLARE_F(BaseClass, Method, __VA_ARGS__) \
+    BENCHMARK_REGISTER_F(BaseClass, Method);                    \
+    void IB_BENCH_FIXTURE_NAME(BaseClass, Method)::benchmark_case
+
+#define BENCHMARK_TEMPLATE1_F(BaseClass, Method, a)    \
+    IB_BENCH_TEMPLATE1_DECLARE_F(BaseClass, Method, a) \
+    BENCHMARK_REGISTER_F(BaseClass, Method);           \
+    void IB_BENCH_FIXTURE_NAME(BaseClass, Method)::benchmark_case
+
+#define BENCHMARK_TEMPLATE2_F(BaseClass, Method, a, b)    \
+    IB_BENCH_TEMPLATE2_DECLARE_F(BaseClass, Method, a, b) \
+    BENCHMARK_REGISTER_F(BaseClass, Method);              \
+    void IB_BENCH_FIXTURE_NAME(BaseClass, Method)::benchmark_case
+
+#define IB_BENCH_TEMPLATE_FIXTURE_NAME(BaseClass, Method) BaseClass##_##Method##_BenchmarkTemplate
+
+// Defines a benchmark of a fixture template once, for every set of template arguments:
+//   BENCHMARK_TEMPLATE_METHOD_F(MapFixture, lookup)(ib::bench::State& state) { ... this->map ... }
+//   BENCHMARK_TEMPLATE_INSTANTIATE_F(MapFixture, lookup, i32);
+//   BENCHMARK_TEMPLATE_INSTANTIATE_F(MapFixture, lookup, String);
+// In the body the fixture is `Base`, and its members are reached through `this->`.
+#define BENCHMARK_TEMPLATE_METHOD_F(BaseClass, Method)                                   \
+    template <class... Args>                                                             \
+    struct IB_BENCH_TEMPLATE_FIXTURE_NAME(BaseClass, Method) : public BaseClass<Args...> \
+    {                                                                                    \
+        using Base = BaseClass<Args...>;                                                 \
+        void benchmark_case(::ib::bench::State& st);                                     \
+    };                                                                                   \
+    template <class... Args>                                                             \
+    void IB_BENCH_TEMPLATE_FIXTURE_NAME(BaseClass, Method)<Args...>::benchmark_case
+
+// Registers a benchmark that `BENCHMARK_TEMPLATE_METHOD_F` defined for one set of template arguments, under
+// "BaseClass<args>/Method".
+#define BENCHMARK_TEMPLATE_INSTANTIATE_F(BaseClass, Method, ...)                                     \
+    IB_BENCH_DECLARE = ::ib::bench::register_benchmark(#BaseClass "<" #__VA_ARGS__ ">/" #Method,     \
+        [](::ib::bench::State& st)                                                                   \
+        {                                                                                            \
+            static auto instance = IB_BENCH_TEMPLATE_FIXTURE_NAME(BaseClass, Method)<__VA_ARGS__>{}; \
+            instance.set_up(st);                                                                     \
+            instance.benchmark_case(st);                                                             \
+            instance.tear_down(st);                                                                  \
+        })
+
+// Defines `main` for a program that does nothing but run its benchmarks, as the command line asks:
+//   BENCHMARK_MAIN();
+#define BENCHMARK_MAIN()                           \
+    auto main(i32 argc, const char* argv[]) -> i32 \
+    {                                              \
+        return ::ib::bench::run(argc, argv);       \
+    }                                              \
+    auto main(i32, const char*[]) -> i32
 
 // NOLINTEND(cppcoreguidelines-macro-usage)

@@ -4,7 +4,6 @@
 
 #include "ib/bench.hpp"
 
-i32 main(i32 argc, const char* argv[])
-{
-    return ib::bench::run(argc, argv);
-}
+// The benchmarks of `ib` are in the `*_bench.cpp` files next to what they measure. They register themselves, and
+// this runs the ones the command line selects.
+BENCHMARK_MAIN();
