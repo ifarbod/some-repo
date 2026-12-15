@@ -49,8 +49,18 @@ Apache-2.0 section 4(b) requires:
 
 A port of an upstream file that has no copyright line of its own names "The
 Google Benchmark Authors" instead. Files written for `ib` from scratch (the
-benchmark suites, the glob matcher, the comparison tooling) keep the
-repository's usual `LicenseRef-Proprietary` header.
+benchmark suites, the filter with its glob matcher, the decimal conversion, the
+comparison and golden tooling) keep the repository's usual
+`LicenseRef-Proprietary` header.
+
+### Expected reports
+
+`src/ib/bench/golden/reporter_golden.inc` holds no upstream source, but its
+content is upstream's: it is the text that the reporters of the pinned release
+print for the results that `tools/bench/golden/oracle.cc` hands them. The
+golden tests compare the reports of the port with it.
+[`tools/bench/golden/README.md`](../tools/bench/golden/README.md) says how it
+is made.
 
 ### File map
 
@@ -67,6 +77,17 @@ The table is filled in as each milestone lands.
 | `src/benchmark_runner.{h,cc}`, `src/thread_manager.h`, `src/mutex.h`, the `Run` type of `include/benchmark/reporter.h` and `src/reporter.cc` | `src/ib/bench/runner.{hpp,cpp}` | The flags the runner read from globals are a `RunOptions` argument. The memory manager, the profiler manager and perf counters are not ported. |
 | `include/benchmark/utils.h`, `src/benchmark.cc` (`UseCharPointer`) | `src/ib/bench/bench.{hpp,cpp}` | `do_not_optimize`, `clobber_memory`. |
 | `test/donotoptimize_test.cc` | `src/ib/bench/bench_test.cpp` | Rewritten for `IB_TEST`, with a test that shows the barrier keeping a loop alive. |
+| `src/statistics.{h,cc}` | `src/ib/bench/stats.{hpp,cpp}` | Carries its own sort for the median. The minimum and the maximum are additions. |
+| `test/statistics_gtest.cc` | `src/ib/bench/stats_test.cpp` | The first four tests. The others are new. |
+| `include/benchmark/sysinfo.h`, `src/sysinfo.cc`, `src/timers.cc` (`LocalDateTimeString`) | `src/ib/bench/sysinfo.{hpp,cpp}` | Windows, Linux, macOS and FreeBSD. The CPU name is an addition. Nothing is estimated: upstream measures the CPU frequency when the system does not tell it, the port leaves it unknown. |
+| `include/benchmark/reporter.h`, `src/reporter.cc`, `src/console_reporter.cc`, `src/colorprint.{h,cc}`, `src/string_util.{h,cc}` | `src/ib/bench/reporter.{hpp,cpp}` | The reporter interface is a trait object, the output streams are sinks handed to the constructor, and the context is passed in instead of read from globals. Colors are ANSI escape sequences on every platform. The number formats are built on `src/ib/bench/decimal.{hpp,cpp}`, which is new. |
+| `test/string_util_gtest.cc` | `src/ib/bench/reporter_test.cpp` | The human-readable number cases. The other tests are new. |
+| `src/json_reporter.cc` | `src/ib/bench/json_reporter.{hpp,cpp}` | Adds `cpu_name` to the context. No memory results. |
+| `src/csv_reporter.cc` | `src/ib/bench/csv_reporter.{hpp,cpp}` | A counter without a column is dropped with a warning instead of a debug-only check. |
+| `src/commandlineflags.{h,cc}`, `src/benchmark.cc` (the flags, `RunSpecifiedBenchmarks`, `RunBenchmarks`) | `src/ib/bench/cli.{hpp,cpp}`, `src/ib/bench/bench.cpp` | The flags are an `Options` value instead of globals. No environment variables, and only the flags of the plan's v1 list. |
+| `test/commandlineflags_gtest.cc` | `src/ib/bench/cli_test.cpp` | The values a switch takes. The tests of the options are new. |
+| `test/filter_test.cc`, `test/CMakeLists.txt` (the filters it is run with) | `src/ib/bench/filter_test.cpp` | Every regular expression rewritten as the substring or glob that selects the same names. The tests of the filter itself are new. |
+| `test/reporter_list_gtest.cc` | `src/ib/bench/reporter_list_test.cpp` | Rewritten for `IB_TEST`. |
 
 ## EASTL
 
