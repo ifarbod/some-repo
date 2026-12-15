@@ -201,22 +201,33 @@ thread, and a rate is per second of the run, not of all the threads' seconds
 together.
 
 **What the harness adds.** On the machine this was written on, an Intel
-i5-12500H under Windows 11:
+i5-12500H under Windows 11, in cycles of its CPU and in the time that is at
+4.5 GHz, the most it does:
 
-| | |
-| --- | --- |
-| an iteration of the measured loop | about 0.22 ns, a cycle of the CPU |
-| a counter counted through its reference | 1.8 ns |
-| a counter set by name: the only one, and the last of eight | 5 ns and 35 ns |
-| a pause and a resume | about 120 ns left in the measured time |
-| the start and the end of a run | four clock reads, about 250 ns, outside of the measurement |
+| | cycles | |
+| --- | ---: | ---: |
+| an iteration of the measured loop | 1 | 0.22 ns |
+| a counter counted through its reference | 8 | 1.8 ns |
+| a counter set by name: the only one | 23 | 5 ns |
+| a counter set by name: the last of eight | 55 | 12 ns |
+| a pause and a resume, left in the measured time | 540 | 120 ns |
+| the start and the end of a run: four clock reads, outside of the measurement | 1030 | 230 ns |
 
 A pause costs that much because the timer is two clocks, and they are read
 while it stops and while it starts again: the read of the CPU clock that
 starts the timer falls behind the read of the wall clock, and is measured by
 it. Upstream reads its clocks in the same order and leaves the same in. The
 numbers are those of `ib-bench --benchmark_filter='bench/*'`, the suite in
-which the harness measures itself.
+which the harness measures itself, and a cycle is what its `bench/empty`
+reports: one iteration of an empty loop takes one.
+
+The cycle is the unit to take along. The processor of that machine runs at
+4.5 GHz at its best, and at 2.4 to 3.1 GHz when it leaves its turbo off. It
+did that from the afternoon of the day on which the final report was made: on
+mains power, with nothing else running, and with no limit that Windows knew
+of. The report is of the lower speed and says so in its head. Where this
+document holds one time against another, they are in cycles, or it says which
+of the two speeds they are of.
 
 **What it does not add** is an allocation. A test counts every block that a
 thread is handed between the start and the end of its measured loop, in all
@@ -270,6 +281,7 @@ python tools/bench/compare.py --run \
         $R/ib-bench-pad32.exe $R/ib-bench-pad48.exe \
     --upstream-exe $U/ib-bench-upstream.exe $U/ib-bench-upstream-pad16.exe \
         $U/ib-bench-upstream-pad32.exe $U/ib-bench-upstream-pad48.exe \
+    --stack-offsets 0,16,32,48 --confirm 8 \
     --filter 'bench/*' --cpus 2 --high-priority \
     --out build/bench-compare.md --json-out build/bench-compare.json
 ```
@@ -286,6 +298,13 @@ python tools/bench/compare.py --run \
 - **Four rounds, at four positions of the code.** Each program is given in
   four builds, and a round uses the next build of each. This is the part that
   needs explaining, below.
+- **And at four positions of the stack.** A round also gives both programs
+  the next of four values for `--benchmark_stack_offset`, which is the other
+  part that needs explaining.
+- **Eight rounds more for a failure.** With `--confirm 8`, the benchmarks that
+  fail over the four rounds are run in eight more, through the four positions
+  twice again, and are judged over all twelve. Why four are not enough for a
+  failure is under the verdict.
 - **Ten repetitions of at least a second each** per run, after a tenth of a
   second of warm-up. `--repetitions`, `--min-time` and `--warmup` change that,
   and the report says what was used.
@@ -301,38 +320,44 @@ both scatter by 5% at most.
 
 The two times of a pair are seconds apart, and that is on purpose. The machine
 does not hold still: on the laptop this was measured on, the same loop took
-1.8 ns at one time of the afternoon and 3.1 ns an hour later, and nothing had
-changed but what else the machine was doing and how warm it was. An earlier
-version of the script let one program run all of its benchmarks before the
-other started. Ten minutes lay between the two times of a pair then, and when
-the machine changed its speed in one of them, half of the benchmarks of that
-round came out 1.5 times slower in one program.
+1.8 ns at one time of the afternoon and 3.1 ns an hour later, because its
+processor had stopped using its turbo. An earlier version of the script let
+one program run all of its benchmarks before the other started. Ten minutes
+lay between the two times of a pair then, and when the machine changed its
+speed in one of them, half of the benchmarks of that round came out 1.5 times
+slower in one program.
 
 **The position of the code.** How long a loop takes depends on where the
 linker put it. `ib-bench-pad16`, `ib-bench-pad32` and `ib-bench-pad48` are
 `ib-bench` with that many bytes in front of its code and nothing else changed:
 the same object files, the same library, the same harness.
 `tools/bench/pad.cpp` is those bytes, and `tools/bench/compare` builds
-`ib-bench-upstream` the same four times. What an iteration takes in each:
+`ib-bench-upstream` the same four times. What an iteration takes in each, in
+cycles:
 
 | | `ib-bench` | `-pad16` | `-pad32` | `-pad48` |
 | --- | ---: | ---: | ---: | ---: |
-| `core/slice/fold/64` | 22.1 ns | 28.7 ns | 21.2 ns | 15.3 ns |
-| `collections/queue/iterate/16` | 10.9 ns | 7.5 ns | 7.6 ns | 8.7 ns |
-| `fs/path/push/16` | 616 ns | 514 ns | 533 ns | 568 ns |
+| `core/slice/fold/64` | 97 | 128 | 90 | 67 |
+| `collections/queue/iterate/16` | 47 | 31 | 32 | 39 |
+| `fs/path/push/16` | 2580 | 2130 | 2170 | 2320 |
 
 | | `ib-bench-upstream` | `-pad16` | `-pad32` | `-pad48` |
 | --- | ---: | ---: | ---: | ---: |
-| `core/slice/fold/64` | 15.5 ns | 22.0 ns | 28.1 ns | 20.9 ns |
-| `collections/queue/iterate/16` | 6.8 ns | 7.7 ns | 9.3 ns | 11.0 ns |
-| `fs/path/push/16` | 516 ns | 522 ns | 550 ns | 620 ns |
+| `core/slice/fold/64` | 91 | 68 | 95 | 124 |
+| `collections/queue/iterate/16` | 48 | 33 | 33 | 37 |
+| `fs/path/push/16` | 2220 | 2220 | 2520 | 2150 |
 
 The loop of the first benchmark is the same instructions in both programs.
 It takes one of four times, and sixteen bytes decide which. Both programs go
-through the same four, one step apart. A comparison of one build of each
-compares two positions: it had this benchmark down as 1.4 times slower under
-`ib::bench`, and with the builds one column to the right it would have been
-1.3 times slower, and another column on 1.3 times faster.
+through the same four, two steps apart. A comparison of one build of each
+compares two positions: the builds of the second column have this benchmark
+1.9 times slower under `ib::bench`, and the ones of the fourth 1.9 times
+faster.
+
+A number of these tables is the time of the benchmark over the time of
+`bench/empty`, which the same program measured right before and right after,
+and the least of three such runs. That takes out the speed of the processor,
+and what else ran on the core for a moment.
 
 A processor keeps what it knows about code by address, the decoded
 instructions and the history of the branches among it, and that is as far as
@@ -340,13 +365,66 @@ this document goes into the why. Functions are aligned to 16 bytes and a cache
 line has 64, so the four builds are the four places that a function can have
 in a cache line.
 
+**The position of the stack.** What a benchmark function works with is in its
+frame, and where the frame begins is not up to the benchmark. Upstream keeps
+its `State` at a multiple of 64 bytes, a cache line, and `ib::bench` does the
+same after it. The function of the harness that holds the state and calls the
+benchmark therefore has its frame at a multiple of 64 bytes too, whatever is
+above it on the stack. In every run of a program a benchmark function is
+called at the same place relative to the cache lines: one of four, since
+frames are 16 bytes apart. `--benchmark_stack_offset=<bytes>` takes a block of
+that many bytes off the stack between the two frames, and so moves it. What
+an iteration takes with the frame that much further down, in cycles:
+
+| `--benchmark_stack_offset` | 0 | 16 | 32 | 48 |
+| --- | ---: | ---: | ---: | ---: |
+| `core/fmt/hex/8` in `ib-bench` | 824 | 853 | 826 | 942 |
+| `core/fmt/hex/8` in `ib-bench-upstream` | 945 | 846 | 842 | 848 |
+| `alloc/string/find_char/4096` in `ib-bench` | 16 080 | 16 320 | 16 090 | 14 690 |
+| `alloc/string/find_char/4096` in `ib-bench-upstream` | 16 280 | 16 200 | 16 370 | 16 320 |
+
+An offset of 64 is an offset of 0 again. The loops are the same instructions
+in both programs, they call the same functions of the library, and moving the
+code does nothing to these times. Each program reports the time of the place
+where its harness happens to leave the stack. Four builds of each had
+`core/fmt/hex` at 1.09 to 1.12 times upstream and `find_char` at 0.89, in
+every pair of runs and at every position of the code: what a difference
+between two harnesses looks like, and it was none.
+
+The search shows where the time goes. Its loop calls `CharSearcher::next` for
+every byte, and a call writes five words: the address it returns to, the
+position of the search, and the three words of the step it hands back. The
+searcher and the step are locals of the benchmark function. The loop takes
+3.6 cycles for a byte at the one place and 4.0 at the others, which is one
+store a cycle. This fits a core that writes two stores to its cache in one
+cycle when they go to the same line: in a test program that put the two
+objects at 46 places against each other, which is not in this repository, the
+loop took 3.6 cycles wherever the stores of a call pair up within a cache line
+and 4.0 everywhere else. Where the two objects lie is the place of the frame,
+and the layout the compiler gave the frame, which is not the same in the two
+builds: the step is 24 bytes below the searcher in one and 40 in the other,
+because what a harness has inline is compiled into the benchmark function with
+it.
+
+`ib-bench-upstream` takes the same flag, see `tools/bench/compare/README.md`,
+and `compare.py --stack-offsets 0,16,32,48` gives both programs the next of
+the four in every round. A time that `ib-bench` reports for a loop that writes
+to its frame is the time at one of the four places. The flag shows the others.
+
 **The time of a program** for a benchmark is the geometric mean of its medians
 over the pairs that count, and **the ratio** of the two times is what the
 thresholds are held against. It is the geometric mean of the ratios of the
 pairs. What a position does to one program in one pair, it does to the other
 program in another, and over the four it cancels: the four pairs of
-`core/slice/fold/64` above have ratios of 1.43, 1.30, 0.75 and 0.73, and the
-ratio over them is 1.01.
+`core/slice/fold/64` have ratios of 1.07, 1.86, 0.93 and 0.55 in the final
+report, and the ratio over them is 1.01.
+
+For the stack it cancels as far as the compiler gave the benchmark function
+the same frame in both builds. Where it did not, a few percent remain:
+`find_char` above is fast at one place in `ib-bench` and at none in
+`ib-bench-upstream`, and over the four places it is at 0.97 of upstream. That
+is a difference between two compilations of one function, and still none
+between the harnesses.
 
 **The verdict.**
 
@@ -359,11 +437,32 @@ ratio over them is 1.01.
   within it or on the other side; or the benchmark runs on several threads
   and one of its pairs does not count.
 
-A difference between the harnesses is in every pair, whatever the position
+A difference between the harnesses is in every pair, whatever the positions
 and whatever the minute. That is what a `FAIL` asks for. A benchmark whose
 pairs are apart and whose times are within the threshold over all of them has
 passed, and the report lists it in a section of its own with the ratio of
-every pair: it is one that the position of the code moves.
+every pair: it is one that the position of the code or of the stack moves.
+
+The condition is necessary and not enough. Before the stack was moved, nine
+benchmarks were a `FAIL` by it, with ratios that agreed to a percent over four
+builds, and every one of them was the stack. A `FAIL` is a reason to look, and
+what to look at first is whether the two programs do the same thing somewhere
+else in memory.
+
+Four pairs are also few for it. A pair in which a run scatters does not count,
+so a failure can rest on a single pair, and a program is not the same from one
+run to the next: the system puts its heap and its stack somewhere else every
+time. `io/buf_reader/read_line/256` takes one of two times that are a tenth
+apart, in either program and at one position of code and stack, and which of
+the two changes from run to run and between the repetitions of one run. In the
+final session it failed over its four pairs, of which one counted, and
+`serde/json/serialize_rows/262144` failed with three. `--confirm 8` runs such
+a benchmark in eight pairs more. Over its twelve, the first is at 0.99 of
+upstream and passes. The second is at 0.93, with three of the nine pairs that
+count within the threshold: `UNSTABLE`, and [the results](#the-results) have
+the reason. A difference between the harnesses is in the new pairs as well:
+with its reason taken out of the thresholds, `bench/state_counter/set/1` fails
+over four pairs and over twelve.
 
 The case of the threads is its own because threads that contend for one object
 settle into one of several states, and which one is not up to the harness:
@@ -426,14 +525,117 @@ report says which:
 
 `compare.py --strict` exits with 1 when there is a `FAIL`.
 
+### The results
+
+`docs/BENCHMARK_REPORT.md` is the report of the final session: every benchmark
+of both programs, by the protocol above. Its head says how it was made. The
+processor ran at the lower of its two speeds, 2.7 to 2.8 GHz, and the times
+of this section are of that speed.
+
+| Verdict | Benchmarks |
+| --- | ---: |
+| `PASS` | 334 |
+| `FAIL` | 0 |
+| `DIVERGENCE` | 2 |
+| `UNSTABLE` | 29 |
+| all | 365 |
+
+Of the 347 benchmarks that have a ratio, the median of `ib-bench` over
+`ib-bench-upstream` is 1.000 and the geometric mean 0.994. Half of them lie
+between 0.991 and 1.008; 255 are within 2% of one and 313 within 5%.
+`ib-bench` is the slower one in 175 and the faster one in 172. An iteration of
+`bench/empty` takes the same time in both, to a thousandth of a nanosecond.
+
+| Module | Benchmarks | `PASS` | `DIVERGENCE` | `UNSTABLE` | Median ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `alloc` | 80 | 77 | | 3 | 0.999 |
+| `app` | 4 | 4 | | | 1.009 |
+| `bench` | 17 | 15 | 2 | | 0.999 |
+| `collections` | 52 | 50 | | 2 | 1.003 |
+| `core` | 88 | 85 | | 3 | 0.999 |
+| `fs` | 27 | 26 | | 1 | 1.006 |
+| `io` | 21 | 19 | | 2 | 1.005 |
+| `log` | 4 | 4 | | | 1.009 |
+| `serde` | 30 | 26 | | 4 | 0.998 |
+| `sync` | 25 | 19 | | 6 | 1.002 |
+| `thread` | 10 | 2 | | 8 | 0.993 |
+| `time` | 7 | 7 | | | 1.004 |
+
+81 of the 334 have a pair that is outside of the threshold by itself: the
+positions, which cancel over the four. The two divergences are the counter
+that is set by name, see [the list](#divergences-from-upstream).
+
+Two benchmarks failed over their four pairs and were run in eight more, as
+`--confirm 8` does. One passed and one is unstable, see the verdict above.
+
+The session before this one, with one position of the stack, had 324 `PASS`,
+9 `FAIL`, 2 `DIVERGENCE` and 30 `UNSTABLE`. All nine were the place of a
+frame: `core/fmt/hex` at its four sizes, `core/str/split` and
+`alloc/string/find_char` at two each, and `io/buf_reader/read/8`. They pass
+now, at 0.97 to 1.02 of upstream.
+
+**The 29 that are unstable**, by what makes them so:
+
+| | Benchmarks |
+| --- | --- |
+| Starting a thread does not take a steady time | `thread/spawn_join/*` and `thread/scope/*`, 8 |
+| Four threads on one object | `sync/arc/deref`, `sync/atomic/load`, `sync/mpmc/producer_consumer`, `sync/mutex/lock`, `sync/mutex/try_lock` and `sync/ringbuf/push_pop` at `threads:4`, 6 |
+| The loop allocates 64 KB or more, and the heap of the system decides what that costs | `alloc/string/from/65536`, `alloc/vec/push/65536`, `collections/queue/push/65536`, `collections/hash_map/remove_insert/4096`, `fs/file/read/1048576`, and `serde/json/serialize_floats`, `_strings`, `_rows` and `_dict` at `262144`, 9 |
+| One run of a program is apart from its other runs | `alloc/vec/remove_front/16`, `core/slice/index/1024`, `core/slice/fold/65536`, `core/slice/copy/1024`, `io/vec/write/64`, `io/null/print_lines/4096`, 6 |
+
+*Threads.* In this session, starting one thread and joining it took between
+40 µs and 1.7 ms, in both programs alike. When `thread/*` was run again by
+itself afterwards, it took 65 to 90 µs, with single repetitions of twice that.
+In the session before, with the processor at 4.5 GHz, the same eight
+benchmarks held still: 36 µs for a thread, and 0.97 to 0.99 of upstream. What
+four threads do to one object is under the verdict above.
+
+*The heap.* A block of 64 KB or more that a loop allocates, frees and
+allocates again is the same memory every time, or it is not: the heap of
+Windows can give the pages of a free block back to the system, and then the
+first write to each of them is a page fault. Which it does depends on the
+state the heap is in, and so on everything the process has allocated before,
+the harness included. The page faults of an iteration, counted for the whole
+process over runs of a fixed number of iterations, and what the iteration
+took, at the lower speed of the processor:
+
+| | `ib-bench` | `ib-bench-upstream` |
+| --- | --- | --- |
+| `alloc/string/from/65536` | none: 2.6 to 4.6 µs. Or 15: 35 µs | none: 2.2 µs. Or 14: 33 µs |
+| `serde/json/serialize_strings/262144` | none: 1.12 ms | none: 1.13 ms. Or 68: 1.24 ms |
+| `serde/json/serialize_rows/262144` | none: 1.29 ms | 48: 1.40 to 1.59 ms |
+| `alloc/vec/push/65536` | 57: 0.18 to 0.20 ms | none: 0.10 to 0.11 ms |
+| `fs/file/read/1048576` | 865: 1.41 to 1.43 ms | 773: 1.24 to 1.33 ms |
+
+In the first row either program does both within three runs, and in the second
+`ib-bench-upstream` does. `ib-bench` is the faster one in the third row and
+the slower one in the fourth, and in the session the two programs were within
+7% of each other in both: there, a benchmark function is called several times
+before its time counts, and the heap is in another state again. None of this
+is in the measured loop of either harness. It is two programs with two heaps.
+A count is the page faults that the system reports for a process that ran with
+`--benchmark_min_time=2001x`, less those of one that ran with `1x`, over 2000;
+for the three benchmarks that take a millisecond it is `201x` and 200.
+
+*A run apart.* `core/slice/copy/1024` took 4.6 times as long in one run of
+`ib-bench` as in its other three, with repetitions that held still, and the
+same build at the same stack offset copied its kilobyte in 92 ns in one later
+run and in 194 ns in the next. Where the system puts the stack and the heap of
+a process is new in every run, and so is how the two buffers of a copy lie
+against each other. `core/slice/index/1024` is the position of the code, and
+the pair that cancels it did not count, because a run in it scattered by
+5.1%.
+
 ### Is the harness the bottleneck?
 
-Four things say it is not.
+Six things say it is not.
 
 1. The empty benchmark and its relatives in `bench/*`: an iteration of the
    loop costs what it costs under upstream, to within a fraction of a cycle.
-2. The pairing: every workload has the same time under both harnesses, within
-   the thresholds.
+2. The pairing: a workload has the same time under both harnesses. No
+   benchmark fails, the median ratio of the 347 that can be compared is 1.000,
+   and half of them are within a percent of it, see
+   [the results](#the-results).
 3. The sizes: every workload runs at four sizes. What a harness adds does not
    depend on the size, so it would show as an offset that stays the same while
    the time grows a thousandfold. The rates of a suite, items or bytes per
@@ -441,7 +643,20 @@ Four things say it is not.
    other.
 4. Where a workload is too short to measure, under 10 ns, the suite puts many
    of them into one iteration and reports a rate. The four sizes are that: one
-   `push` is half a nanosecond, 65536 of them are 60 µs.
+   `push` is three cycles, and 65536 of them are a time that a clock can tell
+   from another.
+5. The code. Where one build of each program had a benchmark apart, the
+   measured loop was read in both: `sync/atomic/load`, `core/slice/fold`,
+   `collections/queue/iterate`, `core/str/split`, `core/fmt/hex` and
+   `alloc/string/find_char`. It is the same instructions in the same order,
+   with other registers and other places in the frame. What a harness has in
+   the loop is a counter that is decremented and a jump.
+6. One program with both harnesses in it. The two builds of the suites link
+   into one executable, with one copy of the library at one address, and
+   either harness can run its build of a benchmark there. The differences
+   between the two programs stayed as they were, so they were not the
+   programs. They went with the frame of the benchmark function, see
+   [the protocol](#the-protocol).
 
 ## The baseline
 
@@ -463,6 +678,12 @@ slower. `--write-baseline <file>` stores a new one.
 This is advisory. A baseline is the run of one machine on one day, and says
 nothing about another machine. It does not fail anything unless `--strict` is
 given, and CI does not run it.
+
+`bench/baseline/windows-x64-clang.json` is the final session, and with it the
+processor at the lower of its two speeds: `bench/empty` is in the file at
+0.37 ns. Read that entry first. A session in which it is at 0.22 ns has every
+time at six tenths of the baseline, and a benchmark that got one and a half
+times slower would still not be listed.
 
 ## Divergences from upstream
 
@@ -530,9 +751,11 @@ list says otherwise.
 - The complexity fit has two curves more, O(2^N) and O(N!). The automatic fit
   tries them last, and not at all where they are infinite.
 - The counters of a state are kept in a vector sorted by name, not in a
-  `std::map`. Looking one up by name costs something else than in upstream:
-  half as much when it is the only counter, twice as much when it is the last
-  of eight. The names are compared one after the other.
+  `std::map`, and a name is found in it by halving. Setting a counter by name
+  costs less than in upstream, which makes a `std::string` of the name before
+  it looks: half as much for the only counter of a state, 23 cycles against
+  43, and seven tenths for the last of eight, 55 cycles against 78. The
+  comparison reports `bench/state_counter/set/*` as a `DIVERGENCE` for it.
 
 Everything else is meant to be the same, and where it is not, that is a bug.
 
@@ -559,16 +782,44 @@ were bugs are fixed, each in a commit of its own.
 - **`Box` and `Arc` allocate with `new`**, not with `alloc::System`. The hook
   of the system allocator does not see them.
 - **A record that the level of a logger filters out is not free.** It costs
-  about 6 ns, because the arguments are packed up before the level is looked
-  at.
+  about 27 cycles, 6 ns at 4.5 GHz, because the arguments are packed up
+  before the level is looked at.
 - **A `BufWriter` in front of a vector is slower than the vector**, by a
   factor of five for writes of eight bytes: every write goes through a
   virtual call and the bookkeeping of the buffer. The buffer pays for itself
   in front of something that costs a call into the system, not in front of
   memory.
-- **Searching a text is slow**: `Str::find` runs at about 0.7 GB/s for a word
-  and 1 GB/s for a single character, an order of magnitude below a search
-  that looks at several bytes at a time.
+- **Searching a text is slow**: `Str::find` takes about 6 cycles a byte for a
+  word and 4 for a single character, 0.7 GB/s and 1.1 GB/s at 4.5 GHz, an
+  order of magnitude below a search that looks at several bytes at a time.
+  For a character, every byte is a call of `CharSearcher::next` that writes
+  five words to memory, and what the loop waits for is those stores, see
+  [the protocol](#the-protocol).
+- **A loop that allocates 64 KB or more measures the heap of the system**, in
+  the state the process has left it in. Building a `String` of 64 KB takes
+  2.2 µs when the heap hands the same pages out again and 33 µs when it has
+  given them back in between, at 2.7 GHz, and one program does either from
+  one run to the next. The largest size of the suites that allocate in their
+  loop is where the reports scatter, see [the results](#the-results). A
+  benchmark of the container alone would keep its buffer.
+- **What starting a thread takes is not a constant of the machine**: 36 µs
+  with the processor at 4.5 GHz, and anything from 40 µs to 1.7 ms, from one
+  repetition to the next, on the evening it ran without its turbo.
+- **An `assert_` with a message makes the frame of its function larger.** A
+  panic puts its message together on the stack of the function the assertion
+  is written in, in an object of 568 bytes. `State::range` had such an
+  assertion, and it is inlined into every benchmark that asks for an
+  argument: 64 of the 132 benchmark functions had a frame 350 to 440 bytes
+  larger than the same function under upstream. In the harness the failure is
+  a function of its own now. In the library the same holds for every small
+  function that asserts with a message and is inlined into a loop. It costs
+  stack, and no time that could be measured here.
+- **Where a loop is, and where its frame is, are worth more than most of the
+  above.** The same code runs up to 1.9 times slower or faster when it is
+  moved by 16 bytes, and a loop that writes to its frame a tenth when the
+  frame is, see [the protocol](#the-protocol). A difference of that size
+  between two builds of `ib` is not yet a difference between the two versions
+  of its source.
 
 These are numbers of one machine. `docs/PLAN_bench.md`, Appendix C.4, says
 which toolchains built and ran any of this: Windows x64 and x86 and Linux

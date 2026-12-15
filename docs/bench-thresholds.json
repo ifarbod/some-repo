@@ -16,5 +16,10 @@
   "baseline": { "max_slowdown": 0.15, "max_cv": 0.05 },
 
   "_divergences": "Benchmarks that are outside of the thresholds for a reason that docs/BENCHMARKING.md records. They are reported as DIVERGENCE with the reason, never left out.",
-  "divergences": []
+  "divergences": [
+    {
+      "pattern": "bench/state_counter/set/*",
+      "reason": "faster on purpose: ib::bench finds a counter by its name in a sorted vector, upstream makes a std::string of the name and looks it up in a std::map"
+    }
+  ]
 }

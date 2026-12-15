@@ -52,20 +52,21 @@ not the bottleneck.
 
 ## 2. Deliverables
 
-- [ ] `src/ib/bench.hpp` umbrella and `src/ib/bench/` implementation.
-- [ ] `ib-bench` target in `xmake.lua`, built on demand.
-- [ ] Ported unit tests under `ib::bench::test`, wired into `ib-test`.
-- [ ] Tier-1 ib benchmark suites: `alloc`, `collections`, `core`, `sync`, `serde`.
-- [ ] Tier-2 ib benchmark suites: `io`, `fs`, `thread`, `time`, `log`, `app`.
-- [ ] Self-benchmarks that measure the harness itself (empty loop, `KeepRunning`,
+- [x] `src/ib/bench.hpp` umbrella and `src/ib/bench/` implementation.
+- [x] `ib-bench` target in `xmake.lua`, built on demand.
+- [x] Ported unit tests under `ib::bench::test`, wired into `ib-test`.
+- [x] Tier-1 ib benchmark suites: `alloc`, `collections`, `core`, `sync`, `serde`.
+- [x] Tier-2 ib benchmark suites: `io`, `fs`, `thread`, `time`, `log`, `app`.
+- [x] Self-benchmarks that measure the harness itself (empty loop, `KeepRunning`,
       counters, clock reads, `DoNotOptimize`).
-- [ ] Upstream comparison project + script that runs the same workloads through
+- [x] Upstream comparison project + script that runs the same workloads through
       Google Benchmark and `ib::bench` and reports ratios.
-- [ ] `docs/BENCHMARKING.md`: methodology, thresholds, how to run, how to read.
-- [ ] `docs/THIRD_PARTY.md` (or `THIRD_PARTY_NOTICES.md`): provenance and licenses.
-- [ ] Stored reference results for the development machine (JSON), clearly marked
+- [x] `docs/BENCHMARKING.md`: methodology, thresholds, how to run, how to read.
+- [x] `docs/THIRD_PARTY.md` (or `THIRD_PARTY_NOTICES.md`): provenance and licenses.
+- [x] Stored reference results for the development machine (JSON), clearly marked
       as machine-specific and advisory.
-- [ ] Telegram progress reports after each milestone.
+- [x] Telegram progress reports after each milestone. The one of M4 did not
+      arrive: the relay answered with an error.
 
 ---
 
@@ -708,11 +709,45 @@ an updated checklist in this file (or in the PR description).
 
 ### M10 — Baselines and findings
 
-- [ ] `bench: Store the reference baseline results`
-- [ ] `bench: Fix the regressions found by the comparison` (one commit per fix)
-- [ ] `docs: Record the final comparison report and known divergences`
+- [x] `bench: Fix the regressions found by the comparison` (one commit per
+      fix). There were three things to fix in the harness, and each has its
+      commit:
+  - [x] `bench: Look a counter up by halving`: the last of eight counters
+        took twice upstream's time to set by name
+  - [x] `bench: Keep the failure of State::range out of the benchmark`: the
+        frame of a benchmark function was 400 bytes larger than under
+        upstream, see C.3
+  - [x] `bench: Add --benchmark_stack_offset`: both harnesses call a
+        benchmark function at one place relative to the cache lines, each at
+        its own, and upstream has nothing to move it with
+- [x] `tools: Let a comparison report say how its results were made` (added)
+- [x] `docs: Say how the times of a threaded run add up` (added)
+- [x] `tools: Average the runs of a program instead of picking one` (added)
+- [x] `tools: Judge the two programs in pairs of runs` (added: the machine
+      changes its speed between two runs that are minutes apart)
+- [x] `build: Build ib-bench at four positions of its code` (added: where the
+      linker puts a loop changes its time by up to 1.9 times)
+- [x] `tools: Build the upstream program at four positions too` (added)
+- [x] `tools: Compare the programs benchmark by benchmark, at four positions`
+      (added)
+- [x] `tools: Give ib-bench-upstream the stack offset of ib-bench` (added)
+- [x] `tools: Compare the programs at four positions of the stack too`
+      (added: where the frame of a benchmark function lies changes the time
+      of a loop that writes to it by a tenth)
+- [x] `tools: Run a benchmark that fails in eight more pairs` (added: four
+      pairs can agree by chance, because a program is not at the same place
+      in memory in every run)
+- [x] `bench: Store the reference baseline results`
+- [x] `docs: Record the final comparison report and known divergences`
 - Exit: all section 12 thresholds pass or are documented as `UNSTABLE` /
-  justified divergence; final Telegram report.
+  justified divergence; final Telegram report. The final session has 334
+  `PASS`, no `FAIL`, 2 `DIVERGENCE` and 29 `UNSTABLE` of 365:
+  `docs/BENCHMARK_REPORT.md`. The divergence is the counter that is set by
+  name, which is faster than upstream's on purpose. `docs/BENCHMARKING.md`,
+  "The results", says for each of the 29 what makes it unstable: a thread
+  that does not start in a steady time, four threads on one object, a loop
+  that allocates 64 KB or more, and single runs that are apart from the
+  others of the same program. The report was sent.
 
 **Commit discipline:** a commit may contain one file and 30 lines. Prefer that
 over one 500-line commit. Never mix the harness, a benchmark suite, and a fix in
@@ -811,17 +846,25 @@ code, secrets, or benchmark output files, only the status summary.
 
 ## 17. Definition of done
 
-- [ ] `ib::bench` is a zero-STL module with no `std::` in `src/ib/bench/**`.
-- [ ] Upstream-equivalent unit tests pass.
-- [ ] Console, JSON, and CSV reporters produce stable, golden-tested output.
-- [ ] Tier-1 and Tier-2 ib benchmark suites run.
-- [ ] The comparison report shows ib::bench within the section 12.3 thresholds
-      on paired workloads, or documents each exception.
-- [ ] Hot loop is allocation-free and within the overhead budget.
-- [ ] All supported platforms build warning-free; `ib-test` is green.
-- [ ] Licenses and provenance are recorded.
-- [ ] `docs/BENCHMARKING.md` explains how to reproduce every number.
-- [ ] Final Telegram report sent.
+- [x] `ib::bench` is a zero-STL module with no `std::` in `src/ib/bench/**`.
+- [x] Upstream-equivalent unit tests pass.
+- [x] Console, JSON, and CSV reporters produce stable, golden-tested output.
+- [x] Tier-1 and Tier-2 ib benchmark suites run.
+- [x] The comparison report shows ib::bench within the section 12.3 thresholds
+      on paired workloads, or documents each exception. 334 of 365 are within
+      them, none fails, and `docs/BENCHMARKING.md` has the reason for each of
+      the other 31.
+- [x] Hot loop is allocation-free and within the overhead budget.
+- [ ] All supported platforms build warning-free; `ib-test` is green. Open:
+      the implementation machine could build for Windows x64 and x86 and for
+      Linux x86_64, with clang, and there this holds. Nothing was pushed, so
+      CI has not built the branch for the other platforms of section 9, see
+      C.4. CI does not build `ib-bench` on any of them.
+- [x] Licenses and provenance are recorded.
+- [x] `docs/BENCHMARKING.md` explains how to reproduce every number. One is
+      marked there as coming from a test program that is not in the
+      repository.
+- [x] Final Telegram report sent.
 
 ---
 
@@ -846,11 +889,19 @@ xmake build ib-bench
 ./build/windows/x64/release/ib-bench --benchmark_format=json \
   --benchmark_out=build/bench.json --benchmark_out_format=json
 
-# compare against upstream Google Benchmark
+# compare against upstream Google Benchmark: results that are there
 python tools/bench/compare.py \
   --ib build/windows/x64/release/ib-bench.json \
   --upstream build/upstream-bench.json \
   --thresholds docs/bench-thresholds.json \
+  --out build/bench-compare.md
+
+# or let the script run both programs, at four positions of code and stack
+# (docs/BENCHMARKING.md, "The protocol", has the whole command)
+python tools/bench/compare.py --run \
+  --ib-exe <ib-bench and its three padded builds> \
+  --upstream-exe <ib-bench-upstream and its three padded builds> \
+  --stack-offsets 0,16,32,48 --confirm 8 --cpus 2 --high-priority \
   --out build/bench-compare.md
 ```
 
@@ -917,7 +968,10 @@ All eight were settled with the proposed option:
 | 10.3 | golden output, normalized | the output tests match lines with regular expressions | the expected reports are generated by running upstream's reporters on the same results, see `tools/bench/golden/README.md`; nothing needs normalizing because the context is injected |
 | 12.1 | `workloads.hpp` has the workload bodies, written once for both harnesses | n/a | the workloads are not written a second time. The suites themselves, `src/ib/**/*_bench.cpp`, are built again in `tools/bench/compare`, where `shim/ib/bench.hpp` stands in for `ib/bench.hpp` and puts the names of `ib::bench` on upstream's API. Every benchmark of `ib-bench` has its counterpart, under the same name |
 | 12.2 | compare CPU time, as upstream's tools do | the CPU clock of a thread ticks every 15.6 ms on Windows | `compare.py` compares the wall clock by default, and computes the statistics itself from the repetitions of both programs |
-| 12.2 | run each side 3 times, alternating order, and use the best repetition set | n/a | the two programs take turns benchmark by benchmark, so that the two times of a pair are seconds apart: the machine changed its speed by a factor of 1.6 within an afternoon, and by 1.5 within one run. Each program is built four times, with 0, 16, 32 and 48 bytes in front of its code, and a round uses the next build of each: where the linker puts a loop changes its time by up to a factor of 1.9, in either program alike. The time of a program is the geometric mean over the rounds, the verdict is on the ratio of the two times, and a `FAIL` needs every pair outside of the threshold on the same side, see `docs/BENCHMARKING.md` |
+| 12.2 | run each side 3 times, alternating order, and use the best repetition set | n/a | the two programs take turns benchmark by benchmark, so that the two times of a pair are seconds apart: the machine changed its speed by a factor of 1.7 within an afternoon, and by 1.5 within one run. Each program is built four times, with 0, 16, 32 and 48 bytes in front of its code, and a round uses the next build of each: where the linker puts a loop changes its time by up to a factor of 1.9, in either program alike. A round also moves the stack of the benchmark functions by 0, 16, 32 or 48 bytes in both programs: where the frame of a function lies changes the time of a loop that writes to it by a tenth, and each harness calls its benchmarks at one such place. The time of a program is the geometric mean over the rounds, the verdict is on the ratio of the two times, and a `FAIL` needs every pair outside of the threshold on the same side: the four, and eight more that a benchmark gets when it fails over the four (`--confirm 8`), because a program is not at the same place in memory in every run and four pairs can agree by chance, see `docs/BENCHMARKING.md` |
+| 12.1 | `--benchmark_repetitions=10`, `--benchmark_min_time=1s` for every benchmark | n/a | the suite in which the harness measures itself, `bench/*`, is run that way. The other 348 benchmarks are run with 5 repetitions of 0.2 s each: four rounds of both programs take an hour and a half so, and more than eight hours the other way. A run whose repetitions scatter by more than 5% does not count either way |
+| 12.3 | a workload that fails is a bug, a measurement artifact documented as `UNSTABLE`, or a justified divergence | n/a | the report gives a verdict by rule, and no list of names lets a benchmark off: `UNSTABLE` is a benchmark whose repetitions scatter or whose pairs do not agree, and `docs/BENCHMARKING.md`, "The results", says what was found behind each of the 29. A `DIVERGENCE` needs an entry in `docs/bench-thresholds.json` with its reason, and there is one entry |
+| 8.6 | the v1 flag list | no such flag | one flag more, `--benchmark_stack_offset=<bytes>`, added in M10 for the comparison: both harnesses align their state to 64 bytes and so pin the frame of a benchmark function to one place relative to the cache lines |
 
 ### C.3 Corrections against the `ib` code
 
@@ -975,6 +1029,13 @@ All eight were settled with the proposed option:
   with CRLF line endings that leaves a carriage return in every line of a raw
   string that spans lines. The expected reports of the golden tests are
   therefore written with one literal per line.
+- An `ib::assert_` with a message puts the message together in the frame of
+  the function it is written in: a `PanicInfo` of 568 bytes. `State::range`
+  had one and is inlined into the benchmark that calls it, so 64 of the 132
+  benchmark functions had a frame 350 to 440 bytes larger than under
+  upstream. The harness now fails out of line there. The library has the same
+  in every small function that asserts with a message and is inlined into a
+  loop; that is left as it is, and noted in `docs/BENCHMARKING.md`.
 
 ### C.4 Toolchains on the implementation machine
 
@@ -1002,4 +1063,12 @@ of every milestone:
 
 Not verified there: MSVC, GCC, macOS, iOS, the BSDs, Android, WebAssembly, any
 arm64 or big-endian target. The CI workflows run the tests on all of them, but
-they build only the default targets, and `ib-bench` is not one.
+they build only the default targets, and `ib-bench` is not one. The branch was
+not pushed, so CI has not run for it.
+
+The machine is part of the record of M10. Its processor ran at 4.5 GHz until
+the afternoon of the day of the final session and at 2.4 to 3.1 GHz from then
+on, without its turbo. The final report and the baseline are of the lower
+speed. A ratio between the two programs does not depend on it, because the two
+times of a pair are seconds apart; a time in nanoseconds does, and
+`docs/BENCHMARKING.md` gives its times in cycles for that reason.
