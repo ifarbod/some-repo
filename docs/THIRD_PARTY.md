@@ -90,7 +90,9 @@ The table is filled in as each milestone lands.
 | `test/reporter_list_gtest.cc` | `src/ib/bench/reporter_list_test.cpp` | Rewritten for `IB_TEST`. |
 | `src/complexity.{h,cc}` | `src/ib/bench/complexity.{hpp,cpp}` | The curves 2^N and N! are additions; the automatic fit tries them last and not at all where they are infinite. The unit tests in `complexity_fit_test.cpp` are new. |
 | `test/complexity_test.cc` | `src/ib/bench/complexity_test.cpp` | A golden suite. The times are exact in binary, which changes upstream's constants; the file lists them. |
-| `test/user_counters_test.cc` | `src/ib/bench/user_counters_test.cpp` | A golden suite. The three benchmarks that run on several threads are not ported yet. |
+| `test/user_counters_test.cc` | `src/ib/bench/user_counters_test.cpp` | A golden suite. |
+| `test/user_counters_threads_test.cc` | `src/ib/bench/user_counters_threads_test.cpp` | A golden suite, on clocks that every thread has for itself. |
+| `test/user_counters_tabular_test.cc` | `src/ib/bench/user_counters_tabular_test.cpp` | A golden suite, on clocks that every thread has for itself. |
 | `test/user_counters_thousands_test.cc` | `src/ib/bench/user_counters_thousands_test.cpp` | A golden suite. |
 | `test/output_test.h`, `test/output_test_helper.cc` (the reporter that fans out to three, the checks of results) | `src/ib/bench/golden/suite.hpp` | Not a port: upstream's helper matches regular expressions. What is taken over is the idea of one run reported three ways. |
 

@@ -638,9 +638,13 @@ an updated checklist in this file (or in the PR description).
 
 ### M5 — Multi-threaded execution (v1.1)
 
-- [ ] `bench: Add multi-threaded benchmark execution`
-- [ ] `bench: Add contention benchmarks for Mutex and MPMC`
-- Exit: `Threads(4)` runs and aggregates; TSAN-clean on Linux.
+- [x] `bench: Add multi-threaded benchmark execution`
+- [x] `bench: Port the upstream counter tests that run on threads` (added: the
+      parts of M4's ports that needed threads)
+- [x] `bench: Add contention benchmarks for Mutex and MPMC`
+- Exit: `Threads(4)` runs and aggregates; TSAN-clean on Linux. The whole test
+  suite ran clean under ThreadSanitizer and under AddressSanitizer with UBSan
+  in cross builds for Linux, see C.4.
 
 ### M6 — Ported test suite and hot-path audit
 
@@ -868,6 +872,8 @@ All eight were settled with the proposed option:
 | 8.5 | JSON `counters` object | counters are top-level keys of each run | follows upstream |
 | 8.7 | fits O(2^n) and O(n!) | no such curves | adds both (a divergence); the automatic fit considers them only while the curve stays finite |
 | 8.9 | threads land in M7 | n/a | M5, as section 13 says |
+| 8.9 | a platform that cannot start threads fails loudly | n/a | no supported platform is one: `ib` builds for WebAssembly with pthreads. A benchmark that needs an even number of threads and gets an odd one reports an error for that instance |
+| 8.9 | `Threads(n)` | all threads but one are started, the last runs on the calling thread; iterations, times and counters are totals over the threads; the least time is CPU time of all threads together | follows upstream |
 | 10.1 | `statistics_test`, `json_output_test`, `csv_output_test` | the first is `statistics_gtest`; the other two do not exist, their expectations live in `reporter_output_test.cc` | the three ports are split that way |
 | 10.1 | port the tests | the output tests match every line with a regex | a ported output test is a `golden::Suite`: its benchmarks run on a fake clock, and its three reports are compared, byte for byte, with what upstream prints for the same runs. Upstream's own `ComputeStats` and `ComputeBigO` make the aggregates and the fit of the expected text, so the port's statistics and complexity fit are checked against upstream's code, see `tools/bench/golden/README.md` |
 | 10.1 | port the tests | test times are decimal (42 ns an entry), and noisy where they are real | ported tests use times that are exact in binary, so that the last digit of every reported number is the same on every machine; where upstream's constants cannot give that, the port says so in the file |
@@ -917,3 +923,21 @@ All eight were settled with the proposed option:
 Only LLVM clang 23 on Windows (x64 and x86) could build `ib` there: the installed
 MSVC is 19.44 and the WSL compilers are GCC 11 and clang 19, all below the
 minimums in `src/ib/macros.hpp`. Every other platform in section 9 depends on CI.
+
+What that machine did verify. Every commit was built and tested on Windows x64
+in debug mode. The other configurations ran before most commits and at the end
+of every milestone:
+
+- Windows x64 in release mode, and from M4 on Windows x86.
+- Linux x86_64: a cross build with the same clang against the headers and
+  libraries of a WSL Ubuntu 22.04, tests run in WSL.
+- From M4 on, a build with `-mfma -ffp-contract=fast`, which stands in for the
+  compilers that fuse a multiplication into an addition on their own.
+- From M5 on, the sanitizers, as cross builds for Linux that link the runtime
+  of the WSL clang 19: ThreadSanitizer, and AddressSanitizer with UBSan and
+  leak detection. Both ran the whole test suite without a report. A deliberate
+  data race is reported by the same runtime, so the silence means something.
+
+Not verified there: MSVC, GCC, macOS, iOS, the BSDs, Android, WebAssembly, any
+arm64 or big-endian target. The CI workflows run the tests on all of them, but
+they build only the default targets, and `ib-bench` is not one.
