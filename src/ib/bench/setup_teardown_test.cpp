@@ -242,6 +242,25 @@ IB_TEST(setup_teardown_are_called_around_every_run)
     ib::assert_eq(calls.with_repetitions_setup, 16);
 }
 
+// Upstream's benchmark_setup_teardown_cb_types_gtest.cc passes lambdas, std::function objects and functors.
+// A callback is a function pointer here, so of those a lambda that captures nothing is what there is.
+IB_TEST(setup_teardown_take_a_lambda)
+{
+    auto& calls = setup_teardown_calls();
+    calls.reset();
+
+    auto suite = golden::Suite{};
+    suite.reg.add("BM", bm_with_rep)
+        .iterations(1)
+        .setup([](const State&) { setup_teardown_calls().setup += 1; })
+        .teardown([](const State&) { setup_teardown_calls().teardown += 1; });
+    suite.run();
+
+    ib::assert_eq(suite.ran, 1U);
+    ib::assert_eq(calls.setup, 1);
+    ib::assert_eq(calls.teardown, 1);
+}
+
 IB_TEST(setup_teardown_with_a_fixture)
 {
     auto& calls = setup_teardown_calls();

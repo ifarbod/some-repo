@@ -247,6 +247,41 @@ IB_TEST(macro_template_fixture_names_the_arguments)
     ib::assert_(global_has("MacroTemplateFixture<f64>/method"), "BENCHMARK_TEMPLATE_INSTANTIATE_F, second");
 }
 
+// MARK: overloaded names (overload_test.cc)
+
+// Simulate an overloaded function name. This version does nothing and is just here to create ambiguity for
+// macro_overloaded.
+[[maybe_unused]]
+static void macro_overloaded()
+{
+}
+
+// This is the actual benchmark function we want to register.
+static void macro_overloaded(State&) {}
+
+// This compiles because the macro casts the name to the type of a benchmark function, and would not if the name
+// stayed ambiguous.
+BENCHMARK(macro_overloaded);
+
+// Also test BENCHMARK_TEMPLATE with an overloaded name.
+template <i32 N>
+[[maybe_unused]]
+static void macro_template_overloaded()
+{
+}
+
+template <i32 N>
+static void macro_template_overloaded(State&)
+{
+}
+BENCHMARK_TEMPLATE(macro_template_overloaded, 1);
+
+IB_TEST(macro_benchmark_picks_the_benchmark_among_overloads)
+{
+    ib::assert_(global_has("macro_overloaded"), "BENCHMARK registers the overload that takes a State");
+    ib::assert_(global_has("macro_template_overloaded<1>"), "BENCHMARK_TEMPLATE does the same");
+}
+
 // MARK: a registry of the file's own
 
 static auto macro_registry() -> Registry&

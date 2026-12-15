@@ -750,6 +750,11 @@ IB_TEST(parse_bench_min_time_rejects_what_is_neither)
     ib::assert_(bench::parse_bench_min_time("abc").is_none(), "`abc` is not a time");
     ib::assert_(bench::parse_bench_min_time("-1s").is_none(), "a time is not negative");
     ib::assert_(bench::parse_bench_min_time("1.0ms").is_none(), "seconds are the only unit");
+
+    // the inputs of upstream's min_time_parse_gtest.cc, which dies of them where this returns nothing
+    ib::assert_(bench::parse_bench_min_time("123ms").is_none(), "seconds are the only unit");
+    ib::assert_(bench::parse_bench_min_time("1z").is_none(), "`z` is no unit");
+    ib::assert_(bench::parse_bench_min_time("1hs").is_none(), "`hs` is no unit");
 }
 
 }  // namespace ib::bench::test
