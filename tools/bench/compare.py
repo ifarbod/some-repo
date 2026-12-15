@@ -60,12 +60,39 @@ def stats_of(times):
     return {'n': n, 'median': median, 'mean': mean, 'stddev': stddev, 'cv': cv, 'min': ordered[0], 'max': ordered[-1]}
 
 
-def best_set(sets):
-    """Of the runs of one program, the one whose repetitions scatter least."""
-    known = [s for s in sets if s['cv'] is not None]
-    if not known:
-        return sets[0]
-    return min(known, key=lambda s: s['cv'])
+def is_quiet(stats, max_cv):
+    """Whether the repetitions of a run hold still. One repetition cannot say, and is taken at its word."""
+    return stats['cv'] is None or stats['cv'] <= max_cv
+
+
+def level_of(sets, max_cv):
+    """What one program says a benchmark takes, from all of its runs.
+
+    A run is one start of the program, and has the median of its repetitions to show for it. A run whose
+    repetitions scatter is left out. What is left is averaged: two starts of the same program do not land on
+    the same time, because where its code and its data end up in memory differs, and none of them is the true
+    one. Returns nothing when no run holds still.
+    """
+    quiet = [x for x in sets if is_quiet(x, max_cv)]
+    if not quiet:
+        return None
+    medians = [x['median'] for x in quiet]
+    cvs = [x['cv'] for x in quiet if x['cv'] is not None]
+    return {
+        'time': sum(medians) / len(medians),
+        'lo': min(medians),
+        'hi': max(medians),
+        'cv': max(cvs) if cvs else None,
+        'runs': len(quiet),
+        'runs_left_out': len(sets) - len(quiet),
+        'repetitions': sum(x['n'] for x in quiet),
+    }
+
+
+def thread_count(name):
+    """On how many threads a benchmark runs, which both programs put into its name."""
+    found = re.search(r'/threads:(\d+)', name)
+    return int(found.group(1)) if found else 1
 
 
 # MARK: results
@@ -171,46 +198,71 @@ def compare(ib_runs, upstream_runs, thresholds):
     ib, ib_order = collect(ib_runs)
     up, up_order = collect(upstream_runs)
     names = list(ib_order) + [n for n in up_order if n not in ib]
+    max_cv = thresholds['max_cv']
 
     rows = []
     for name in names:
         row = {'name': name, 'ib': None, 'upstream': None, 'delta_ns': None, 'ratio': None, 'rule': None,
-               'note': None}
+               'note': None, 'ib_sets': [], 'upstream_sets': []}
         a = ib.get(name)
         b = up.get(name)
-        if a is not None and a['sets']:
-            row['ib'] = best_set(a['sets'])
+        if a is not None:
             row['ib_sets'] = a['sets']
-        if b is not None and b['sets']:
-            row['upstream'] = best_set(b['sets'])
+            row['ib'] = level_of(a['sets'], max_cv) if a['sets'] else None
+        if b is not None:
             row['upstream_sets'] = b['sets']
+            row['upstream'] = level_of(b['sets'], max_cv) if b['sets'] else None
 
-        if (a is not None and a['error'] is not None) or (b is not None and b['error'] is not None):
+        errors = [(side, x['error']) for side, x in (('ib', a), ('upstream', b))
+                  if x is not None and x['error'] is not None]
+        if errors:
             row['verdict'] = ERROR
-            row['note'] = '; '.join('%s: %s' % (side, x['error']) for side, x in (('ib', a), ('upstream', b))
-                                    if x is not None and x['error'] is not None)
-        elif row['ib'] is None or row['upstream'] is None:
+            row['note'] = '; '.join('%s: %s' % e for e in errors)
+        elif not row['ib_sets'] or not row['upstream_sets']:
             row['verdict'] = MISSING
-            row['note'] = 'only in %s' % ('ib-bench' if row['upstream'] is None else 'ib-bench-upstream')
+            row['note'] = 'only in %s' % ('ib-bench' if not row['upstream_sets'] else 'ib-bench-upstream')
         else:
-            x, y = row['ib'], row['upstream']
-            row['delta_ns'] = x['median'] - y['median']
-            row['ratio'] = x['median'] / y['median'] if y['median'] > 0 else math.inf
-            ok, row['rule'] = judge_times(thresholds, x['median'], y['median'])
-            noisy = [side for side, s in (('ib', x), ('upstream', y))
-                     if s['cv'] is not None and s['cv'] > thresholds['max_cv']]
-            if noisy:
-                # a difference between two numbers that do not hold still is not a finding
-                row['verdict'] = UNSTABLE
-                row['note'] = 'CV above %g%% on %s' % (thresholds['max_cv'] * 100, ' and '.join(noisy))
-            elif ok:
-                row['verdict'] = PASS
-            else:
-                reason = divergence_for(thresholds, name)
-                row['verdict'] = DIVERGENCE if reason is not None else FAIL
-                row['note'] = reason
+            row['verdict'], row['note'] = judge(row, thresholds)
         rows.append(row)
     return rows
+
+
+def judge(row, thresholds):
+    """The verdict on a benchmark that both programs ran, and what there is to say about it."""
+    max_cv = thresholds['max_cv']
+    x, y = row['ib'], row['upstream']
+
+    restless = [side for side, level in (('ib', x), ('upstream', y)) if level is None]
+    if restless:
+        return UNSTABLE, 'no run of %s holds still: the repetitions scatter by more than %g%% in every one' % (
+            ' and of '.join(restless), max_cv * 100)
+
+    row['delta_ns'] = x['time'] - y['time']
+    row['ratio'] = x['time'] / y['time'] if y['time'] > 0 else math.inf
+
+    # Threads that contend for one object settle into one of several states, and which one is not up to the
+    # harness. A run of such a benchmark that holds still is one of the states, not the benchmark.
+    threads = thread_count(row['name'])
+    scattered = [side for side, sets in (('ib', row['ib_sets']), ('upstream', row['upstream_sets']))
+                 if any(not is_quiet(s, max_cv) for s in sets)]
+    if threads > 1 and scattered:
+        return UNSTABLE, 'on %d threads, and the repetitions of a run of %s scatter by more than %g%%' % (
+            threads, ' and of '.join(scattered), max_cv * 100)
+
+    ok, row['rule'] = judge_times(thresholds, x['time'], y['time'])
+    if ok:
+        return PASS, None
+
+    # outside of the threshold. Before that is a finding, the two programs have to be further apart than the
+    # runs of either are from each other.
+    if abs(row['delta_ns']) <= max(x['hi'] - x['lo'], y['hi'] - y['lo']):
+        return UNSTABLE, ('outside of the threshold, but no further apart than the runs of one program: '
+                          'ib %s to %s, upstream %s to %s' % (fmt_time(x['lo']), fmt_time(x['hi']),
+                                                              fmt_time(y['lo']), fmt_time(y['hi'])))
+    reason = divergence_for(thresholds, row['name'])
+    if reason is not None:
+        return DIVERGENCE, reason
+    return FAIL, None
 
 
 def check_empty(rows, thresholds):
@@ -232,12 +284,12 @@ def check_baseline(rows, baseline, thresholds):
     for row in rows:
         now = row['ib']
         then = baseline.get('benchmarks', {}).get(row['name'])
-        if now is None or then is None or then['median_ns'] <= 0:
+        if now is None or then is None or then['time_ns'] <= 0:
             continue
-        slowdown = now['median'] / then['median_ns'] - 1.0
+        slowdown = now['time'] / then['time_ns'] - 1.0
         steady = now['cv'] is not None and now['cv'] <= spec['max_cv']
         if slowdown > spec['max_slowdown'] and steady:
-            flagged.append({'name': row['name'], 'baseline_ns': then['median_ns'], 'now_ns': now['median'],
+            flagged.append({'name': row['name'], 'baseline_ns': then['time_ns'], 'now_ns': now['time'],
                             'slowdown': slowdown})
     return flagged
 
@@ -277,8 +329,10 @@ def markdown(rows, ib_runs, upstream_runs, thresholds, thresholds_path, protocol
     out = []
     out.append('# ib::bench against Google Benchmark')
     out.append('')
-    out.append('The same benchmark suites under two harnesses. A row is one benchmark: the median of its')
-    out.append('repetitions under `ib::bench`, the same under upstream, and whether the two are close enough.')
+    out.append('The same benchmark suites under two harnesses. A row is one benchmark: the time of an iteration')
+    out.append('under `ib::bench`, the same under upstream, and whether the two are close enough. A time is the')
+    out.append('mean over the runs of a program of the median of the repetitions of a run; CV is the widest')
+    out.append('scatter of the repetitions in a run that counted.')
     out.append('')
     out.append('| | |')
     out.append('| --- | --- |')
@@ -303,11 +357,13 @@ def markdown(rows, ib_runs, upstream_runs, thresholds, thresholds_path, protocol
             out.append('| %s | %d |' % (verdict, counts[verdict]))
     out.append('| all | %d |' % len(rows))
     out.append('')
-    out.append('- PASS: the two medians are within the threshold for a workload of that length.')
+    out.append('- PASS: the two times are within the threshold for a workload of that length.')
     out.append('- FAIL: they are not, and nothing explains it.')
     out.append('- DIVERGENCE: they are not, for a reason that docs/BENCHMARKING.md records.')
-    out.append('- UNSTABLE: the repetitions of one side scatter by more than %g%%, so there is nothing to compare.'
+    out.append('- UNSTABLE: the measurement does not hold still, so there is nothing to compare. Either the')
+    out.append('  repetitions scatter by more than %g%%, or the runs of one program are as far from each other as'
                % (thresholds['max_cv'] * 100))
+    out.append('  the two programs are. The note of each says which.')
     out.append('')
     out.append('The thresholds, by how long the workload takes under upstream:')
     out.append('')
@@ -387,8 +443,8 @@ def table_row(r, note):
     ratio = '' if r['ratio'] is None else '%.3f' % r['ratio']
     last = (r['note'] or '') if note else r['verdict']
     return '| `%s` | %s | %s | %s | %s | %s | %s | %s |' % (
-        r['name'], fmt_time(r['ib']['median'] if r['ib'] else None),
-        fmt_time(r['upstream']['median'] if r['upstream'] else None), delta, ratio, fmt_cv(r['ib']),
+        r['name'], fmt_time(r['ib']['time'] if r['ib'] else None),
+        fmt_time(r['upstream']['time'] if r['upstream'] else None), delta, ratio, fmt_cv(r['ib']),
         fmt_cv(r['upstream']), last)
 
 
@@ -417,8 +473,8 @@ def json_report(rows, ib_runs, upstream_runs, thresholds, protocol, empty, regre
                 'ratio': r['ratio'],
                 'ib': r['ib'],
                 'upstream': r['upstream'],
-                'ib_sets': r.get('ib_sets', []),
-                'upstream_sets': r.get('upstream_sets', []),
+                'ib_runs': r['ib_sets'],
+                'upstream_runs': r['upstream_sets'],
             } for r in rows
         ],
     }
@@ -432,8 +488,8 @@ def baseline_of(rows, ib_runs, protocol):
         'context': without_host(ib_runs[0]['context']),
         'protocol': [list(item) for item in protocol],
         'benchmarks': {
-            r['name']: {'median_ns': r['ib']['median'], 'mean_ns': r['ib']['mean'], 'stddev_ns': r['ib']['stddev'],
-                        'cv': r['ib']['cv'], 'repetitions': r['ib']['n']}
+            r['name']: {'time_ns': r['ib']['time'], 'lo_ns': r['ib']['lo'], 'hi_ns': r['ib']['hi'],
+                        'cv': r['ib']['cv'], 'runs': r['ib']['runs'], 'repetitions': r['ib']['repetitions']}
             for r in rows if r['ib'] is not None
         },
     }
@@ -569,7 +625,8 @@ def main(argv):
             ap.error('give --ib and --upstream, or --run')
         ib_paths, upstream_paths = args.ib, args.upstream
         protocol += [('Runs', '%d of ib-bench, %d of ib-bench-upstream' % (len(ib_paths), len(upstream_paths)))]
-    protocol += [('Of several runs', 'the one whose repetitions scatter least, for each benchmark and program')]
+    protocol += [('A time', 'the mean, over the runs of a program whose repetitions scatter by 5% at most, of the '
+                            'median of the repetitions of a run')]
     protocol += [('Note', note) for note in args.note]
 
     thresholds, thresholds_path = load_thresholds(args.thresholds)
@@ -622,9 +679,15 @@ def self_test():
     s = stats_of([7.0])
     assert s['median'] == 7.0 and s['cv'] is None and s['stddev'] is None, s
 
-    noisy, steady, single = stats_of([1.0, 2.0]), stats_of([1.0, 1.01]), stats_of([1.0])
-    assert best_set([noisy, steady]) is steady and best_set([steady, noisy]) is steady
-    assert best_set([single, noisy]) is noisy and best_set([single]) is single
+    noisy, steady, single = stats_of([1.0, 2.0]), stats_of([1.0, 1.01]), stats_of([3.0])
+    assert not is_quiet(noisy, 0.05) and is_quiet(steady, 0.05) and is_quiet(single, 0.05)
+    assert level_of([noisy], 0.05) is None
+    level = level_of([noisy, steady, single], 0.05)
+    assert close(level['time'], (1.005 + 3.0) / 2) and level['lo'] == 1.005 and level['hi'] == 3.0, level
+    assert level['runs'] == 2 and level['runs_left_out'] == 1 and level['repetitions'] == 3, level
+    assert close(level['cv'], steady['cv']), level
+    assert thread_count('sync/mutex/lock/threads:4') == 4 and thread_count('alloc/vec/push/16') == 1
+    assert thread_count('a/threads:16/real_time') == 16
 
     t = dict(BUILTIN_THRESHOLDS)
     # below 50 ns: two nanoseconds, and not more than half as much again
@@ -662,11 +725,32 @@ def self_test():
     assert verdicts == {'same': PASS, 'slow': FAIL, 'known/x': DIVERGENCE, 'noisy': UNSTABLE, 'broken': ERROR,
                         'only_ib': MISSING, 'only_up': MISSING}, verdicts
 
-    # of two runs of a program, the steadier one is the one that counts
-    ib2 = [run([('x', [100.0, 180.0, 40.0], None)]), run([('x', [100.0, 100.2, 99.8], None)])]
+    # a run that scatters is left out, and the runs that hold still are averaged
+    ib2 = [run([('x', [100.0, 180.0, 40.0], None)]), run([('x', [100.0, 100.2, 99.8], None)]),
+           run([('x', [104.0, 104.2, 103.8], None)])]
     up2 = [run([('x', [100.0, 100.1, 99.9], None)])]
     rows = compare(ib2, up2, t)
-    assert rows[0]['verdict'] == PASS and rows[0]['ib']['median'] == 100.0, rows[0]
+    assert rows[0]['verdict'] == PASS and rows[0]['ib']['time'] == 102.0 and rows[0]['ib']['runs'] == 2, rows[0]
+
+    # outside of the threshold, with runs that differ as much among themselves: not a finding
+    rows = compare([run([('y', [100.0, 100.1, 99.9], None)]), run([('y', [150.0, 150.1, 149.9], None)])],
+                   [run([('y', [100.0, 100.1, 99.9], None)]), run([('y', [104.0, 104.1, 103.9], None)])], t)
+    assert rows[0]['verdict'] == UNSTABLE and 'no further apart' in rows[0]['note'], rows[0]
+    # the runs of ib do not overlap with upstream's, and are still further from each other than from them
+    rows = compare([run([('y', [105.0, 105.1, 104.9], None)]), run([('y', [135.0, 135.1, 134.9], None)])],
+                   [run([('y', [100.0, 100.1, 99.9], None)]), run([('y', [100.5, 100.6, 100.4], None)])], t)
+    assert rows[0]['verdict'] == UNSTABLE, rows[0]
+    # the same distance with runs that agree: a finding
+    rows = compare([run([('y', [124.0, 124.1, 123.9], None)]), run([('y', [126.0, 126.1, 125.9], None)])],
+                   [run([('y', [100.0, 100.1, 99.9], None)]), run([('y', [104.0, 104.1, 103.9], None)])], t)
+    assert rows[0]['verdict'] == FAIL, rows[0]
+
+    # on several threads one run that scatters is enough, on one thread it is only left out
+    one_noisy = [run([('c/threads:4', [100.0, 150.0, 60.0], None), ('c', [100.0, 150.0, 60.0], None)]),
+                 run([('c/threads:4', [100.0, 100.1, 99.9], None), ('c', [100.0, 100.1, 99.9], None)])]
+    steady_up = [run([('c/threads:4', [100.0, 100.1, 99.9], None), ('c', [100.0, 100.1, 99.9], None)])]
+    verdicts = {r['name']: r['verdict'] for r in compare(one_noisy, steady_up, t)}
+    assert verdicts == {'c/threads:4': UNSTABLE, 'c': PASS}, verdicts
 
     rows = compare([run([('bench/empty', [3.0, 3.0], None)])], [run([('bench/empty', [0.5, 0.5], None)])], t)
     assert check_empty(rows, t)['ok'] is False
@@ -675,7 +759,7 @@ def self_test():
 
     rows = compare([run([('a', [120.0, 120.1, 119.9], None), ('b', [101.0, 101.1, 100.9], None)])],
                    [run([('a', [120.0, 120.0], None), ('b', [101.0, 101.0], None)])], t)
-    base = {'benchmarks': {'a': {'median_ns': 100.0}, 'b': {'median_ns': 100.0}}}
+    base = {'benchmarks': {'a': {'time_ns': 100.0}, 'b': {'time_ns': 100.0}}}
     assert [x['name'] for x in check_baseline(rows, base, t)] == ['a']
 
     text = markdown(compare(ib, up, t), ib, up, t, None, [('Compared', 'x')], None, None)

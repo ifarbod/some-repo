@@ -281,18 +281,40 @@ python tools/bench/compare.py --run \
 - **Ten repetitions of at least a second each** per run, after a tenth of a
   second of warm-up. `--repetitions`, `--min-time` and `--warmup` change that,
   and the report says what was used.
-- **For every benchmark and program, the run whose repetitions scatter least**
-  is the one that counts, and of it the **median**. The mean, the standard
-  deviation and the coefficient of variation of every run are in the JSON
-  report.
-- **A benchmark whose best run still scatters by more than 5% is `UNSTABLE`**
-  and is not judged. Two numbers that do not hold still have no difference
-  worth the name.
 - **The wall clock** is what is compared, because of the CPU clock of
   Windows. `--metric cpu_time` compares the other.
 
 The script computes the statistics itself from the repetitions, the same way
 for both programs. It does not use the aggregate rows of either.
+
+**What a program says a benchmark takes.** A run is one start of a program.
+For a benchmark it has the median of its repetitions to show, and how much
+they scatter. A run whose repetitions scatter by more than 5% is left out. The
+time of the program is the mean over the runs that are left.
+
+The runs are averaged because no start of a program is the true one. Where the
+code, the stack and the heap of a process end up in memory differs from start
+to start, and that alone moves some benchmarks by several percent, with
+repetitions that agree to a fraction of one. `bench/vector_push/65536` came out
+at 66 µs in one run and at 70 µs in the next, under either harness. One run
+of each program would have had them 6% apart, in whichever direction the two
+starts happened to fall.
+
+**When there is nothing to compare.** A benchmark is `UNSTABLE`, and is not
+judged, in three cases:
+
+- No run of one of the programs holds still.
+- It runs on several threads, and a run of it does not hold still. Threads
+  that contend for one object settle into one of several states, and which
+  one is not up to the harness: `sync/mpmc/producer_consumer/threads:4` had
+  repetitions of 281 ns and of 426 ns in the same run. A run of such a
+  benchmark that does hold still has caught one of the states.
+- It is outside of its threshold, but the two programs are no further apart
+  than the runs of one of them are from each other. Then the difference is no
+  larger than what starting the same program twice does.
+
+The report says which of the three it is. The mean, the standard deviation and
+the coefficient of variation of every run are in the JSON report.
 
 Close what else is running. The script cannot see a browser.
 
