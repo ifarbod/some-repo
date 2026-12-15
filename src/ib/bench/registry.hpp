@@ -231,8 +231,10 @@ public:
     auto arg_name(Str val) -> Benchmark&;
     auto arg_names(Slice<const Str> names) -> Benchmark&;
 
-    // Runs before the first and after the last repetition of every instance. The state holds the instance's
-    // arguments and thread count, not a measured loop.
+    // Run before and after every run of the benchmark function, on the thread that starts the others: once
+    // around each repetition, around each run of a warm-up, and around each of the runs that look for the
+    // iteration count. With several threads the callbacks still run once, not once per thread. The state holds
+    // the instance's arguments and thread count, not a measured loop.
     auto setup(Callback callback) -> Benchmark&;
     auto teardown(Callback callback) -> Benchmark&;
 
