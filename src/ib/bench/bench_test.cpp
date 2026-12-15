@@ -45,4 +45,77 @@ IB_TEST(version_names_the_port)
     ib::assert_(bench::version().ends_with("-ib"), "the version marks the ib port");
 }
 
+// MARK: registration macros
+
+// the macros register with the registry of the process, which every test file of the binary shares: the tests
+// below look for their own names in it and assume nothing about what else is there
+
+static void macro_plain(State&) {}
+BENCHMARK(macro_plain);
+BENCHMARK(macro_plain).name("macro/renamed").arg(1).arg(2);
+BENCHMARK_NAMED(macro_plain, named_case);
+
+static void macro_capture(State&, i32, Str) {}
+BENCHMARK_CAPTURE(macro_capture, int_and_str, 42, Str{"abc"});
+
+template <typename T>
+static void macro_template(State&)
+{
+}
+BENCHMARK_TEMPLATE(macro_template, i32);
+BENCHMARK_TEMPLATE(macro_template, Tuple<i32, i64>);
+
+struct MacroFixture : Fixture
+{
+};
+BENCHMARK_F(MacroFixture, direct)(State&) {}
+BENCHMARK_DEFINE_F(MacroFixture, deferred)(State&) {}
+BENCHMARK_REGISTER_F(MacroFixture, deferred).arg(3);
+
+static auto global_has(Str name) -> bool
+{
+    auto instances = Vec<Instance>{};
+    auto err = String{};
+    ib::assert_(Registry::global().find(instances, err), "the global registry expands");
+
+    for (const auto& instance : instances)
+    {
+        if (instance.name().str() == name)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+IB_TEST(macro_benchmark_registers_the_function_name)
+{
+    ib::assert_(global_has("macro_plain"), "BENCHMARK registers under the function's name");
+}
+
+IB_TEST(macro_benchmark_yields_the_benchmark)
+{
+    ib::assert_(global_has("macro/renamed/1"), "options chain on the macro");
+    ib::assert_(global_has("macro/renamed/2"), "options chain on the macro");
+    ib::assert_(!global_has("macro/renamed"), "a benchmark with arguments has no instance without them");
+}
+
+IB_TEST(macro_named_and_capture_append_the_case)
+{
+    ib::assert_(global_has("macro_plain/named_case"), "BENCHMARK_NAMED appends the case name");
+    ib::assert_(global_has("macro_capture/int_and_str"), "BENCHMARK_CAPTURE appends the case name");
+}
+
+IB_TEST(macro_template_names_the_arguments)
+{
+    ib::assert_(global_has("macro_template<i32>"), "BENCHMARK_TEMPLATE names the template argument");
+    ib::assert_(global_has("macro_template<Tuple<i32, i64>>"), "BENCHMARK_TEMPLATE names every template argument");
+}
+
+IB_TEST(macro_fixture_registers_class_and_method)
+{
+    ib::assert_(global_has("MacroFixture/direct"), "BENCHMARK_F registers under class/method");
+    ib::assert_(global_has("MacroFixture/deferred/3"), "BENCHMARK_REGISTER_F yields the benchmark");
+}
+
 }  // namespace ib::bench::test
