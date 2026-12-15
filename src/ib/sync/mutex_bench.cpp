@@ -34,7 +34,7 @@ static void mutex_lock(State& state)
     }
     state.set_items_processed(state.iterations());
 }
-BENCHMARK(mutex_lock).name("sync/mutex/lock").threads(1).threads(4);
+BENCHMARK(mutex_lock).name("sync/mutex/lock").threads(1).threads(4).unit(TimeUnit::Nanosecond);
 
 // The same with `try_lock`, which gives up where `lock` waits. A thread that does not get the lock has done an
 // iteration all the same, so on four threads this is the cost of trying, and the counter says how often the
@@ -56,6 +56,6 @@ static void mutex_try_lock(State& state)
     }
     state.set_items_processed(state.iterations());
 }
-BENCHMARK(mutex_try_lock).name("sync/mutex/try_lock").threads(1).threads(4);
+BENCHMARK(mutex_try_lock).name("sync/mutex/try_lock").threads(1).threads(4).unit(TimeUnit::Nanosecond);
 
 }  // namespace ib::bench::suites

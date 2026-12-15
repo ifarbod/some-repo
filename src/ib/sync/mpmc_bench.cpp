@@ -31,7 +31,7 @@ static void mpmc_send_recv(State& state)
     }
     state.set_items_processed(state.iterations());
 }
-BENCHMARK(mpmc_send_recv).name("sync/mpmc/send_recv");
+BENCHMARK(mpmc_send_recv).name("sync/mpmc/send_recv").unit(TimeUnit::Nanosecond);
 
 // Half of the threads send and the other half receive, each for the same number of iterations, so the channel
 // is empty again when the run ends. A sender that finds the channel full and a receiver that finds it empty
@@ -69,6 +69,6 @@ static void mpmc_producer_consumer(State& state)
     // a message is one item, and two iterations: the one that sends it and the one that receives it
     state.set_items_processed(state.iterations() / 2);
 }
-BENCHMARK(mpmc_producer_consumer).name("sync/mpmc/producer_consumer").threads(2).threads(4);
+BENCHMARK(mpmc_producer_consumer).name("sync/mpmc/producer_consumer").threads(2).threads(4).unit(TimeUnit::Nanosecond);
 
 }  // namespace ib::bench::suites
