@@ -111,6 +111,39 @@ IB_TEST(serde_seq)
     }
 }
 
+IB_TEST(serde_seq_of_strings)
+{
+    // ["ab", "", "c d"]
+    {
+        auto words = Vec<String>{};
+        words.push(String::from("ab"));
+        words.push(String::from(""));
+        words.push(String::from("c d"));
+        ib::assert_eq(json::to_string(words), R"(["ab", "", "c d"])");
+
+        auto des = Deserializer::from_str(R"(["ab","","c d"])");
+        const auto read = Vec<String>::deserialize(des).unwrap();
+
+        ib::assert_eq(read.len(), 3U);
+        for (auto i = 0U; i < 3; ++i)
+        {
+            ib::assert_eq(read[i], words[i]);
+        }
+    }
+
+    // a string on its own
+    {
+        auto des = Deserializer::from_str(R"("abc")");
+        ib::assert_eq(des.deserialize_any<String>().unwrap(), Str{"abc"});
+    }
+
+    // something else where a string is expected
+    {
+        auto des = Deserializer::from_str("[1]");
+        ib::assert_(Vec<String>::deserialize(des).is_err(), "a number is not a string");
+    }
+}
+
 IB_TEST(serde_map)
 {
     // round trip: {"a":1,"b":2}

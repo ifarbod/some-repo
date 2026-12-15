@@ -190,7 +190,9 @@ public:
         }
         else if constexpr (trait::same_<T, String>)
         {
-            return this->deserialize_str();
+            auto str_res = this->deserialize_str();
+            _TRY(str_res);
+            return String::from(str_res.unwrap_unchecked());
         }
         else
         {
