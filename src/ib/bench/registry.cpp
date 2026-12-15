@@ -8,6 +8,7 @@
 #include "ib/bench/registry.hpp"
 
 #include "ib/bench/stats.hpp"
+#include "ib/bench/sysinfo.hpp"
 #include "ib/sync/mutex.hpp"
 
 namespace ib::bench
@@ -402,6 +403,12 @@ auto Benchmark::dense_thread_range(usize min_threads, usize max_threads, usize s
         m_thread_counts.push(i32(i));
     }
     m_thread_counts.push(i32(max_threads));
+    return *this;
+}
+
+auto Benchmark::thread_per_cpu() -> Benchmark&
+{
+    m_thread_counts.push(cmp::max(CpuInfo::get().num_cpus, 1));
     return *this;
 }
 

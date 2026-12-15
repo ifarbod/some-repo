@@ -8,6 +8,7 @@
 #include "ib/bench/runner.hpp"
 
 #include "ib/bench/stats.hpp"
+#include "ib/thread/join_handle.hpp"
 
 namespace ib::bench
 {
@@ -305,9 +306,17 @@ auto Runner::do_n_iterations() -> IterationResults
 {
     auto manager = ThreadManager{m_b->threads()};
 
-    ib::assert_(m_b->threads() == 1, "Runner: `{}` asks for {} threads, which arrive with multi-threaded execution",
-        m_b->name().str(), m_b->threads());
-    run_in_thread(*m_b, m_iters, 0, manager, m_clock);
+    {
+        // All threads but one run in threads of their own, and one runs right here: a benchmark that asks for
+        // one thread starts none. The others have to be started first, or this thread would wait at the barrier
+        // for threads that do not exist yet. The scope joins them.
+        auto others = thread::Scope{};
+        for (auto thread_id = 1; thread_id < m_b->threads(); ++thread_id)
+        {
+            others.spawn([this, thread_id, &manager] { run_in_thread(*m_b, m_iters, thread_id, manager, m_clock); });
+        }
+        run_in_thread(*m_b, m_iters, 0, manager, m_clock);
+    }
 
     auto i = IterationResults{};
     {

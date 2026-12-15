@@ -286,6 +286,9 @@ public:
     // Runs the benchmark on every thread count in [min_threads, max_threads] that is `stride` apart.
     auto dense_thread_range(usize min_threads, usize max_threads, usize stride = 1) -> Benchmark&;
 
+    // Runs the benchmark on as many threads as the machine has logical CPUs.
+    auto thread_per_cpu() -> Benchmark&;
+
 public:
     auto get_name() const -> Str;
     auto get_arg_name(usize idx) const -> Str;
