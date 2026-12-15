@@ -22,6 +22,8 @@
 //   }
 //   BENCHMARK(vec_push);
 
+#include "ib/bench/csv_reporter.hpp"
+#include "ib/bench/json_reporter.hpp"
 #include "ib/bench/registry.hpp"
 #include "ib/bench/reporter.hpp"
 #include "ib/bench/runner.hpp"
