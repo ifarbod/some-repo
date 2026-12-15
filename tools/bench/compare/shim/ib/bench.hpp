@@ -21,6 +21,11 @@
 #include <string>
 #include <utility>
 
+#if defined(_MSC_VER) && !defined(__clang__)
+// _alloca
+#include <malloc.h>
+#endif
+
 #include "ib/alloc.hpp"
 
 // the clocks of `ib`, which the suite of the harness itself reads: the real ones, out of the library
@@ -288,14 +293,33 @@ public:
 
 using Fun = void (*)(State&);
 
-// Registers `fun` with upstream. What upstream calls is a function that wraps its state and calls `fun`.
+// How many bytes further down the stack the frames of the benchmark functions are. This is the flag
+// `--benchmark_stack_offset` of `ib-bench`, which upstream does not have: upstream_main.cpp takes it off the
+// command line and puts its value here.
+//
+// Upstream aligns its state to 64 bytes, as `ib::bench` does after it, and with the state the frame that calls
+// the benchmark function. So here too a benchmark function is at one place relative to the cache lines in every
+// run, and it is another place than in `ib-bench`.
+inline usize stack_offset = 0;
+
+// Registers `fun` with upstream. What upstream calls is a function that wraps its state and calls `fun`, with a
+// block of `stack_offset` bytes between its frame and the one of `fun`: what the runner of `ib::bench` does in
+// `run_at_stack_offset`.
 inline auto register_on_upstream(const char* name, Fun fun) -> Benchmark
 {
     return Benchmark{::benchmark::RegisterBenchmark(name,
         [fun](::benchmark::State& upstream_state)
         {
+#if defined(_MSC_VER) && !defined(__clang__)
+            auto* block = static_cast<volatile char*>(_alloca(stack_offset + 1));
+#else
+            auto* block = static_cast<volatile char*>(__builtin_alloca(stack_offset + 1));
+#endif
+            block[0] = 0;
             auto state = State{upstream_state};
             fun(state);
+            // written to after the call as well, so that the call is not a jump that gives the block up first
+            block[stack_offset] = 0;
         })};
 }
 
