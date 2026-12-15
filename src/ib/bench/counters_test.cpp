@@ -463,4 +463,77 @@ IB_TEST(counters_same_names)
     ib::assert_(!a.same_names(c), "the same count of other names");
 }
 
+IB_TEST(counters_are_found_wherever_they_are)
+{
+    // names in an order that is not theirs, with prefixes of each other and the empty name among them
+    const Str names[] = {"m", "b", "zz", "a", "mm", "c", "", "ab", "z", "ma", "k", "abc", "y"};
+    const auto count = usize{13};
+
+    auto counters = UserCounters{};
+    for (auto i = usize{0}; i < count; ++i)
+    {
+        counters.set(names[i], Counter{f64(i)});
+
+        // every counter that is there so far is found after every insertion
+        for (auto j = usize{0}; j <= i; ++j)
+        {
+            ib::assert_(counters.find(names[j]).is_some(), "`{}` is found after `{}` was added", names[j], names[i]);
+        }
+    }
+    ib::assert_eq(counters.len(), count);
+
+    // they are kept in the order of their names
+    const auto entries = counters.entries();
+    for (auto i = usize{1}; i < entries.len(); ++i)
+    {
+        ib::assert_lt(entries[i - 1].name.as_str().cmp(entries[i].name.as_str()), 0);
+    }
+
+    // each is found with its own value, by all three ways of asking, and asking adds nothing
+    for (auto i = usize{0}; i < count; ++i)
+    {
+        ib::assert_eq(counters.find(names[i])->value, f64(i));
+        ib::assert_eq(counters.find_mut(names[i])->value, f64(i));
+        ib::assert_eq(counters.get_or_insert(names[i]).value, f64(i));
+    }
+    ib::assert_eq(counters.len(), count);
+
+    // Names that are not there: before the first, between two, a prefix of one, one with more behind it, after
+    // the last, and one that differs only in its case.
+    const Str missing[] = {"0", "aa", "abcd", "l", "mz", "zzz", "A", "ZZ", "abd"};
+    for (const auto name : missing)
+    {
+        ib::assert_(counters.find(name).is_none(), "`{}` is not there", name);
+        ib::assert_(counters.find_mut(name).is_none(), "`{}` is not there", name);
+    }
+    ib::assert_eq(counters.len(), count);
+
+    // a name that is asked for with `get_or_insert` lands in its place
+    counters.get_or_insert("l").value = 99.0;
+    ib::assert_eq(counters.len(), count + 1);
+    ib::assert_eq(counters.find("l")->value, 99.0);
+    for (auto i = usize{1}; i < counters.entries().len(); ++i)
+    {
+        ib::assert_lt(counters.entries()[i - 1].name.as_str().cmp(counters.entries()[i].name.as_str()), 0);
+    }
+    for (auto i = usize{0}; i < count; ++i)
+    {
+        ib::assert_eq(counters.find(names[i])->value, f64(i));
+    }
+}
+
+IB_TEST(counters_of_an_empty_set)
+{
+    auto counters = UserCounters{};
+    ib::assert_(counters.find("a").is_none(), "an empty set has no counter");
+    ib::assert_(counters.find("").is_none(), "not even one without a name");
+    ib::assert_(counters.find_mut("a").is_none(), "an empty set has no counter");
+    ib::assert_eq(counters.len(), 0U);
+
+    counters.set("only", Counter{7.0});
+    ib::assert_eq(counters.find("only")->value, 7.0);
+    ib::assert_(counters.find("onl").is_none(), "a prefix of the only name");
+    ib::assert_(counters.find("only_").is_none(), "the only name with more behind it");
+}
+
 }  // namespace ib::bench::test

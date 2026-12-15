@@ -14,47 +14,58 @@ namespace ib::bench
 
 // MARK: UserCounters
 
+auto UserCounters::place_of(Str name) const -> Place
+{
+    auto lo = usize{0};
+    auto hi = m_entries.len();
+    while (lo < hi)
+    {
+        const auto mid = lo + (hi - lo) / 2;
+        const auto order = m_entries[mid]->name.as_str().cmp(name);
+        if (order == 0)
+        {
+            return Place{mid, true};
+        }
+        if (order < 0)
+        {
+            lo = mid + 1;
+        }
+        else
+        {
+            hi = mid;
+        }
+    }
+
+    // not there: `lo` is the first entry with a greater name, which is where `name` would keep the order
+    return Place{lo, false};
+}
+
 auto UserCounters::find(Str name) const -> Option<const Counter&>
 {
-    for (const auto& entry : m_entries)
+    if (const auto place = this->place_of(name); place.found)
     {
-        if (entry->name == name)
-        {
-            return entry->counter;
-        }
+        return m_entries[place.idx]->counter;
     }
     return {};
 }
 
 auto UserCounters::find_mut(Str name) -> Option<Counter&>
 {
-    for (auto& entry : m_entries)
+    if (const auto place = this->place_of(name); place.found)
     {
-        if (entry->name == name)
-        {
-            return entry->counter;
-        }
+        return m_entries[place.idx]->counter;
     }
     return {};
 }
 
 auto UserCounters::get_or_insert(Str name) -> Counter&
 {
-    // the position that keeps the entries sorted: before the first name that is greater
-    auto pos = usize{0};
-    for (; pos < m_entries.len(); ++pos)
+    const auto place = this->place_of(name);
+    if (place.found)
     {
-        const auto order = m_entries[pos]->name.as_str().cmp(name);
-        if (order == 0)
-        {
-            return m_entries[pos]->counter;
-        }
-        if (order > 0)
-        {
-            break;
-        }
+        return m_entries[place.idx]->counter;
     }
-    return m_entries.insert(pos, Box<Entry>::new_(String::from(name), Counter{}))->counter;
+    return m_entries.insert(place.idx, Box<Entry>::new_(String::from(name), Counter{}))->counter;
 }
 
 void UserCounters::set(Str name, Counter counter)

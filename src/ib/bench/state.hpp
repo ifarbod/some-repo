@@ -254,6 +254,17 @@ private:
     // each entry in an allocation of its own, which is what keeps it in place
     Vec<Box<Entry>> m_entries;
 
+    // where a name is among the entries, or where it belongs
+    struct Place
+    {
+        usize idx;
+        bool found;
+    };
+
+    // Looks `name` up by halving: the entries are sorted. A benchmark that sets a counter by name in its loop
+    // pays for this on every iteration.
+    auto place_of(Str name) const -> Place;
+
 public:
     auto len() const -> usize { return m_entries.len(); }
 
