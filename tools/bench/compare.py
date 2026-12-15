@@ -10,9 +10,10 @@ difference by the thresholds of docs/bench-thresholds.json, and writes a report 
 
 It runs the two programs itself, pinned to a CPU, benchmark by benchmark and one right after the other. Given
 several builds of each program, which differ in where their code is, every pair of runs uses the next ones,
-and the next of the places it is given for the stack of the benchmark functions:
+and the next of the places it is given for the stack of the benchmark functions. A benchmark that fails over
+those pairs is run in `--confirm` more of them, and judged over all:
 
-    compare.py --run --filter 'bench/*' --cpus 2 --stack-offsets 0,16,32,48 --out report.md \\
+    compare.py --run --filter 'bench/*' --cpus 2 --stack-offsets 0,16,32,48 --confirm 8 --out report.md \\
         --ib-exe build/.../ib-bench build/.../ib-bench-pad16 build/.../ib-bench-pad32 build/.../ib-bench-pad48 \\
         --upstream-exe build/compare/ib-bench-upstream build/compare/ib-bench-upstream-pad16 ...
 
@@ -233,8 +234,8 @@ def judge(row, thresholds):
 
     # The time of a program is the geometric mean over its pairs, and the ratio of the two times is then the
     # geometric mean of the ratios of the pairs. Where the pairs are the programs at different positions of
-    # their code, that is the ratio over the positions: what a position does to one program in one pair, it
-    # does to the other program in another.
+    # their code and of their stack, that is the ratio over the positions: what a position does to one program
+    # in one pair, it does to the other program in another.
     for side in ('ib', 'upstream'):
         cvs = [p[side]['cv'] for p in quiet if p[side]['cv'] is not None]
         row[side] = {'time': geomean([p[side]['median'] for p in quiet]), 'cv': max(cvs) if cvs else None}
@@ -486,8 +487,9 @@ def markdown(rows, ib_runs, upstream_runs, thresholds, thresholds_path, protocol
         out.append('')
         out.append('These %d passed, and have a pair that is outside of the threshold by itself. Where the pairs'
                    % len(apart))
-        out.append('are the programs at different positions of their code, that is what the position does: the')
-        out.append('ratios of the pairs lie on both sides of one, and over the positions they cancel.')
+        out.append('are the programs at different positions of their code and of their stack, that is what a')
+        out.append('position does: the ratios of the pairs lie on both sides of one, and over the positions they')
+        out.append('cancel.')
         out.append('')
         out.append(detail)
         out.append('| --- | ---: | ---: | ---: | ---: | --- | --- |')
@@ -683,6 +685,14 @@ def rounds_of(args):
     return max(3, len(args.ib_exe), len(args.upstream_exe), len(args.stack_offsets))
 
 
+def failures_of(ib_paths, upstream_paths, args):
+    """The benchmarks that fail over the pairs there are so far: the ones that `--confirm` runs again."""
+    thresholds, _ = load_thresholds(args.thresholds)
+    rows = compare([load_results(p, args.metric) for p in ib_paths],
+                   [load_results(p, args.metric) for p in upstream_paths], thresholds)
+    return [r['name'] for r in rows if r['verdict'] == FAIL]
+
+
 def run_both(args):
     """Runs the two programs, benchmark by benchmark, and writes the results of every round into two files.
 
@@ -690,6 +700,11 @@ def run_both(args):
     the two times of a pair are seconds apart, and not the minutes that a run of all benchmarks takes: what the
     machine does in between is next to nothing. Which program goes first alternates from round to round. A
     round uses the next of the programs that were given for each side, and the next of the stack offsets.
+
+    With `--confirm`, the benchmarks that fail over these rounds get that many rounds more, to themselves. A
+    few pairs can agree by chance: a program is not at the same place in memory in every run, and a pair in
+    which a run scatters does not count, so that a verdict can rest on one pair. A difference between the
+    harnesses is in the new pairs as well.
     """
     work = args.work_dir or tempfile.mkdtemp(prefix='ib-bench-compare-')
     os.makedirs(work, exist_ok=True)
@@ -704,14 +719,14 @@ def run_both(args):
     there = set(list_names(exes['upstream'][0], to_regex(args.filter) if as_regex['upstream'] else args.filter, args))
     rounds = rounds_of(args)
     tmp = os.path.join(work, 'one.json')
-
     paths = {'ib': [], 'upstream': []}
-    for round_no in range(rounds):
+
+    def run_round(round_no, of, chosen):
         order = ('ib', 'upstream') if round_no % 2 == 0 else ('upstream', 'ib')
         docs = {side: {'context': None, 'benchmarks': []} for side in order}
-        for i, name in enumerate(names):
+        for i, name in enumerate(chosen):
             if i % 20 == 0:
-                print('compare.py: round %d of %d, benchmark %d of %d' % (round_no + 1, rounds, i + 1, len(names)),
+                print('compare.py: round %d of %d, benchmark %d of %d' % (round_no + 1, of, i + 1, len(chosen)),
                       file=sys.stderr, flush=True)
             for side in order:
                 if side == 'upstream' and name not in there:
@@ -728,6 +743,16 @@ def run_both(args):
                 json.dump({'context': docs[side]['context'] or {}, 'benchmarks': docs[side]['benchmarks']}, f, indent=1)
                 f.write('\n')
             paths[side].append(out_path)
+
+    for round_no in range(rounds):
+        run_round(round_no, rounds, names)
+    if args.confirm > 0:
+        failed = failures_of(paths['ib'], paths['upstream'], args)
+        if failed:
+            print('compare.py: %d of %d fail over %d pairs, and get %d more' % (len(failed), len(names), rounds,
+                                                                              args.confirm), file=sys.stderr, flush=True)
+            for round_no in range(rounds, rounds + args.confirm):
+                run_round(round_no, rounds + args.confirm, failed)
     return paths['ib'], paths['upstream'], work
 
 
@@ -739,6 +764,14 @@ def parse_cpus(text):
 
 def programs_line(paths):
     return ', '.join('`%s`' % os.path.splitext(os.path.basename(p))[0] for p in paths)
+
+
+def pairs_line(counts, files):
+    """How many pairs the benchmarks of given files have, for the head of a report."""
+    counts = [n for n in counts if n > 0]
+    if not counts or min(counts) == max(counts):
+        return '%d' % (counts[0] if counts else files)
+    return '%d to %d: a benchmark has the pairs that it was run in' % (min(counts), max(counts))
 
 
 def main(argv):
@@ -767,6 +800,9 @@ def main(argv):
     ap.add_argument('--stack-offsets', type=parse_cpus, default=[], metavar='N[,N...]',
                     help='with --run: how far down the stack the benchmark functions are called, in bytes. A '
                          'round uses the next of them, for both programs: their --benchmark_stack_offset')
+    ap.add_argument('--confirm', type=int, default=0, metavar='N',
+                    help='with --run: run the benchmarks that fail in N pairs more, and judge them over all of '
+                         'their pairs. A difference between the harnesses is in every one of those too')
     ap.add_argument('--cpus', type=parse_cpus, default=[], metavar='N[,N...]',
                     help='pin the programs to these CPUs: one for single-threaded suites, as many as threads otherwise')
     ap.add_argument('--high-priority', action='store_true', help='Windows: run the programs at high priority')
@@ -789,6 +825,8 @@ def main(argv):
 
     if args.self_test:
         return self_test()
+    if args.confirm < 0 or (args.confirm > 0 and not args.run):
+        ap.error('--confirm takes a number of rounds, and needs --run: it runs the programs again')
 
     names = tuple(args.labels) if args.labels else (
         'ib-bench', 'ib-bench (another build)' if args.control else 'ib-bench-upstream')
@@ -806,6 +844,8 @@ def main(argv):
                 ', the next of each in every pair' if max(len(args.ib_exe), len(args.upstream_exe)) > 1 else '')),
             ('Stack', ('moved down by %s bytes, the next in every pair'
                        % ', '.join(str(n) for n in args.stack_offsets)) if args.stack_offsets else 'where it is'),
+            ('Failures', ('a benchmark that fails over these pairs is run in %d more, and judged over all of its '
+                          'pairs' % args.confirm) if args.confirm > 0 else 'judged over these pairs'),
             ('Repetitions', '%d per run, of at least %g s each, after %g s of warm-up'
              % (args.repetitions, args.min_time, args.warmup)),
             ('Pinned to', ('CPU ' + ', '.join(str(c) for c in args.cpus)) if args.cpus else 'nothing'),
@@ -817,7 +857,6 @@ def main(argv):
         if len(args.ib) != len(args.upstream):
             ap.error('--ib and --upstream take the same number of files: the k-th of each are a pair')
         ib_paths, upstream_paths = args.ib, args.upstream
-        protocol += [('Pairs', '%d' % len(ib_paths))]
     protocol += [('Note', note) for note in args.note]
 
     thresholds, thresholds_path = load_thresholds(args.thresholds)
@@ -825,6 +864,9 @@ def main(argv):
     upstream_runs = [load_results(p, args.metric) for p in upstream_paths]
     rows = compare(ib_runs, upstream_runs, thresholds)
     empty = check_empty(rows, thresholds)
+    if not args.run:
+        # files need not have the same benchmarks: the later rounds of --confirm have the ones that failed
+        protocol.insert(1, ('Pairs', pairs_line([len(r['pairs']) for r in rows], len(ib_paths))))
 
     regressions = None
     if args.baseline:
@@ -962,6 +1004,25 @@ def self_test():
     # the pairs on both sides, and within over all of them
     row = one([130.0, 70.0, 100.0], [100.0, 100.0, 100.0])
     assert row['verdict'] == PASS and row['within'] == '1 of 3' and is_apart(row), row
+
+    # More pairs, which is what --confirm gets for a failure. A difference that is in every one of them stays a
+    # finding, and one that the first four agreed on by chance is none.
+    row = one([2600.0] * 4 + [2610.0] * 8, [2000.0] * 12)
+    assert row['verdict'] == FAIL and row['within'] == '0 of 12', row
+    row = one([2600.0] * 4 + [2000.0] * 8, [2000.0] * 12)
+    assert row['verdict'] == UNSTABLE and 'within it in 8 of 12' in row['note'], row
+    row = one([2600.0] * 2 + [2000.0] * 10, [2000.0] * 12)
+    assert row['verdict'] == PASS and row['within'] == '10 of 12', row
+    # The rounds of --confirm have the benchmarks that failed and no others: a benchmark has the pairs that it
+    # was run in.
+    first = [run([('a', around(2600.0), None), ('b', around(2000.0), None)])]
+    again = [run([('a', around(2000.0), None)])]
+    level = [run([('a', around(2000.0), None), ('b', around(2000.0), None)])]
+    by_name = {r['name']: r for r in compare(first + again, level + again, t)}
+    assert len(by_name['a']['pairs']) == 2 and len(by_name['b']['pairs']) == 1, by_name
+    assert by_name['a']['verdict'] == UNSTABLE and by_name['b']['verdict'] == PASS, by_name
+    assert pairs_line([4, 4, 4], 4) == '4' and pairs_line([], 3) == '3'
+    assert pairs_line([4, 12, 4], 12) == '4 to 12: a benchmark has the pairs that it was run in'
 
     # a pair in which one run scatters does not count, and on several threads it is the end of it
     noisy_first = [run([('c/threads:4', [100.0, 150.0, 60.0], None), ('c', [100.0, 150.0, 60.0], None)]),
