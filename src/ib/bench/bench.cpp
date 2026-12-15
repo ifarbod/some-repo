@@ -7,6 +7,7 @@
 
 #include "ib/bench/bench.hpp"
 
+#include "ib/bench/complexity.hpp"
 #include "ib/bench/runner.hpp"
 #include "ib/env.hpp"
 #include "ib/fs.hpp"
@@ -85,15 +86,69 @@ void run_benchmarks(Slice<const Instance> benchmarks, const RunOptions& opts, Co
     if (display_reporter.report_context(context) &&
         (file_reporter == nullptr || file_reporter->report_context(context)))
     {
+        // The runs of a family that asked for a complexity fit are kept until the last of them is done. The
+        // families and their runs are counted before anything runs: a record must not move once a runner
+        // points at it.
+        struct FamilyReports
+        {
+            i64 family_index;
+            PerFamilyRunReports reports;
+        };
+        auto per_family = Vec<FamilyReports>{};
+
+        const auto reports_for_family_of = [&](const Instance& benchmark) -> PerFamilyRunReports*
+        {
+            if (benchmark.complexity() == BigO::None)
+            {
+                return nullptr;
+            }
+            for (auto& family : per_family)
+            {
+                if (family.family_index == benchmark.family_index())
+                {
+                    return &family.reports;
+                }
+            }
+            return nullptr;
+        };
+
         for (const auto& benchmark : benchmarks)
         {
-            auto runner = Runner{benchmark, opts, nullptr};
+            if (benchmark.complexity() == BigO::None)
+            {
+                continue;
+            }
+            if (reports_for_family_of(benchmark) == nullptr)
+            {
+                per_family.push(FamilyReports{benchmark.family_index(), PerFamilyRunReports{}});
+            }
+            reports_for_family_of(benchmark)->num_runs_total += Runner{benchmark, opts, nullptr}.num_repeats();
+        }
+
+        for (const auto& benchmark : benchmarks)
+        {
+            auto* const reports_for_family = reports_for_family_of(benchmark);
+
+            auto runner = Runner{benchmark, opts, reports_for_family};
             while (runner.has_repeats_remaining())
             {
                 runner.do_one_repetition();
             }
 
-            const auto run_results = runner.take_results();
+            auto run_results = runner.take_results();
+
+            // the last run of a family is what its complexity fit was waiting for
+            if (reports_for_family != nullptr &&
+                reports_for_family->num_runs_done == reports_for_family->num_runs_total)
+            {
+                auto fit = bench::compute_big_o(reports_for_family->runs.as_slice());
+                for (auto& run : fit)
+                {
+                    run_results.aggregates_only.push(mem::move(run));
+                }
+                reports_for_family->runs.clear();
+            }
+
             report(display_reporter, file_reporter, run_results);
         }
     }
