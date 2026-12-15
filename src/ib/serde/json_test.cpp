@@ -165,4 +165,98 @@ IB_TEST(serde_map)
     }
 }
 
+IB_TEST(serde_nested)
+{
+    // arrays in an array: [[1, 2], [], [3]]
+    {
+        auto rows = Vec<Vec<i32>>{};
+        rows.push(Vec<i32>{});
+        rows[0].push(1);
+        rows[0].push(2);
+        rows.push(Vec<i32>{});
+        rows.push(Vec<i32>{});
+        rows[2].push(3);
+        ib::assert_eq(json::to_string(rows), "[[1, 2], [], [3]]");
+
+        auto des = Deserializer::from_str("[[1,2],[],[3]]");
+        const auto read = Vec<Vec<i32>>::deserialize(des).unwrap();
+
+        ib::assert_eq(read.len(), 3U);
+        ib::assert_eq(read[0].len(), 2U);
+        ib::assert_eq(read[0][0], 1);
+        ib::assert_eq(read[0][1], 2);
+        ib::assert_eq(read[1].len(), 0U);
+        ib::assert_eq(read[2].len(), 1U);
+        ib::assert_eq(read[2][0], 3);
+    }
+
+    // three deep
+    {
+        auto des = Deserializer::from_str("[[[1],[2,3]],[[4]]]");
+        const auto read = Vec<Vec<Vec<i32>>>::deserialize(des).unwrap();
+
+        ib::assert_eq(read.len(), 2U);
+        ib::assert_eq(read[0].len(), 2U);
+        ib::assert_eq(read[0][1][1], 3);
+        ib::assert_eq(read[1][0][0], 4);
+    }
+
+    // arrays in an object
+    {
+        auto des = Deserializer::from_str(R"({"a":[1,2],"b":[],"c":[3]})");
+        const auto read = collections::HashMap<String, Vec<i32>>::deserialize(des).unwrap();
+
+        ib::assert_eq(read.len(), 3U);
+        ib::assert_eq(read.get(Str{"a"})->len(), 2U);
+        ib::assert_eq(read.get(Str{"b"})->len(), 0U);
+        ib::assert_eq((*read.get(Str{"c"}))[0], 3);
+    }
+
+    // objects in an array
+    {
+        auto des = Deserializer::from_str(R"([{"a":1},{},{"b":2,"c":3}])");
+        const auto read = Vec<collections::HashMap<String, i32>>::deserialize(des).unwrap();
+
+        ib::assert_eq(read.len(), 3U);
+        ib::assert_eq(read[0].get(Str{"a"}), Option{1});
+        ib::assert_eq(read[1].len(), 0U);
+        ib::assert_eq(read[2].get(Str{"c"}), Option{3});
+    }
+
+    // objects in an object
+    {
+        auto des = Deserializer::from_str(R"({"x":{"a":1},"y":{"b":2}})");
+        const auto read = collections::HashMap<String, collections::HashMap<String, i32>>::deserialize(des).unwrap();
+
+        ib::assert_eq(read.len(), 2U);
+        ib::assert_eq(read.get(Str{"x"})->get(Str{"a"}), Option{1});
+        ib::assert_eq(read.get(Str{"y"})->get(Str{"b"}), Option{2});
+    }
+}
+
+IB_TEST(serde_reads_the_closing_bracket)
+{
+    // what follows an array or an object is what follows it, not its own last character
+    {
+        auto des = Deserializer::from_str("[1,2] true");
+        ib::assert_eq(Vec<i32>::deserialize(des).unwrap().len(), 2U);
+        ib::assert_eq(des.deserialize_bool().ok(), Option{true});
+    }
+    {
+        auto des = Deserializer::from_str(R"({"a":1} false)");
+        ib::assert_eq((collections::HashMap<String, i32>::deserialize(des).unwrap().len()), 1U);
+        ib::assert_eq(des.deserialize_bool().ok(), Option{false});
+    }
+
+    // an array that is not closed is an error, in whichever array it is
+    {
+        auto des = Deserializer::from_str("[[1,2],[3");
+        ib::assert_(Vec<Vec<i32>>::deserialize(des).is_err(), "the inner array has no end");
+    }
+    {
+        auto des = Deserializer::from_str("[[1,2],[3]");
+        ib::assert_(Vec<Vec<i32>>::deserialize(des).is_err(), "the outer array has no end");
+    }
+}
+
 }  // namespace ib::serde::json::test

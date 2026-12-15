@@ -522,6 +522,9 @@ auto Deserializer::DeserializeSeq::next_imp() -> Result<bool>
     _TRY(tok_res);
     if (const auto tok = tok_res.unwrap_unchecked(); tok == Token::ArrayEnd)
     {
+        // The bracket is read here, not left for whoever reads on: an array inside of another one would
+        // otherwise end the outer one with its own bracket.
+        _TRY(m_des.read_tok(Token::ArrayEnd));
         m_finished = true;
         return false;
     }
@@ -561,6 +564,8 @@ auto Deserializer::DeserializeObj::next_imp() -> Result<bool>
     _TRY(tok_res);
     if (const auto tok = tok_res.unwrap_unchecked(); tok == Token::ObjectEnd)
     {
+        // read here for the same reason as the bracket of an array
+        _TRY(m_des.read_tok(Token::ObjectEnd));
         m_finished = true;
         return false;
     }
