@@ -171,6 +171,14 @@ inline void spend_iteration()
     golden::spend(ITERATION_TIME, ITERATION_TIME);
 }
 
+// what a reporter is told about the runs of an instance before it gets them
+struct RunConfig
+{
+    f64 min_time;
+    bool has_explicit_iters;
+    IterationCount iters;
+};
+
 // Hands everything to a console, a JSON and a CSV reporter at once, as the reporter of upstream's output tests
 // does, and keeps a copy of every report.
 struct FanOut
@@ -179,6 +187,7 @@ struct FanOut
     JsonReporter json;
     CsvReporter csv;
     Vec<Run>* runs;
+    Vec<RunConfig>* configs;
 
 public:
     auto report_context(const Context& context) -> bool
@@ -188,6 +197,11 @@ public:
         const auto csv_ok = csv.report_context(context);
         ib::assert_(console_ok == json_ok && json_ok == csv_ok, "the reporters disagree about the context");
         return console_ok;
+    }
+
+    void report_runs_config(f64 min_time, bool has_explicit_iters, IterationCount iters)
+    {
+        configs->push(RunConfig{min_time, has_explicit_iters, iters});
     }
 
     void report_runs(Slice<const Run> reports)
@@ -232,6 +246,9 @@ class Suite
     String m_dump;
     bool m_dumped = false;
 
+    // the benchmarks that are run: the ones of `reg`, unless `use` named others
+    const Registry* m_registry = nullptr;
+
 public:
     // the benchmarks of the suite: register them before `run`
     Registry reg;
@@ -249,12 +266,31 @@ public:
     // every report the reporters were handed, in order
     Vec<Run> runs;
 
+    // what the reporters were told about the runs of every instance, in order
+    Vec<RunConfig> configs;
+
+    // how many benchmarks the run says it ran
+    usize ran = 0;
+
+    // What the run told the user besides its reports. A run that ran something has nothing to say, `run` sees
+    // to that: this is what a run that selected no benchmark says about it.
+    String remarks;
+
 public:
     // `name` is the name of the expected reports: `<name>_golden.inc`
     explicit Suite(Str name) : m_name{String::from(name)} {}
 
+    // A suite without expected reports, for a test that runs benchmarks and checks what they did. It writes
+    // nothing out for the oracle.
+    Suite() = default;
+
     Suite(const Suite&) = IB_DECL_DELETE("the reporters of a run write into the suite");
     Suite& operator=(const Suite&) = IB_DECL_DELETE("the reporters of a run write into the suite");
+
+    // Runs the benchmarks of `registry` instead of the ones of `reg`: for benchmarks that the macros registered.
+    // A test file points the macros at a registry of its own with IB_BENCH_REGISTRY, because the registry of
+    // the process is the one of every test file in the binary.
+    void use(const Registry& registry) { m_registry = &registry; }
 
     // Gives a curve that a benchmark of the suite passes to `complexity` a name. A function cannot be written
     // down for the oracle, a name can: the oracle has a curve of the same name.
@@ -289,16 +325,20 @@ public:
             JsonReporter{Sink{json_out}},
             CsvReporter{Sink{csv_out}, Sink{csv_err}},
             &runs,
+            &configs,
         };
-        auto remarks = String{};
-        bench::run_specified_benchmarks(
-            options, reg, m_machine.context(), Dyn<Reporter>{fan_out}, nullptr, Sink{remarks});
-        ib::assert_eq(remarks, Str{""});
+        remarks.clear();
+        ran = bench::run_specified_benchmarks(
+            options, this->registry(), m_machine.context(), Dyn<Reporter>{fan_out}, nullptr, Sink{remarks});
+        if (ran > 0)
+        {
+            ib::assert_eq(remarks, Str{""});
+        }
 
         detail::suite_is_running() = false;
 
         const auto dump_dir = env::var("IB_BENCH_GOLDEN_DUMP");
-        if (!dump_dir.is_empty())
+        if (!dump_dir.is_empty() && !m_name.is_empty())
         {
             const auto file_name = string::format("{}.runs", m_name);
             const auto path = fs::Path{dump_dir.as_str()}.join(file_name.as_str());
@@ -322,6 +362,64 @@ public:
         return runs[0];
     }
 
+    // The names of the instances the registry of the suite expands to, in order, written the way upstream
+    // writes them. This port tells benchmarks that were registered under one name apart with "#1", "#2", which
+    // upstream does not: the suffix is left out here, so that the list can be compared with upstream's.
+    auto upstream_names() const -> Vec<String>
+    {
+        auto instances = Vec<Instance>{};
+        auto err = String{};
+        ib::assert_(this->registry().find(instances, err, options.time_unit, Filter::parse(options.filter.as_str())),
+            "the registry expands");
+
+        auto res = Vec<String>{};
+        for (const auto& instance : instances)
+        {
+            auto name = instance.name().clone();
+            if (const auto hash = name.function_name.as_str().rfind('#'))
+            {
+                // only a suffix that is all digits is one of ours
+                const auto function = name.function_name.as_str();
+                auto digits_only = *hash + 1 < function.len();
+                for (auto i = *hash + 1; i < function.len(); ++i)
+                {
+                    digits_only = digits_only && function[i] >= '0' && function[i] <= '9';
+                }
+                if (digits_only)
+                {
+                    name.function_name = String::from(function[{0, *hash}]);
+                }
+            }
+            res.push(name.str());
+        }
+        return res;
+    }
+
+    // Compares the names of the instances with the ones upstream lists for the same registrations. Where a
+    // benchmark runs on a thread per CPU, upstream's list has the number of CPUs of the machine it was made on;
+    // `expected` has "{cpus}" there, which stands for the number of this machine.
+    void expect_upstream_names(Slice<const Str> expected, ib::test::Loc loc = ib::test::Loc::current()) const
+    {
+        const auto cpus = string::format("{}", cmp::max(CpuInfo::get().num_cpus, 1));
+        const auto names = this->upstream_names();
+        for (auto i = usize{0}; i < cmp::min(names.len(), expected.len()); ++i)
+        {
+            auto want = String{};
+            auto rest = expected[i];
+            while (const auto pos = rest.find("{cpus}"))
+            {
+                want.push_str(rest[{0, *pos}]);
+                want.push_str(cpus.as_str());
+                rest = rest[{*pos + 6, $}];
+            }
+            want.push_str(rest);
+
+            ib::assert_(
+                names[i] == want, "instance {} is `{}`, upstream has `{}` there (from {})", i, names[i], want, loc);
+        }
+        ib::assert_eq(names.len(), expected.len(), loc);
+    }
+
     // how many reports are called `name`
     auto count(Str name) const -> usize
     {
@@ -340,6 +438,7 @@ public:
     // nothing when the results were written out for the oracle: the expected reports are about to be made.
     void expect(Text console, Text json, Text csv, ib::test::Loc loc = ib::test::Loc::current()) const
     {
+        ib::assert_(!m_name.is_empty(), "golden::Suite: a suite without a name has no expected reports");
         if (m_dumped)
         {
             return;
@@ -352,6 +451,8 @@ public:
     }
 
 private:
+    auto registry() const -> const Registry& { return m_registry != nullptr ? *m_registry : reg; }
+
     // how the complexity of an instance is written down for the oracle
     auto complexity_id(const Instance& instance) const -> String
     {
