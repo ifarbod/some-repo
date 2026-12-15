@@ -331,6 +331,18 @@ auto parse_options(Slice<const Str> args) -> Result<Options, String>
             continue;
         }
 
+        if (const auto v = flag_value(arg, "benchmark_stack_offset", false))
+        {
+            const auto bytes = parse_int32(*v);
+            if (bytes.is_none() || *bytes < 0 || usize(*bytes) > MAX_STACK_OFFSET)
+            {
+                return expected("benchmark_stack_offset",
+                    string::format("a number of bytes from 0 to {}", MAX_STACK_OFFSET).as_str(), *v);
+            }
+            opts.run.stack_offset = usize(*bytes);
+            continue;
+        }
+
         if (flag_value(arg, "help", true).is_some())
         {
             opts.help = true;
@@ -360,6 +372,7 @@ auto usage(Str program) -> String
         "[--benchmark_counters_tabular={true|false}]",
         "[--benchmark_context=<key>=<value>,...]",
         "[--benchmark_time_unit={ns|us|ms|s}]",
+        "[--benchmark_stack_offset=<bytes>]",
     };
 
     auto res = String{};

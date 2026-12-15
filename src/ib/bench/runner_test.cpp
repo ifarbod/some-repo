@@ -6,6 +6,26 @@
 #include "ib/bench/testing.hpp"
 #include "ib/test/test.hpp"
 
+#if COMPILER(MSVC) && !COMPILER(CLANG)
+// _AddressOfReturnAddress
+#include <intrin.h>
+#endif
+
+// AddressSanitizer puts red zones around a block that is taken off the stack at run time, so the block is larger
+// than what was asked for, and by how much depends on its size.
+// NOLINTBEGIN(cppcoreguidelines-macro-usage)
+#if defined(__SANITIZE_ADDRESS__)
+#define IB_BENCH_TEST_PADS_THE_STACK 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define IB_BENCH_TEST_PADS_THE_STACK 1
+#endif
+#endif
+#ifndef IB_BENCH_TEST_PADS_THE_STACK
+#define IB_BENCH_TEST_PADS_THE_STACK 0
+#endif
+// NOLINTEND(cppcoreguidelines-macro-usage)
+
 // The runner is tested on a clock that only moves when a benchmark body moves it. One iteration takes exactly
 // TICK seconds, a power of two, so every sum below is exact and the iteration counts the runner settles on are
 // the same on every machine.
@@ -29,6 +49,9 @@ struct Probe
     i32 setups = 0;
     i32 teardowns = 0;
     i64 setup_range = 0;
+
+    // where the frame of `body_frame` was
+    usize frame = 0;
 };
 
 static auto probe() -> Probe&
@@ -56,6 +79,7 @@ public:
         p.setups = 0;
         p.teardowns = 0;
         p.setup_range = 0;
+        p.frame = 0;
     }
 
     RunnerHarness(const RunnerHarness&) = IB_DECL_DELETE("the options point at the fake clock of this harness");
@@ -595,6 +619,65 @@ IB_TEST(runner_leaves_skipped_runs_out_of_the_family)
     ib::assert_eq(family.num_runs_done, 1);
     ib::assert_eq(family.runs.len(), 0U);
 }
+
+// MARK: the position of the stack
+
+// says where its frame is
+static void body_frame(State& state)
+{
+#if COMPILER(GCC) || COMPILER(CLANG)
+    probe().frame = reinterpret_cast<usize>(__builtin_frame_address(0));
+#else
+    probe().frame = reinterpret_cast<usize>(_AddressOfReturnAddress());
+#endif
+    for (auto _ : state)
+    {
+        probe().clock->advance(TICK);
+    }
+}
+
+// where the frame of a benchmark function is when the stack offset is `offset`
+static auto frame_at(usize offset) -> usize
+{
+    auto h = RunnerHarness{};
+    h.opts.stack_offset = offset;
+    h.reg.add("frame", body_frame).iterations(1);
+    static_cast<void>(h.run());
+    ib::assert_(probe().frame != 0, "the benchmark ran");
+    return probe().frame;
+}
+
+IB_TEST(runner_moves_the_frame_of_a_benchmark_down_the_stack)
+{
+    const auto base = frame_at(0);
+
+    // the same call again is at the same place
+    ib::assert_eq(frame_at(0), base);
+
+    const usize offsets[] = {64, 128, 1024, MAX_STACK_OFFSET};
+    for (const auto offset : offsets)
+    {
+        const auto frame = frame_at(offset);
+        ib::assert_(frame < base, "an offset of {} moves the frame down: {} against {}", offset, frame, base);
+
+        // By the offset, and by what a sanitizer puts around a block on the stack: not by more than that.
+        const auto moved = base - frame;
+        ib::assert_(moved >= offset && moved < offset + 256, "an offset of {} moved the frame by {}", offset, moved);
+    }
+}
+
+#if !IB_BENCH_TEST_PADS_THE_STACK
+IB_TEST(runner_moves_the_frame_by_the_offset_exactly)
+{
+    // every place a frame can have relative to a cache line, which is what the offset is for
+    const auto base = frame_at(0);
+    const usize offsets[] = {16, 32, 48, 64, 4080};
+    for (const auto offset : offsets)
+    {
+        ib::assert_eq(base - frame_at(offset), offset);
+    }
+}
+#endif
 
 // MARK: report modes
 

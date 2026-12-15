@@ -111,6 +111,15 @@ auto parse_bench_min_time(Str value) -> Option<BenchTime>;
 // the least time a repetition runs for when nothing else is said, in seconds
 constexpr f64 DEFAULT_MIN_TIME = 0.5;
 
+// The most that `--benchmark_stack_offset` moves the frames of the benchmark functions down the stack: a page,
+// which covers every place a frame can have relative to a cache line and to a page.
+//
+// A `State` is aligned to a cache line, so the frame of the runner that holds it is, and a benchmark function is
+// always called from the same place relative to the cache lines, whatever the stack looks like above. A loop
+// that writes to its frame can run a tenth faster or slower for that place alone. The offset is how to see what
+// the place is worth, see docs/BENCHMARKING.md.
+constexpr usize MAX_STACK_OFFSET = 4096;
+
 class Instance;
 struct RunResults;
 
@@ -131,6 +140,9 @@ struct RunOptions
     i32 repetitions = 1;
     bool report_aggregates_only = false;
     bool display_aggregates_only = false;
+
+    // How many bytes further down the stack the frames of the benchmark functions are, see `MAX_STACK_OFFSET`.
+    usize stack_offset = 0;
 
     // the clocks the runs are timed with, a test passes a clock of its own here
     Clock clock = Clock::system();
@@ -247,6 +259,8 @@ class Runner
 
     // kept between repetitions: only the first one has to search for it
     IterationCount m_iters;
+
+    usize m_stack_offset;
 
     Clock m_clock;
 

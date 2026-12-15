@@ -93,6 +93,7 @@ IB_TEST(cli_defaults)
     ib::assert_(!opts.counters_tabular, "counters follow the row");
     ib::assert_(opts.time_unit == TimeUnit::Nanosecond, "nanoseconds");
     ib::assert_eq(opts.context.len(), 0U);
+    ib::assert_eq(opts.run.stack_offset, usize{0});
 }
 
 IB_TEST(cli_list_tests)
@@ -273,6 +274,18 @@ IB_TEST(cli_context_keeps_the_first_value_of_a_key)
     }
 }
 
+IB_TEST(cli_stack_offset)
+{
+    ib::assert_eq(parse_one("--benchmark_stack_offset=0").run.stack_offset, usize{0});
+    ib::assert_eq(parse_one("--benchmark_stack_offset=48").run.stack_offset, usize{48});
+
+    // any number of bytes will do, the stack rounds it up to what it is aligned to
+    ib::assert_eq(parse_one("--benchmark_stack_offset=7").run.stack_offset, usize{7});
+
+    // a page is the most
+    ib::assert_eq(parse_one("--benchmark_stack_offset=4096").run.stack_offset, MAX_STACK_OFFSET);
+}
+
 IB_TEST(cli_help)
 {
     ib::assert_(parse_one("--help").help, "--help asks for the flags");
@@ -296,6 +309,7 @@ IB_TEST(cli_all_flags_together)
         "--benchmark_counters_tabular",
         "--benchmark_time_unit=us",
         "--benchmark_context=branch=main",
+        "--benchmark_stack_offset=32",
     };
     const auto opts = parse(args);
 
@@ -315,6 +329,7 @@ IB_TEST(cli_all_flags_together)
     ib::assert_(opts.counters_tabular, "counters in columns");
     ib::assert_(opts.time_unit == TimeUnit::Microsecond, "microseconds");
     ib::assert_eq(opts.context.len(), 1U);
+    ib::assert_eq(opts.run.stack_offset, usize{32});
 }
 
 IB_TEST(cli_the_last_value_of_a_flag_wins)
@@ -435,6 +450,21 @@ IB_TEST(cli_rejects_a_malformed_context)
     ib::assert_(parse_error("--benchmark_context=a=b=c").starts_with(expected), "a pair with two '='");
 }
 
+IB_TEST(cli_rejects_a_bad_stack_offset)
+{
+    ib::assert_eq(parse_error("--benchmark_stack_offset=far"),
+        Str{"The value of flag --benchmark_stack_offset is expected to be a number of bytes from 0 to 4096, but "
+            "actually has value \"far\"."});
+
+    const auto expected = Str{"The value of flag --benchmark_stack_offset is expected to be a number of bytes"};
+    ib::assert_(parse_error("--benchmark_stack_offset=-16").starts_with(expected), "the stack does not move up");
+    ib::assert_(parse_error("--benchmark_stack_offset=4097").starts_with(expected), "more than a page");
+    ib::assert_(parse_error("--benchmark_stack_offset=").starts_with(expected), "no offset at all");
+    ib::assert_(parse_error("--benchmark_stack_offset=1.5").starts_with(expected), "a fraction");
+    ib::assert_(parse_error("--benchmark_stack_offset=16b").starts_with(expected), "an offset with a suffix");
+    ib::assert_(parse_error("--benchmark_stack_offset=99999999999").starts_with(expected), "an overflow");
+}
+
 IB_TEST(cli_stops_at_the_first_bad_flag)
 {
     const Str args[] = {"--benchmark_repetitions=3", "--nope", "--benchmark_format=xml"};
@@ -464,6 +494,7 @@ IB_TEST(cli_usage_names_every_flag)
         "--benchmark_counters_tabular",
         "--benchmark_context",
         "--benchmark_time_unit",
+        "--benchmark_stack_offset",
     };
     for (const auto flag : flags)
     {
@@ -478,8 +509,9 @@ IB_TEST(cli_usage_lines_up_under_the_program_name)
     ib::assert_(text.starts_with("bench [--benchmark_list_tests={true|false}]\n"
                                  "      [--benchmark_filter=<substring>|<glob>]\n"),
         "the flags line up: {}", text);
-    ib::assert_(
-        text.ends_with("      [--benchmark_time_unit={ns|us|ms|s}]\n"), "the last line ends the text: {}", text);
+    ib::assert_(text.ends_with("      [--benchmark_time_unit={ns|us|ms|s}]\n"
+                               "      [--benchmark_stack_offset=<bytes>]\n"),
+        "the last lines end the text: {}", text);
 }
 
 }  // namespace ib::bench::test

@@ -29,7 +29,7 @@ build measures the assertions of the library. Link time optimization lets the
 compiler see from a benchmark into the library and back, and then what is
 measured is no longer the function a program would call.
 
-`ib-bench` takes the flags of Google Benchmark:
+`ib-bench` takes the flags of Google Benchmark, and one of its own:
 
 | Flag | |
 | --- | --- |
@@ -46,6 +46,7 @@ measured is no longer the function a program would call.
 | `--benchmark_counters_tabular` | a column per user counter |
 | `--benchmark_context=<key>=<value>,...` | lines to add to the context of the report |
 | `--benchmark_time_unit=ns\|us\|ms\|s` | the unit for benchmarks that do not say theirs |
+| `--benchmark_stack_offset=<bytes>` | call the benchmark functions with their frames that much further down the stack, 0 to 4096. Default 0. What it is for is under [the protocol](#the-protocol) |
 
 A flag that is not in the table, or a value that a flag does not take, prints
 the reason and the usage, and the program exits with 1.
@@ -495,6 +496,9 @@ list says otherwise.
 - Not there: `--benchmark_dry_run`, `--benchmark_enable_random_interleaving`,
   `--benchmark_perf_counters`, `--v`, and with them random interleaving, perf
   counters, the memory manager and the profiler manager.
+- One flag more: `--benchmark_stack_offset`. Both harnesses keep their state
+  at a multiple of 64 bytes, and with it the frame that calls the benchmark
+  function. Upstream has no way to move what comes below.
 - A flag that is not known, or a value that is not valid, ends the program
   with 1 after the reason and the usage. Upstream exits with 0 for some of
   them.

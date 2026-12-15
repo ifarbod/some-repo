@@ -44,6 +44,7 @@ enum class ColorMode
 //   --benchmark_counters_tabular[=true|false]        print user counters as columns
 //   --benchmark_time_unit=ns|us|ms|s                 the unit of benchmarks that do not set one
 //   --benchmark_context=<key>=<value>[,...]          add lines to the context of the report, can be repeated
+//   --benchmark_stack_offset=<bytes>                 move the frames of the benchmark functions down the stack
 //   --help                                           print the flags
 struct Options
 {

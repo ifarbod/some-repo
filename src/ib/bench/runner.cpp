@@ -10,6 +10,10 @@
 #include "ib/bench/stats.hpp"
 #include "ib/thread/join_handle.hpp"
 
+#if COMPILER(MSVC) && !COMPILER(CLANG)
+#include <malloc.h>
+#endif
+
 namespace ib::bench
 {
 
@@ -226,15 +230,42 @@ static auto create_run_report(
     return report;
 }
 
+// Calls the benchmark function with a block of `offset` bytes between the frame of the runner and its own. The
+// frame of the runner ends at a multiple of 64 bytes, because it holds a `State`. Without the block the frame
+// of a benchmark function begins at the same place relative to the cache lines in every run, and the block is
+// what moves it: by `offset` exactly, for an offset that is a multiple of the alignment of the stack.
+//
+// A function of its own, and not inlined: the runner then calls every benchmark function from here, whatever
+// the offset, and the frames of two offsets differ by nothing but the block.
+#if COMPILER(GCC) || COMPILER(CLANG)
+[[gnu::noinline]]
+#elif COMPILER(MSVC)
+__declspec(noinline)
+#endif
+static void run_at_stack_offset(const Benchmark& benchmark, State& st, usize offset)
+{
+    // one byte more than the offset, so that the block is never empty
+#if COMPILER(GCC) || COMPILER(CLANG)
+    auto* block = static_cast<volatile char*>(__builtin_alloca(offset + 1));
+#else
+    auto* block = static_cast<volatile char*>(_alloca(offset + 1));
+#endif
+    block[0] = 0;
+    benchmark.run(st);
+    // The block is written to after the call as well. A call that is the last thing a function does can be made
+    // a jump, and the block would be given back before it.
+    block[offset] = 0;
+}
+
 // Runs one thread of the benchmark for `iters` iterations and adds what it measured to the results the threads
 // of the run share.
-static void run_in_thread(
-    const Instance& b, IterationCount iters, i32 thread_id, ThreadManager& manager, const Clock& clock)
+static void run_in_thread(const Instance& b, IterationCount iters, i32 thread_id, ThreadManager& manager,
+    const Clock& clock, usize stack_offset)
 {
     auto timer = ThreadTimer{clock, b.measure_process_cpu_time()};
 
     auto st = State{b.name().function_name.as_str(), iters, b.args(), thread_id, b.threads(), &timer, &manager};
-    b.benchmark().run(st);
+    run_at_stack_offset(b.benchmark(), st, stack_offset);
 
     if (!(st.skipped() || st.iterations() >= st.max_iterations()))
     {
@@ -289,8 +320,12 @@ Runner::Runner(const Instance& b, const RunOptions& opts, PerFamilyRunReports* r
     , m_repeats{b.repetitions() != 0 ? b.repetitions() : opts.repetitions}
     , m_has_explicit_iteration_count{b.iterations() != 0 || opts.min_time.tag == BenchTime::Tag::Iters}
     , m_iters{m_has_explicit_iteration_count ? compute_iters(b, opts.min_time) : 1}
+    , m_stack_offset{opts.stack_offset}
     , m_clock{opts.clock}
 {
+    ib::assert_(m_stack_offset <= MAX_STACK_OFFSET, "Runner: stack_offset(={}) must be at most {}", m_stack_offset,
+        MAX_STACK_OFFSET);
+
     m_results.display_report_aggregates_only = opts.report_aggregates_only || opts.display_aggregates_only;
     m_results.file_report_aggregates_only = opts.report_aggregates_only;
 
@@ -313,9 +348,10 @@ auto Runner::do_n_iterations() -> IterationResults
         auto others = thread::Scope{};
         for (auto thread_id = 1; thread_id < m_b->threads(); ++thread_id)
         {
-            others.spawn([this, thread_id, &manager] { run_in_thread(*m_b, m_iters, thread_id, manager, m_clock); });
+            others.spawn([this, thread_id, &manager]
+                { run_in_thread(*m_b, m_iters, thread_id, manager, m_clock, m_stack_offset); });
         }
-        run_in_thread(*m_b, m_iters, 0, manager, m_clock);
+        run_in_thread(*m_b, m_iters, 0, manager, m_clock, m_stack_offset);
     }
 
     auto i = IterationResults{};
