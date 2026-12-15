@@ -120,6 +120,15 @@ because nothing here reads a locale, and `internal_threading_test` and
 within a tolerance. The choice of clocks that those two are about is tested in
 `runner_threads_test.cpp`, on clocks that the test moves.
 
+### The comparison project
+
+`tools/bench/compare` builds the benchmark suites of `ib` against Google
+Benchmark itself, to hold the port against its original. It fetches upstream at
+the pinned commit when it is configured; no source of upstream is in this
+repository. `tools/bench/compare/shim/ib/bench.hpp` is written for this
+repository and calls upstream's public API. The project is a development tool:
+it is not part of the xmake build and nothing of it is distributed with `ib`.
+
 ## EASTL
 
 - Copyright: "Copyright (c) 2019, Electronic Arts. All rights reserved."
