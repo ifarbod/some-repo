@@ -206,6 +206,17 @@ public:
     void clear() { m_entries.clear(); }
 
     auto clone() const -> UserCounters;
+
+public:
+    // Adds the values of `other` to the counters of the same name, and takes over the counters that are only in
+    // `other`. This is how the counters of the threads of a run are combined.
+    void increment(const UserCounters& other);
+
+    // Turns the raw values into the reported ones, as the flags of each counter say.
+    void finish(IterationCount iterations, f64 cpu_time, f64 num_threads);
+
+    // whether both hold counters of exactly the same names
+    auto same_names(const UserCounters& other) const -> bool;
 };
 
 // What a benchmark function is handed: the loop that is measured, the arguments of the instance being run, and

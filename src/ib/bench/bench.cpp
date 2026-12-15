@@ -7,6 +7,7 @@
 
 #include "ib/bench/bench.hpp"
 
+#include "ib/bench/runner.hpp"
 #include "ib/io/stdio.hpp"
 
 namespace ib::bench
@@ -54,15 +55,36 @@ auto run(i32 argc, const char* argv[]) -> i32
         io::eprint("{}", err);
     }
 
-    if (!list_tests)
+    if (list_tests)
     {
-        io::eprintln("ib-bench: running benchmarks arrives with the runner, pass --benchmark_list_tests to list them");
-        return 1;
+        for (const auto& instance : instances)
+        {
+            io::println("{}", instance.name().str());
+        }
+        return 0;
     }
 
+    const auto opts = RunOptions{};
     for (const auto& instance : instances)
     {
-        io::println("{}", instance.name().str());
+        auto runner = Runner{instance, opts, nullptr};
+        while (runner.has_repeats_remaining())
+        {
+            runner.do_one_repetition();
+        }
+
+        const auto results = runner.take_results();
+        for (const auto& report : results.non_aggregates)
+        {
+            if (report.skipped != Skipped::No)
+            {
+                const auto what = report.skipped == Skipped::WithError ? Str{"ERROR OCCURRED"} : Str{"SKIPPED"};
+                io::println("{}  {}: '{}'", report.benchmark_name(), what, report.skip_message);
+                continue;
+            }
+            io::println("{}  {} iterations  {.2} {}/op", report.benchmark_name(), report.iterations,
+                report.get_adjusted_real_time(), bench::time_unit_str(report.time_unit));
+        }
     }
     return 0;
 }

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // SPDX-FileCopyrightText: 2026 iFarbod
-// Modified: ported from Google Benchmark's src/mutex.h and src/thread_manager.h to the ib standard library
-// (no STL). See docs/THIRD_PARTY.md.
+// Modified: ported from Google Benchmark's src/benchmark_runner.h, src/mutex.h, src/thread_manager.h and the Run
+// type of include/benchmark/reporter.h to the ib standard library (no STL). See docs/THIRD_PARTY.md.
 
 #pragma once
 
@@ -80,6 +80,186 @@ public:
     auto start_stop_barrier() -> bool { return m_start_stop_barrier.wait(); }
 
     void notify_thread_complete() { m_start_stop_barrier.remove_thread(); }
+};
+
+// How long a benchmark runs for: a least time, or a fixed number of iterations. This is what
+// `--benchmark_min_time` holds.
+struct BenchTime
+{
+    enum class Tag
+    {
+        Unspecified,
+        Iters,
+        Time,
+    };
+
+    Tag tag = Tag::Unspecified;
+    IterationCount iters = 0;
+    f64 time = 0.0;
+
+public:
+    static auto of_time(f64 seconds) -> BenchTime { return BenchTime{Tag::Time, 0, seconds}; }
+
+    static auto of_iters(IterationCount n) -> BenchTime { return BenchTime{Tag::Iters, n, 0.0}; }
+};
+
+// Parses the value of `--benchmark_min_time`: "<float>s" is a time in seconds, "<integer>x" a number of
+// iterations. A float without a suffix is taken as seconds, as upstream still does. An empty value is a time of
+// zero. Returns nothing for a value that is neither.
+auto parse_bench_min_time(Str value) -> Option<BenchTime>;
+
+// the least time a repetition runs for when nothing else is said, in seconds
+constexpr f64 DEFAULT_MIN_TIME = 0.5;
+
+// What the runner takes from the command line. The defaults are the defaults of the flags.
+struct RunOptions
+{
+    BenchTime min_time = BenchTime::of_time(DEFAULT_MIN_TIME);
+    f64 min_warmup_time = 0.0;
+    i32 repetitions = 1;
+    bool report_aggregates_only = false;
+    bool display_aggregates_only = false;
+
+    // the clocks the runs are timed with, a test passes a clock of its own here
+    Clock clock = Clock::system();
+};
+
+// The result of one repetition of an instance, or an aggregate that was computed over the repetitions.
+struct Run
+{
+    enum class RunType
+    {
+        Iteration,
+        Aggregate,
+    };
+
+    BenchmarkName run_name;
+    i64 family_index = 0;
+    i64 per_family_instance_index = 0;
+    RunType run_type = RunType::Iteration;
+    String aggregate_name;
+    StatisticUnit aggregate_unit = StatisticUnit::Time;
+    String report_label;
+    Skipped skipped = Skipped::No;
+    String skip_message;
+
+    // the iterations of all the threads together
+    IterationCount iterations = 1;
+    i64 threads = 1;
+    i64 repetition_index = 0;
+    i64 repetitions = 0;
+    TimeUnit time_unit = TimeUnit::Nanosecond;
+
+    // seconds, over all the iterations
+    f64 real_accumulated_time = 0.0;
+    f64 cpu_accumulated_time = 0.0;
+
+    // the complexity the family asked for, and the N this run reported
+    bool use_real_time_for_initial_big_o = false;
+    BigO complexity = BigO::None;
+    BigOFunc complexity_lambda = nullptr;
+    ComplexityN complexity_n = 0;
+
+    // the aggregates the instance wants computed over its repetitions
+    Slice<const Statistics> statistics;
+
+    // set on the two reports a complexity fit produces
+    bool report_big_o = false;
+    bool report_rms = false;
+
+    UserCounters counters;
+
+public:
+    // the name of the instance, with "_<aggregate>" appended on an aggregate
+    auto benchmark_name() const -> String;
+
+    // the time of one iteration, in `time_unit`
+    auto get_adjusted_real_time() const -> f64;
+    auto get_adjusted_cpu_time() const -> f64;
+
+    auto clone() const -> Run;
+};
+
+// The runs of one family, collected for the complexity fit that follows its last instance.
+struct PerFamilyRunReports
+{
+    i32 num_runs_total = 0;
+    i32 num_runs_done = 0;
+    Vec<Run> runs;
+};
+
+// Everything one instance produced.
+struct RunResults
+{
+    Vec<Run> non_aggregates;
+    Vec<Run> aggregates_only;
+
+    bool display_report_aggregates_only = false;
+    bool file_report_aggregates_only = false;
+};
+
+// Runs one instance: finds an iteration count that takes long enough, runs the repetitions with it and collects
+// their reports.
+//
+// The count starts at one iteration. While a run comes out too short, the next one gets more: ten times as many
+// as long as the last run took under a tenth of the least time, after that as many as the last run's rate says
+// will take 1.4 times the least time. The run that is long enough is the one that is reported. Later
+// repetitions reuse its count.
+class Runner
+{
+    struct IterationResults
+    {
+        ThreadManager::Result results;
+        IterationCount iters = 0;
+        f64 seconds = 0.0;
+    };
+
+    RunResults m_results;
+
+    const Instance* m_b;
+    PerFamilyRunReports* m_reports_for_family;
+
+    f64 m_min_time;
+    f64 m_min_warmup_time;
+    bool m_warmup_done;
+    i32 m_repeats;
+    bool m_has_explicit_iteration_count;
+
+    i32 m_num_repetitions_done = 0;
+
+    // kept between repetitions: only the first one has to search for it
+    IterationCount m_iters;
+
+    Clock m_clock;
+
+public:
+    // `b` and `reports_for_family` (which may be null) must outlive the runner
+    Runner(const Instance& b, const RunOptions& opts, PerFamilyRunReports* reports_for_family);
+
+public:
+    auto num_repeats() const -> i32 { return m_repeats; }
+
+    auto has_repeats_remaining() const -> bool { return m_repeats != m_num_repetitions_done; }
+
+    void do_one_repetition();
+
+    // The reports of all the repetitions. Call it once, after the last repetition.
+    auto take_results() -> RunResults;
+
+    auto reports_for_family() const -> PerFamilyRunReports* { return m_reports_for_family; }
+
+    auto min_time() const -> f64 { return m_min_time; }
+
+    auto has_explicit_iters() const -> bool { return m_has_explicit_iteration_count; }
+
+    auto iters() const -> IterationCount { return m_iters; }
+
+private:
+    auto do_n_iterations() -> IterationResults;
+    auto predict_num_iters_needed(const IterationResults& i) const -> IterationCount;
+    auto should_report_iteration_results(const IterationResults& i) const -> bool;
+    auto min_time_to_apply() const -> f64;
+    void run_warm_up();
 };
 
 }  // namespace ib::bench

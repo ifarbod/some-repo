@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // SPDX-FileCopyrightText: 2026 iFarbod
-// Modified: ported from Google Benchmark's src/benchmark.cc (the State members) to the ib standard library
-// (no STL). See docs/THIRD_PARTY.md.
+// Modified: ported from Google Benchmark's src/benchmark.cc (the State members) and src/counter.cc to the ib
+// standard library (no STL). See docs/THIRD_PARTY.md.
 
 #include "ib/bench/state.hpp"
 
@@ -71,6 +71,82 @@ auto UserCounters::clone() const -> UserCounters
         res.m_entries.push(Entry{entry.name.clone(), entry.counter});
     }
     return res;
+}
+
+void UserCounters::increment(const UserCounters& other)
+{
+    // the counters that are in both, or only here
+    for (auto& entry : m_entries)
+    {
+        if (const auto counter = other.find(entry.name.as_str()))
+        {
+            entry.counter.value += counter->value;
+        }
+    }
+    // the counters that are only in `other`
+    for (const auto& entry : other.m_entries)
+    {
+        if (this->find(entry.name.as_str()).is_none())
+        {
+            this->set(entry.name.as_str(), entry.counter);
+        }
+    }
+}
+
+static auto finish_counter(const Counter& c, IterationCount iterations, f64 cpu_time, f64 num_threads) -> f64
+{
+    auto v = c.value;
+    if ((c.flags & Counter::IS_RATE) != 0)
+    {
+        v /= cpu_time;
+    }
+    if ((c.flags & Counter::AVG_THREADS) != 0)
+    {
+        v /= num_threads;
+    }
+    if ((c.flags & Counter::IS_ITERATION_INVARIANT) != 0)
+    {
+        v *= f64(iterations);
+    }
+    if ((c.flags & Counter::AVG_ITERATIONS) != 0)
+    {
+        v /= f64(iterations);
+    }
+
+    // inverting always comes last
+    if ((c.flags & Counter::INVERT) != 0)
+    {
+        v = 1.0 / v;
+    }
+    return v;
+}
+
+void UserCounters::finish(IterationCount iterations, f64 cpu_time, f64 num_threads)
+{
+    for (auto& entry : m_entries)
+    {
+        entry.counter.value = finish_counter(entry.counter, iterations, cpu_time, num_threads);
+    }
+}
+
+auto UserCounters::same_names(const UserCounters& other) const -> bool
+{
+    if (this == &other)
+    {
+        return true;
+    }
+    if (m_entries.len() != other.m_entries.len())
+    {
+        return false;
+    }
+    for (const auto& entry : m_entries)
+    {
+        if (other.find(entry.name.as_str()).is_none())
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 // MARK: State
