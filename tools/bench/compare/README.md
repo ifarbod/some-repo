@@ -25,6 +25,14 @@ linker puts a loop decides how long it takes, by more than the two harnesses
 differ, so the comparison runs both programs at all four positions.
 `tools/bench/pad.cpp` is the bytes, and `docs/BENCHMARKING.md` has the numbers.
 
+Where the stack is decides as much. Both harnesses call a benchmark function
+at one place relative to the cache lines, and each at a place of its own.
+`ib-bench` has a flag that moves it, `--benchmark_stack_offset=<bytes>`, and
+`ib-bench-upstream` takes the same flag: its `main` takes it off the command
+line before upstream reads the rest, and the stand-in header moves the stack
+as the runner of `ib::bench` does. The comparison runs both programs at four
+of those places as well.
+
 This is a development tool. It is the one build in the repository that uses
 the C++ standard library, it is not part of the xmake build, and nothing of it
 is linked into `ib`.
@@ -66,9 +74,9 @@ side with anything says nothing.
 ## Running
 
 The two programs register the same benchmarks under the same names, and both
-take upstream's flags. `ib-bench` selects by substring or glob where upstream
-selects by regular expression, so the same benchmarks are `'bench/*'` on one
-side and `'^bench/'` on the other.
+take upstream's flags and `--benchmark_stack_offset`. `ib-bench` selects by
+substring or glob where upstream selects by regular expression, so the same
+benchmarks are `'bench/*'` on one side and `'^bench/'` on the other.
 
 ```sh
 build/linux/x86_64/release/ib-bench --benchmark_filter='bench/*' \

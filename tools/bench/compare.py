@@ -9,9 +9,10 @@ The two programs are the same benchmark suites under two harnesses: `ib::bench`,
 difference by the thresholds of docs/bench-thresholds.json, and writes a report in Markdown and in JSON.
 
 It runs the two programs itself, pinned to a CPU, benchmark by benchmark and one right after the other. Given
-several builds of each program, which differ in where their code is, every pair of runs uses the next ones:
+several builds of each program, which differ in where their code is, every pair of runs uses the next ones,
+and the next of the places it is given for the stack of the benchmark functions:
 
-    compare.py --run --filter 'bench/*' --cpus 2 --out report.md \\
+    compare.py --run --filter 'bench/*' --cpus 2 --stack-offsets 0,16,32,48 --out report.md \\
         --ib-exe build/.../ib-bench build/.../ib-bench-pad16 build/.../ib-bench-pad32 build/.../ib-bench-pad48 \\
         --upstream-exe build/compare/ib-bench-upstream build/compare/ib-bench-upstream-pad16 ...
 
@@ -653,13 +654,22 @@ def list_names(exe, flt, args):
                                            args).splitlines() if line.strip()]
 
 
-def run_one(exe, flt, name, args, out_path):
+def stack_offset_of(args, round_no):
+    """Where round `round_no` has the stack of the benchmark functions, or None to leave it where it is."""
+    if not args.stack_offsets:
+        return None
+    return args.stack_offsets[round_no % len(args.stack_offsets)]
+
+
+def run_one(exe, flt, name, args, out_path, stack_offset=None):
     """Runs one benchmark of one program. Returns the context of the run and the entries of that benchmark."""
     cmd = [exe, '--benchmark_filter=%s' % flt, '--benchmark_repetitions=%d' % args.repetitions,
            '--benchmark_min_time=%gs' % args.min_time, '--benchmark_out=%s' % out_path,
            '--benchmark_out_format=json']
     if args.warmup > 0:
         cmd.append('--benchmark_min_warmup_time=%g' % args.warmup)
+    if stack_offset is not None:
+        cmd.append('--benchmark_stack_offset=%d' % stack_offset)
     start(cmd, args)
     with open(out_path, encoding='utf-8') as f:
         doc = json.load(f)
@@ -670,7 +680,7 @@ def run_one(exe, flt, name, args, out_path):
 def rounds_of(args):
     if args.rounds is not None:
         return args.rounds
-    return max(3, len(args.ib_exe), len(args.upstream_exe))
+    return max(3, len(args.ib_exe), len(args.upstream_exe), len(args.stack_offsets))
 
 
 def run_both(args):
@@ -679,7 +689,7 @@ def run_both(args):
     A round goes through all benchmarks once. For every benchmark, one program runs it and then the other, so
     the two times of a pair are seconds apart, and not the minutes that a run of all benchmarks takes: what the
     machine does in between is next to nothing. Which program goes first alternates from round to round. A
-    round uses the next of the programs that were given for each side.
+    round uses the next of the programs that were given for each side, and the next of the stack offsets.
     """
     work = args.work_dir or tempfile.mkdtemp(prefix='ib-bench-compare-')
     os.makedirs(work, exist_ok=True)
@@ -707,7 +717,8 @@ def run_both(args):
                 if side == 'upstream' and name not in there:
                     continue
                 exe = exes[side][round_no % len(exes[side])]
-                context, entries = run_one(exe, one_name(name, as_regex[side]), name, args, tmp)
+                context, entries = run_one(exe, one_name(name, as_regex[side]), name, args, tmp,
+                                           stack_offset_of(args, round_no))
                 if docs[side]['context'] is None:
                     docs[side]['context'] = context
                 docs[side]['benchmarks'] += entries
@@ -751,7 +762,11 @@ def main(argv):
     ap.add_argument('--min-time', type=float, default=1.0, help='seconds per repetition')
     ap.add_argument('--warmup', type=float, default=0.1, help='seconds of warm-up per benchmark, 0 for none')
     ap.add_argument('--rounds', type=int, help='how often each benchmark is run by each program. Default: once '
-                                               'per build that was given, and three times at least')
+                                               'per build and per stack offset that was given, and three times '
+                                               'at least')
+    ap.add_argument('--stack-offsets', type=parse_cpus, default=[], metavar='N[,N...]',
+                    help='with --run: how far down the stack the benchmark functions are called, in bytes. A '
+                         'round uses the next of them, for both programs: their --benchmark_stack_offset')
     ap.add_argument('--cpus', type=parse_cpus, default=[], metavar='N[,N...]',
                     help='pin the programs to these CPUs: one for single-threaded suites, as many as threads otherwise')
     ap.add_argument('--high-priority', action='store_true', help='Windows: run the programs at high priority')
@@ -789,6 +804,8 @@ def main(argv):
             ('Programs', '%s against %s%s' % (
                 programs_line(args.ib_exe), programs_line(args.upstream_exe),
                 ', the next of each in every pair' if max(len(args.ib_exe), len(args.upstream_exe)) > 1 else '')),
+            ('Stack', ('moved down by %s bytes, the next in every pair'
+                       % ', '.join(str(n) for n in args.stack_offsets)) if args.stack_offsets else 'where it is'),
             ('Repetitions', '%d per run, of at least %g s each, after %g s of warm-up'
              % (args.repetitions, args.min_time, args.warmup)),
             ('Pinned to', ('CPU ' + ', '.join(str(c) for c in args.cpus)) if args.cpus else 'nothing'),
@@ -887,6 +904,15 @@ def self_test():
     assert re.search(one_name('a/b.c/threads:4', True), 'a/b.c/threads:4')
     assert not re.search(one_name('a/b.c/threads:4', True), 'a/bxc/threads:4')
     assert not re.search(one_name('bench/keep_running', True), 'bench/keep_running_batch')
+
+    # the rounds go through the builds and the stack offsets, and there are three at least
+    given = argparse.Namespace(rounds=None, ib_exe=['a'], upstream_exe=['b'], stack_offsets=[])
+    assert rounds_of(given) == 3 and stack_offset_of(given, 0) is None
+    given = argparse.Namespace(rounds=None, ib_exe=['a'] * 4, upstream_exe=['b'] * 4, stack_offsets=[0, 16, 32, 48])
+    assert rounds_of(given) == 4
+    assert [stack_offset_of(given, k) for k in range(5)] == [0, 16, 32, 48, 0]
+    given = argparse.Namespace(rounds=2, ib_exe=['a'], upstream_exe=['b'], stack_offsets=[0, 16, 32, 48, 64])
+    assert rounds_of(given) == 2
 
     def run(entries):
         return {'path': '', 'context': {}, 'order': list(dict.fromkeys(e[0] for e in entries)),
