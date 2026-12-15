@@ -8,8 +8,8 @@
 // code: only `*_test.cpp` files include it, and nothing of it is in the library.
 //
 // A `Suite` stands for one test program of upstream's: a set of benchmarks, the flags they are run with, and the
-// console, JSON and CSV reports of one run. The run is on a made-up machine and on a clock that only the
-// benchmarks move, so the reports are the same everywhere, to the last digit.
+// console, JSON and CSV reports of one run. The run is on a made-up machine and on clocks that only the
+// benchmarks move, every thread its own, so the reports are the same everywhere, to the last digit.
 //
 // The expected reports are upstream's own. With IB_BENCH_GOLDEN_DUMP set to a directory, a suite writes the
 // results of its run there instead of checking its reports. tools/bench/golden/oracle.cc reads them, hands
@@ -117,11 +117,11 @@ public:
 namespace detail
 {
 
-// the clock of the suite that is running
-inline auto current_clock() -> testing::FakeClock*&
+// whether a suite is running: set before its threads start and cleared after they are gone
+inline auto suite_is_running() -> bool&
 {
-    static testing::FakeClock* clock = nullptr;
-    return clock;
+    static auto running = false;
+    return running;
 }
 
 inline void append_hex(String& out, Str text)
@@ -154,19 +154,17 @@ inline void append_bits(String& out, f64 val)
 
 }  // namespace detail
 
-// Takes time on the clock of the suite that is running: what the benchmarks of a golden test do instead of
-// work. Both times are in seconds.
+// Takes time on the clocks of the calling thread: what the benchmarks of a golden test do instead of work. Both
+// times are in seconds.
 inline void spend(f64 real_secs, f64 cpu_secs)
 {
-    auto* const clock = detail::current_clock();
-    ib::assert_(clock != nullptr, "golden::spend is for the benchmarks of a golden::Suite, while it runs");
-    clock->advance(real_secs, cpu_secs);
+    ib::assert_(detail::suite_is_running(), "golden::spend is for the benchmarks of a golden::Suite, while it runs");
+    testing::FakeThreadClock::advance(real_secs, cpu_secs);
 }
 
 // One iteration of an ordinary benchmark of the golden tests: 1/1024 s, of wall time and of CPU time. At that
-// pace the runner tries 1, 10 and 100 iterations and settles on 717, which take 0.7 s.
+// pace a single thread that has half a second to fill tries 1, 10 and 100 iterations and settles on 717.
 inline constexpr f64 ITERATION_TIME = 1.0 / 1024.0;
-inline constexpr IterationCount ITERATIONS = 717;
 
 inline void spend_iteration()
 {
@@ -228,7 +226,6 @@ class Suite
 
     String m_name;
     Machine m_machine;
-    testing::FakeClock m_fake;
     Vec<NamedCurve> m_curves;
 
     // what the oracle is told about the run
@@ -266,11 +263,11 @@ public:
     // Runs the benchmarks once, as `ib-bench` would with the flags in `options`.
     void run()
     {
-        ib::assert_(detail::current_clock() == nullptr, "golden::Suite: another suite is running");
-        detail::current_clock() = &m_fake;
+        ib::assert_(!detail::suite_is_running(), "golden::Suite: another suite is running");
+        detail::suite_is_running() = true;
 
         options.color = ColorMode::No;
-        options.run.clock = m_fake.clock();
+        options.run.clock = testing::FakeThreadClock::clock();
         options.run.observer = ResultsObserver{
             .fun = [](void* self, const Instance& instance, const RunResults& results)
             { static_cast<Suite*>(self)->dump_instance(instance, results); },
@@ -298,7 +295,7 @@ public:
             options, reg, m_machine.context(), Dyn<Reporter>{fan_out}, nullptr, Sink{remarks});
         ib::assert_eq(remarks, Str{""});
 
-        detail::current_clock() = nullptr;
+        detail::suite_is_running() = false;
 
         const auto dump_dir = env::var("IB_BENCH_GOLDEN_DUMP");
         if (!dump_dir.is_empty())

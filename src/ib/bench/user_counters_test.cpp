@@ -77,6 +77,36 @@ static void bm_counters_inverted_rate(State& state)
     state.set_counter("bar", 8192.0, Counter::IS_RATE | Counter::INVERT);
 }
 
+static void bm_counters_threads(State& state)
+{
+    for (auto _ : state)
+    {
+        golden::spend_iteration();
+    }
+    state.set_counter("foo", 1.0);
+    state.set_counter("bar", 2.0);
+}
+
+static void bm_counters_avg_threads(State& state)
+{
+    for (auto _ : state)
+    {
+        golden::spend_iteration();
+    }
+    state.set_counter("foo", 1.0, Counter::AVG_THREADS);
+    state.set_counter("bar", 2.0, Counter::AVG_THREADS);
+}
+
+static void bm_counters_avg_threads_rate(State& state)
+{
+    for (auto _ : state)
+    {
+        golden::spend_iteration();
+    }
+    state.set_counter("foo", 1.0, Counter::AVG_THREADS_RATE);
+    state.set_counter("bar", 2.0, Counter::AVG_THREADS_RATE);
+}
+
 static void bm_counters_iteration_invariant(State& state)
 {
     for (auto _ : state)
@@ -128,8 +158,7 @@ static void bm_counters_k_stringify_exponent(State& state)
 }
 
 // Registers the benchmarks in upstream's order and runs them as upstream's test is run, with
-// `--benchmark_min_time=0.2s`. Upstream has three more between the fifth and the sixth, which run on up to
-// eight threads; they are ported with the multi-threaded runner.
+// `--benchmark_min_time=0.2s`.
 static void run_user_counters(golden::Suite& suite)
 {
     num_calls1() = 0;
@@ -139,6 +168,9 @@ static void run_user_counters(golden::Suite& suite)
     suite.reg.add("BM_Counters_Rate", bm_counters_rate);
     suite.reg.add("BM_Invert", bm_invert);
     suite.reg.add("BM_Counters_InvertedRate", bm_counters_inverted_rate);
+    suite.reg.add("BM_Counters_Threads", bm_counters_threads).thread_range(1, 8);
+    suite.reg.add("BM_Counters_AvgThreads", bm_counters_avg_threads).thread_range(1, 8);
+    suite.reg.add("BM_Counters_AvgThreadsRate", bm_counters_avg_threads_rate).thread_range(1, 8);
     suite.reg.add("BM_Counters_IterationInvariant", bm_counters_iteration_invariant);
     suite.reg.add("BM_Counters_kIsIterationInvariantRate", bm_counters_k_is_iteration_invariant_rate);
     suite.reg.add("BM_Counters_AvgIterations", bm_counters_avg_iterations);
@@ -148,6 +180,15 @@ static void run_user_counters(golden::Suite& suite)
     const Str args[] = {"--benchmark_min_time=0.2s"};
     suite.options = bench::parse_options(args).unwrap_unchecked();
     suite.run();
+}
+
+// The suite after its run. It runs once, for all the tests of this file: they only read what it reported.
+static auto user_counters_suite() -> const golden::Suite&
+{
+    static auto suite = golden::Suite{"user_counters"};
+    static const auto ran = (run_user_counters(suite), true);
+    static_cast<void>(ran);
+    return suite;
 }
 
 // MARK: helpers for the checks
@@ -172,12 +213,12 @@ static void assert_close(f64 actual, f64 expected, f64 eps, ib::test::Loc loc = 
 
 IB_TEST(user_counters_output)
 {
-    auto suite = golden::Suite{"user_counters"};
-    run_user_counters(suite);
+    const auto& suite = user_counters_suite();
 
-    // at 1/1024 s an iteration and a fifth of a second to fill, the runner tries 1, 10 and 100 iterations and
-    // settles on 287: every benchmark is called four times
-    ib::assert_eq(suite.runs.len(), 10U);
+    // At 1/1024 s an iteration and a fifth of a second to fill, the runner tries 1, 10 and 100 iterations and
+    // settles on 287: every benchmark is called four times. Ten benchmarks run on one thread, and three on one,
+    // two, four and eight.
+    ib::assert_eq(suite.runs.len(), 10U + 3U * 4U);
     ib::assert_eq(suite.find("BM_Counters_Simple").iterations, IterationCount{287});
     ib::assert_eq(num_calls1(), 4);
 
@@ -188,8 +229,7 @@ IB_TEST(user_counters_output)
 
 IB_TEST(user_counters_simple)
 {
-    auto suite = golden::Suite{"user_counters"};
-    run_user_counters(suite);
+    const auto& suite = user_counters_suite();
 
     const auto& e = suite.find("BM_Counters_Simple");
     const auto its = f64(e.iterations);
@@ -201,8 +241,7 @@ IB_TEST(user_counters_simple)
 
 IB_TEST(user_counters_with_bytes_and_items_p_sec)
 {
-    auto suite = golden::Suite{"user_counters"};
-    run_user_counters(suite);
+    const auto& suite = user_counters_suite();
 
     const auto& e = suite.find("BM_Counters_WithBytesAndItemsPSec");
 
@@ -218,8 +257,7 @@ IB_TEST(user_counters_with_bytes_and_items_p_sec)
 
 IB_TEST(user_counters_rate)
 {
-    auto suite = golden::Suite{"user_counters"};
-    run_user_counters(suite);
+    const auto& suite = user_counters_suite();
 
     const auto& e = suite.find("BM_Counters_Rate");
     const auto t = e.cpu_accumulated_time;
@@ -229,8 +267,7 @@ IB_TEST(user_counters_rate)
 
 IB_TEST(user_counters_invert)
 {
-    auto suite = golden::Suite{"user_counters"};
-    run_user_counters(suite);
+    const auto& suite = user_counters_suite();
 
     const auto& e = suite.find("BM_Invert");
     assert_close(counter_of(e, "foo"), 10000.0, 0.0001);
@@ -239,8 +276,7 @@ IB_TEST(user_counters_invert)
 
 IB_TEST(user_counters_inverted_rate)
 {
-    auto suite = golden::Suite{"user_counters"};
-    run_user_counters(suite);
+    const auto& suite = user_counters_suite();
 
     const auto& e = suite.find("BM_Counters_InvertedRate");
     const auto t = e.cpu_accumulated_time;
@@ -248,10 +284,66 @@ IB_TEST(user_counters_inverted_rate)
     assert_close(counter_of(e, "bar"), t / 8192.0, 0.001);
 }
 
+// the reports of the benchmark `function`, one for every number of threads it ran on
+static auto runs_of(const golden::Suite& suite, Str function) -> Vec<const Run*>
+{
+    auto res = Vec<const Run*>{};
+    for (const auto& run : suite.runs)
+    {
+        if (run.run_name.function_name == function)
+        {
+            res.push(&run);
+        }
+    }
+    return res;
+}
+
+IB_TEST(user_counters_threads)
+{
+    const auto& suite = user_counters_suite();
+
+    const auto runs = runs_of(suite, "BM_Counters_Threads");
+    ib::assert_eq(runs.len(), 4U);
+    ib::assert_eq(runs[3]->benchmark_name(), Str{"BM_Counters_Threads/threads:8"});
+    for (const auto* e : runs)
+    {
+        const auto threads = f64(e->threads);
+        ib::assert_eq(counter_of(*e, "foo"), threads);
+        ib::assert_eq(counter_of(*e, "bar"), 2.0 * threads);
+    }
+}
+
+IB_TEST(user_counters_avg_threads)
+{
+    const auto& suite = user_counters_suite();
+
+    const auto runs = runs_of(suite, "BM_Counters_AvgThreads");
+    ib::assert_eq(runs.len(), 4U);
+    for (const auto* e : runs)
+    {
+        ib::assert_eq(counter_of(*e, "foo"), 1.0);
+        ib::assert_eq(counter_of(*e, "bar"), 2.0);
+    }
+}
+
+IB_TEST(user_counters_avg_threads_rate)
+{
+    const auto& suite = user_counters_suite();
+
+    const auto runs = runs_of(suite, "BM_Counters_AvgThreadsRate");
+    ib::assert_eq(runs.len(), 4U);
+    for (const auto* e : runs)
+    {
+        // this (and not real time) is the time used
+        const auto t = e->cpu_accumulated_time / f64(e->threads);
+        assert_close(counter_of(*e, "foo"), 1.0 / t, 0.001);
+        assert_close(counter_of(*e, "bar"), 2.0 / t, 0.001);
+    }
+}
+
 IB_TEST(user_counters_iteration_invariant)
 {
-    auto suite = golden::Suite{"user_counters"};
-    run_user_counters(suite);
+    const auto& suite = user_counters_suite();
 
     const auto& e = suite.find("BM_Counters_IterationInvariant");
     const auto its = f64(e.iterations);
@@ -261,8 +353,7 @@ IB_TEST(user_counters_iteration_invariant)
 
 IB_TEST(user_counters_is_iteration_invariant_rate)
 {
-    auto suite = golden::Suite{"user_counters"};
-    run_user_counters(suite);
+    const auto& suite = user_counters_suite();
 
     const auto& e = suite.find("BM_Counters_kIsIterationInvariantRate");
     const auto its = f64(e.iterations);
@@ -273,8 +364,7 @@ IB_TEST(user_counters_is_iteration_invariant_rate)
 
 IB_TEST(user_counters_avg_iterations)
 {
-    auto suite = golden::Suite{"user_counters"};
-    run_user_counters(suite);
+    const auto& suite = user_counters_suite();
 
     const auto& e = suite.find("BM_Counters_AvgIterations");
     const auto its = f64(e.iterations);
@@ -284,8 +374,7 @@ IB_TEST(user_counters_avg_iterations)
 
 IB_TEST(user_counters_avg_iterations_rate)
 {
-    auto suite = golden::Suite{"user_counters"};
-    run_user_counters(suite);
+    const auto& suite = user_counters_suite();
 
     const auto& e = suite.find("BM_Counters_kAvgIterationsRate");
     const auto its = f64(e.iterations);
@@ -296,8 +385,7 @@ IB_TEST(user_counters_avg_iterations_rate)
 
 IB_TEST(user_counters_stringify_exponent)
 {
-    auto suite = golden::Suite{"user_counters"};
-    run_user_counters(suite);
+    const auto& suite = user_counters_suite();
 
     const auto& e = suite.find("BM_Counters_kStringifyExponent");
     const auto t = e.cpu_accumulated_time;

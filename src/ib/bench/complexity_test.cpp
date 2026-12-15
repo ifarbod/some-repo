@@ -214,12 +214,20 @@ static void run_complexity(golden::Suite& suite)
     suite.run();
 }
 
+// The suite after its run. It runs once, for all the tests of this file: they only read what it reported.
+static auto complexity_suite() -> const golden::Suite&
+{
+    static auto suite = golden::Suite{"complexity"};
+    static const auto ran = (run_complexity(suite), true);
+    static_cast<void>(ran);
+    return suite;
+}
+
 // MARK: the reports
 
 IB_TEST(complexity_output)
 {
-    auto suite = golden::Suite{"complexity"};
-    run_complexity(suite);
+    const auto& suite = complexity_suite();
 
     suite.expect(GOLDEN_COMPLEXITY_CONSOLE, GOLDEN_COMPLEXITY_JSON, GOLDEN_COMPLEXITY_CSV);
 }
@@ -268,8 +276,7 @@ static void check_family(const golden::Suite& suite, Str name, Str big_o, i64 fa
 
 IB_TEST(complexity_o1)
 {
-    auto suite = golden::Suite{"complexity"};
-    run_complexity(suite);
+    const auto& suite = complexity_suite();
 
     // the enum, the automatic fit, and the curve of the test's own
     check_family(suite, "BM_Complexity_O1/manual_time", "(1)", 0, TimeUnit::Nanosecond);
@@ -293,8 +300,7 @@ IB_TEST(complexity_o1)
 
 IB_TEST(complexity_o_n)
 {
-    auto suite = golden::Suite{"complexity"};
-    run_complexity(suite);
+    const auto& suite = complexity_suite();
 
     check_family(suite, "BM_Complexity_O_N/manual_time", "N", 3, TimeUnit::Nanosecond);
     check_family(suite, "BM_Complexity_O_N#1/manual_time", "N", 4, TimeUnit::Nanosecond);
@@ -314,8 +320,7 @@ IB_TEST(complexity_o_n)
 
 IB_TEST(complexity_o_n_log_n)
 {
-    auto suite = golden::Suite{"complexity"};
-    run_complexity(suite);
+    const auto& suite = complexity_suite();
 
     // Upstream notes that its automatic fit gets this family wrong. With times that follow N lg N exactly it
     // gets it right, here and in upstream's own code: the expected reports say so.
@@ -336,8 +341,7 @@ IB_TEST(complexity_o_n_log_n)
 
 IB_TEST(complexity_capture_args)
 {
-    auto suite = golden::Suite{"complexity"};
-    run_complexity(suite);
+    const auto& suite = complexity_suite();
 
     // the arguments of an instance are left out of the name of the fit, what was captured stays
     check_family(suite, "BM_ComplexityCaptureArgs/capture_test/manual_time", "N", 9, TimeUnit::Nanosecond);
@@ -357,8 +361,7 @@ IB_TEST(complexity_capture_args)
 
 IB_TEST(complexity_o_n_ms)
 {
-    auto suite = golden::Suite{"complexity"};
-    run_complexity(suite);
+    const auto& suite = complexity_suite();
 
     check_family(suite, "BM_Complexity_O_N_ms/manual_time", "N", 10, TimeUnit::Millisecond);
 
@@ -375,8 +378,7 @@ IB_TEST(complexity_o_n_ms)
 
 IB_TEST(complexity_o1_zero_time)
 {
-    auto suite = golden::Suite{"complexity"};
-    run_complexity(suite);
+    const auto& suite = complexity_suite();
 
     check_family(suite, "BM_Complexity_O1_ZeroTime/manual_time", "(1)", 11, TimeUnit::Nanosecond);
     check_family(suite, "BM_Complexity_O1_ZeroTime#1/manual_time", "(1)", 12, TimeUnit::Nanosecond);

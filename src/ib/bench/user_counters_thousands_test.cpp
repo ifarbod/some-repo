@@ -40,10 +40,18 @@ static void run_user_counters_thousands(golden::Suite& suite)
     suite.run();
 }
 
+// The suite after its run. It runs once, for all the tests of this file: they only read what it reported.
+static auto user_counters_thousands_suite() -> const golden::Suite&
+{
+    static auto suite = golden::Suite{"user_counters_thousands"};
+    static const auto ran = (run_user_counters_thousands(suite), true);
+    static_cast<void>(ran);
+    return suite;
+}
+
 IB_TEST(user_counters_thousands_output)
 {
-    auto suite = golden::Suite{"user_counters_thousands"};
-    run_user_counters_thousands(suite);
+    const auto& suite = user_counters_thousands_suite();
 
     // Two repetitions and the aggregates over them. Upstream has four aggregates, this port has the minimum and
     // the maximum on top: to the oracle they are statistics the benchmark added.
@@ -56,8 +64,7 @@ IB_TEST(user_counters_thousands_output)
 
 IB_TEST(user_counters_thousands_values)
 {
-    auto suite = golden::Suite{"user_counters_thousands"};
-    run_user_counters_thousands(suite);
+    const auto& suite = user_counters_thousands_suite();
 
     // do not check the aggregates!
     for (const auto& e : suite.runs)
@@ -79,8 +86,7 @@ IB_TEST(user_counters_thousands_values)
 
 IB_TEST(user_counters_thousands_are_written_in_their_base)
 {
-    auto suite = golden::Suite{"user_counters_thousands"};
-    run_user_counters_thousands(suite);
+    const auto& suite = user_counters_thousands_suite();
 
     // the line upstream's test expects for a repetition, with the digit it leaves open settled: 10^6 / 1024 is
     // 976.5625, which rounds to the even 976.562
