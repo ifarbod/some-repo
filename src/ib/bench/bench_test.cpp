@@ -247,6 +247,52 @@ IB_TEST(macro_template_fixture_names_the_arguments)
     ib::assert_(global_has("MacroTemplateFixture<f64>/method"), "BENCHMARK_TEMPLATE_INSTANTIATE_F, second");
 }
 
+// MARK: a registry of the file's own
+
+static auto macro_registry() -> Registry&
+{
+    static auto reg = Registry{};
+    return reg;
+}
+
+// NOLINTBEGIN(cppcoreguidelines-macro-usage)
+#undef IB_BENCH_REGISTRY
+#define IB_BENCH_REGISTRY macro_registry()
+
+static void macro_elsewhere(State&) {}
+BENCHMARK(macro_elsewhere).arg(4);
+BENCHMARK_CAPTURE(macro_capture, elsewhere, 1, Str{"x"});
+BENCHMARK_F(MacroFixture, elsewhere)(State&) {}
+BENCHMARK_TEMPLATE_INSTANTIATE_F(MacroTemplateFixture, method, u8);
+
+#undef IB_BENCH_REGISTRY
+#define IB_BENCH_REGISTRY ::ib::bench::Registry::global()
+// NOLINTEND(cppcoreguidelines-macro-usage)
+
+static void macro_back_home(State&) {}
+BENCHMARK(macro_back_home);
+
+IB_TEST(macros_register_with_the_registry_the_file_names)
+{
+    auto instances = Vec<Instance>{};
+    auto err = String{};
+    ib::assert_(macro_registry().find(instances, err), "the registry of the file expands");
+
+    // everything between the two definitions, in order, and nothing else
+    ib::assert_eq(instances.len(), 4U);
+    ib::assert_eq(instances[0].name().str(), Str{"macro_elsewhere/4"});
+    ib::assert_eq(instances[1].name().str(), Str{"macro_capture/elsewhere"});
+    ib::assert_eq(instances[2].name().str(), Str{"MacroFixture/elsewhere"});
+    ib::assert_eq(instances[3].name().str(), Str{"MacroTemplateFixture<u8>/method"});
+
+    // the registry of the process has none of them, and has what was registered after
+    ib::assert_(!global_has("macro_elsewhere/4"), "BENCHMARK registered elsewhere");
+    ib::assert_(!global_has("macro_capture/elsewhere"), "BENCHMARK_CAPTURE registered elsewhere");
+    ib::assert_(!global_has("MacroFixture/elsewhere"), "BENCHMARK_F registered elsewhere");
+    ib::assert_(!global_has("MacroTemplateFixture<u8>/method"), "BENCHMARK_TEMPLATE_INSTANTIATE_F did too");
+    ib::assert_(global_has("macro_back_home"), "the registry of the process is the default");
+}
+
 // MARK: optimizer barriers (donotoptimize_test.cc)
 
 #if COMPILER(GCC) || COMPILER(CLANG)
