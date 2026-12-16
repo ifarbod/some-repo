@@ -389,11 +389,13 @@ IB_TEST(hot_path_count_is_of_the_measured_loop_only)
 {
     const auto counting = CountAllocations{};
 
-    // outside of a loop nothing is counted, whatever is allocated
+    // Outside of a loop nothing is counted, whatever is allocated. The box goes through the barrier: a compiler
+    // may leave out a `new` whose object it can see all of, and GCC does.
     {
         auto v = Vec<i64>::with_capacity(16);
         v.push(1);
         const auto b = Box<i64>::new_(i64{2});
+        bench::do_not_optimize(b);
         ib::assert_eq(*b + v[0], i64{3});
     }
     ib::assert_eq(g_system_blocks.load(), 0U);
@@ -405,6 +407,7 @@ IB_TEST(hot_path_count_is_of_the_measured_loop_only)
         auto v = Vec<i64>::with_capacity(16);
         v.push(1);
         const auto b = Box<i64>::new_(i64{2});
+        bench::do_not_optimize(b);
         ib::assert_eq(*b + v[0], i64{3});
     }
     ib::assert_eq(g_system_blocks.load(), 1U);
