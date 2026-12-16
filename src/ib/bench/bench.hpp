@@ -70,15 +70,6 @@ namespace detail
 // the pointer. Defined out of line, where the caller's optimizer cannot look.
 void use_char_pointer(const volatile char* ptr);
 
-// whether a value of type T can be an output operand of an inline assembly statement: it has to be something
-// that can be stored into
-template <typename T>
-concept asm_output_ = __is_array(T) || __is_assignable(T&, const T&) || __is_assignable(T&, T&&);
-
-// whether a value of type T fits in a register
-template <typename T>
-concept asm_register_ = __is_trivially_copyable(T) && sizeof(T) <= sizeof(void*);
-
 }  // namespace detail
 
 // MARK: optimizer barriers
@@ -91,6 +82,20 @@ concept asm_register_ = __is_trivially_copyable(T) && sizeof(T) <= sizeof(void*)
 // stores that are pending have to be done.
 
 #if (COMPILER(GCC) || COMPILER(CLANG)) && !OS(EMSCRIPTEN)
+
+namespace detail
+{
+
+// whether a value of type T can be an output operand of an inline assembly statement: it has to be something
+// that can be stored into
+template <typename T>
+concept asm_output_ = __is_array(T) || __is_assignable(T&, const T&) || __is_assignable(T&, T&&);
+
+// whether a value of type T fits in a register
+template <typename T>
+concept asm_register_ = __is_trivially_copyable(T) && sizeof(T) <= sizeof(void*);
+
+}  // namespace detail
 
 // An empty assembly statement that names the value as an operand. clang takes "register or memory" for
 // everything. GCC wants memory for what does not fit in a register, and neither accepts as an output a value
