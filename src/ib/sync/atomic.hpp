@@ -175,7 +175,9 @@ inline void fence()
 template <typename T>
 struct Atomic
 {
-    T m_val{0};
+    // An atomic operation wants the value aligned to its size. The ABI of 32-bit x86 outside of Windows aligns a
+    // 64-bit integer to 4 bytes only: the operation is then a call into a library, where there is one.
+    alignas(sizeof(T) > alignof(T) ? sizeof(T) : alignof(T)) T m_val{0};
 
 public:
     auto load([[maybe_unused]] Ordering order = Ordering::SeqCst) const -> T
