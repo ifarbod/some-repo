@@ -789,6 +789,11 @@ were bugs are fixed, each in a commit of its own.
   ring for certain is wrong, and a benchmark that did so hung.
 - **`Box` and `Arc` allocate with `new`**, not with `alloc::System`. The hook
   of the system allocator does not see them.
+- **A 64-bit `Atomic` was not aligned to its size** on 32-bit x86 outside of
+  Windows, where the ABI aligns a 64-bit integer to 4 bytes. clang warns of
+  an atomic operation on such a value, which fails this build, and nothing in
+  the library had one until the tests of the harness counted in 64 bits.
+  Fixed.
 - **A record that the level of a logger filters out is not free.** It costs
   about 27 cycles, 6 ns at 4.5 GHz, because the arguments are packed up
   before the level is looked at.

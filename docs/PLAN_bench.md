@@ -749,6 +749,29 @@ an updated checklist in this file (or in the PR description).
   that allocates 64 KB or more, and single runs that are apart from the
   others of the same program. The report was sent.
 
+### After M10: the first run of CI
+
+The branch went to CI as a pull request. 29 of its 35 jobs passed, among them
+the big-endian targets, the BSDs, macOS, iOS and WebAssembly. Six failed, for
+three reasons, and each fix is a commit of its own:
+
+- [x] `sync: Align a 64-bit Atomic to its size on 32-bit x86`: Android x86
+      did not build. The tests of the harness are the first users of a 64-bit
+      atomic in the repository, and the ABI of 32-bit x86 aligns a 64-bit
+      integer to 4 bytes. clang warns of an atomic operation on such a value,
+      and a warning is an error in this build.
+- [x] `bench: Silence the MSVC padding warning for State` and
+      `bench: Keep the inline assembly concepts away from MSVC`: MSVC did not
+      build. `State` is aligned to a cache line on purpose, and `__is_array`
+      is not something MSVC has.
+- [x] `bench: Give GCC one operand constraint in do_not_optimize`: under GCC,
+      a value that the compiler knew was lost in the barrier. This is
+      upstream's code, and upstream's test does not look at the value, see
+      `docs/BENCHMARKING.md`, "Divergences from upstream".
+- [x] `bench: Keep the box of the allocation count test alive under GCC`: GCC
+      leaves out a `new` whose object it can see all of, and the test counted
+      on it.
+
 **Commit discipline:** a commit may contain one file and 30 lines. Prefer that
 over one 500-line commit. Never mix the harness, a benchmark suite, and a fix in
 one commit. Each commit message says what changed and why, e.g.
@@ -855,11 +878,11 @@ code, secrets, or benchmark output files, only the status summary.
       them, none fails, and `docs/BENCHMARKING.md` has the reason for each of
       the other 31.
 - [x] Hot loop is allocation-free and within the overhead budget.
-- [ ] All supported platforms build warning-free; `ib-test` is green. Open:
-      the implementation machine could build for Windows x64 and x86 and for
-      Linux x86_64, with clang, and there this holds. Nothing was pushed, so
-      CI has not built the branch for the other platforms of section 9, see
-      C.4. CI does not build `ib-bench` on any of them.
+- [ ] All supported platforms build warning-free; `ib-test` is green. Open
+      until CI has run again: in its first run 29 of 35 jobs passed, and the
+      six that did not, MSVC, GCC and Android x86, are fixed in the commits
+      of "After M10" in section 13. CI does not build `ib-bench` on any
+      platform.
 - [x] Licenses and provenance are recorded.
 - [x] `docs/BENCHMARKING.md` explains how to reproduce every number. One is
       marked there as coming from a test program that is not in the
@@ -1063,8 +1086,22 @@ of every milestone:
 
 Not verified there: MSVC, GCC, macOS, iOS, the BSDs, Android, WebAssembly, any
 arm64 or big-endian target. The CI workflows run the tests on all of them, but
-they build only the default targets, and `ib-bench` is not one. The branch was
-not pushed, so CI has not run for it.
+they build only the default targets, and `ib-bench` is not one.
+
+CI builds in `releasedbg` mode with link time optimization, which that machine
+had not done until the first run of CI failed in six jobs. What stood in for
+the compilers of CI while those were fixed:
+
+- MSVC 19.44 for 19.51. It compiles the library when the version check of
+  `ib/macros.hpp` is lowered, all but three files of `core` and `fs`, which
+  clang-cl compiled in their place. Built so, with and without `/GL`, the
+  tests pass on x64 and x86, and the sources compile for arm64. MSVC 19.44
+  reports the two errors of CI as they were.
+- GCC 11 for GCC 16, for what can be shown in a file of its own: the barrier
+  that loses a value, and the `new` that is left out.
+- clang with `--target=i686-linux-gnu` for Android x86, which reports the
+  error of CI as it was, and nothing else in the files it could compile
+  there: all but one, for which a system header was missing.
 
 The machine is part of the record of M10. Its processor ran at 4.5 GHz until
 the afternoon of the day of the final session and at 2.4 to 3.1 GHz from then
