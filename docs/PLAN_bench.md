@@ -783,6 +783,15 @@ MSVC built further and stopped at the next thing:
       `Box<R(T...)>` had for the call. clang, GCC and MSVC 19.44 compile it,
       and MSVC 19.51 compiles a reduction of it.
 
+In the third run 34 jobs passed, MSVC for x64 and arm64 among them. The x86
+build of MSVC compiled everything and stopped while it linked:
+
+- [x] `bench: Divide by a count that is never zero in the statistics`: with
+      link time code generation, MSVC has `statistics_mean` inline in a test
+      that hands it no values, and warns of the division by their count there,
+      although the function returns before it. A warning is an error in this
+      build. The count is now one for no values, which gives the same mean.
+
 **Commit discipline:** a commit may contain one file and 30 lines. Prefer that
 over one 500-line commit. Never mix the harness, a benchmark suite, and a fix in
 one commit. Each commit message says what changed and why, e.g.
@@ -890,10 +899,10 @@ code, secrets, or benchmark output files, only the status summary.
       the other 31.
 - [x] Hot loop is allocation-free and within the overhead budget.
 - [ ] All supported platforms build warning-free; `ib-test` is green. Open
-      until CI has run again: 29 of its 35 jobs passed in the first run and 32
-      in the second, and what MSVC, GCC and Android x86 failed on is fixed in
-      the commits of "After M10" in section 13. CI does not build `ib-bench`
-      on any platform.
+      until CI has run again: 29 of its 35 jobs passed in the first run, 32 in
+      the second and 34 in the third, and what MSVC, GCC and Android x86
+      failed on is fixed in the commits of "After M10" in section 13. CI does
+      not build `ib-bench` on any platform.
 - [x] Licenses and provenance are recorded.
 - [x] `docs/BENCHMARKING.md` explains how to reproduce every number. One is
       marked there as coming from a test program that is not in the
@@ -1110,8 +1119,9 @@ the compilers of CI while those were fixed:
   x86, and the sources compile for arm64. MSVC 19.44 reports the two errors
   of the first run as they were. The error of the second run it does not
   have, and a reduction of the code compiles with MSVC 19.51 as well, the
-  newest that could be tried anywhere: that fix is the one change here that
-  only CI can confirm.
+  newest that could be tried anywhere; nor does it give the warning of the
+  third run. Those two fixes only CI could confirm, and for the first of
+  them it has.
 - GCC 11 for GCC 16, for what can be shown in a file of its own: the barrier
   that loses a value, and the `new` that is left out.
 - clang with `--target=i686-linux-gnu` for Android x86, which reports the
