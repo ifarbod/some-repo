@@ -80,11 +80,11 @@ static auto sum_squares(Slice<const f64> v) -> f64
 
 auto statistics_mean(Slice<const f64> v) -> f64
 {
-    if (v.is_empty())
-    {
-        return 0.0;
-    }
-    return sum(v) * (1.0 / f64(v.len()));
+    // The mean of no values is 0: their sum over a count of one. The count is put right and not tested for,
+    // because MSVC has this function inline where the slice is known to be empty, and then warns of the
+    // division by its length although a test keeps it from happening.
+    const auto count = v.is_empty() ? usize{1} : v.len();
+    return sum(v) * (1.0 / f64(count));
 }
 
 auto statistics_median(Slice<const f64> v) -> f64
@@ -119,7 +119,8 @@ auto statistics_stddev(Slice<const f64> v) -> f64
         return 0.0;
     }
 
-    const auto n = f64(v.len());
+    // two values at least from here on, and the count says so itself: see `statistics_mean`
+    const auto n = f64(v.len() < 2 ? usize{2} : v.len());
     const auto avg_squares = sum_squares(v) * (1.0 / n);
     return square_root(n / (n - 1.0) * (avg_squares - mean * mean));
 }
