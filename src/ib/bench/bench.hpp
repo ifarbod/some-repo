@@ -95,11 +95,33 @@ concept asm_output_ = __is_array(T) || __is_assignable(T&, const T&) || __is_ass
 template <typename T>
 concept asm_register_ = __is_trivially_copyable(T) && sizeof(T) <= sizeof(void*);
 
+template <typename T>
+inline constexpr bool ASM_POINTER = false;
+
+template <typename T>
+inline constexpr bool ASM_POINTER<T*> = true;
+
+template <typename T>
+concept asm_character_ = trait::any_<T, bool, char, wchar_t, char8_t, char16_t, char32_t>;
+
+// whether a value of type T is in a general register as it is: an integer, a character, an enumeration or a
+// pointer
+template <typename T>
+concept asm_general_ = asm_register_<T> && (int_<T> || asm_character_<T> || enum_<T> || ASM_POINTER<T>);
+
 }  // namespace detail
 
 // An empty assembly statement that names the value as an operand. clang takes "register or memory" for
-// everything. GCC wants memory for what does not fit in a register, and neither accepts as an output a value
-// that cannot be stored into (a const object, a struct with a const or reference member).
+// everything. Neither compiler accepts as an output a value that cannot be stored into (a const object, a struct
+// with a const or reference member), and GCC wants memory for what does not fit in a register.
+//
+// For a value that is read and written, GCC gets one alternative and not two. Upstream gives it "+m,r", and
+// that loses the value: GCC makes an output and a separate input of such an operand, and where it settles on
+// memory for both, the input is a copy somewhere else. The variable itself is then only written, as far as GCC
+// can tell, so the store that gave it its value is dropped, and since the statement is empty nothing is written
+// either. With `int x = 123; do_not_optimize(x);` the next read of `x` through a reference finds what was on
+// the stack. So an integer, an enumeration or a pointer stays in a register, and everything else goes through
+// memory, where the input and the output are the same object.
 
 template <typename T>
 IB_BENCH_ALWAYS_INLINE inline void do_not_optimize(T& value)
@@ -114,9 +136,9 @@ IB_BENCH_ALWAYS_INLINE inline void do_not_optimize(T& value)
         asm volatile("" : : "r,m"(value) : "memory");
     }
 #else
-    if constexpr (detail::asm_output_<T> && detail::asm_register_<T>)
+    if constexpr (detail::asm_output_<T> && detail::asm_general_<T>)
     {
-        asm volatile("" : "+m,r"(value) : : "memory");
+        asm volatile("" : "+r"(value) : : "memory");
     }
     else if constexpr (detail::asm_output_<T>)
     {
@@ -146,9 +168,9 @@ IB_BENCH_ALWAYS_INLINE inline void do_not_optimize(T&& value)
         asm volatile("" : : "r,m"(value) : "memory");
     }
 #else
-    if constexpr (detail::asm_output_<T> && detail::asm_register_<T>)
+    if constexpr (detail::asm_output_<T> && detail::asm_general_<T>)
     {
-        asm volatile("" : "+m,r"(value) : : "memory");
+        asm volatile("" : "+r"(value) : : "memory");
     }
     else if constexpr (detail::asm_output_<T>)
     {

@@ -75,8 +75,8 @@ The table is filled in as each milestone lands.
 | `src/timers.{h,cc}`, `src/thread_timer.h` | `src/ib/bench/timer.{hpp,cpp}` | The clocks are reached through a `Clock` of function pointers so tests can replace them. POSIX systems all use `clock_gettime`. |
 | `include/benchmark/counter.h`, `include/benchmark/state.h`, `src/counter.cc`, `src/benchmark.cc` (the `State` members) | `src/ib/bench/state.{hpp,cpp}` | Counters live in a vector sorted by name instead of a `std::map`. |
 | `src/benchmark_runner.{h,cc}`, `src/thread_manager.h`, `src/mutex.h`, the `Run` type of `include/benchmark/reporter.h` and `src/reporter.cc` | `src/ib/bench/runner.{hpp,cpp}` | The flags the runner read from globals are a `RunOptions` argument. The memory manager, the profiler manager and perf counters are not ported. |
-| `include/benchmark/utils.h`, `src/benchmark.cc` (`UseCharPointer`) | `src/ib/bench/bench.{hpp,cpp}` | `do_not_optimize`, `clobber_memory`. |
-| `test/donotoptimize_test.cc`, `test/overload_test.cc` | `src/ib/bench/bench_test.cpp` | Rewritten for `IB_TEST`, with a test that shows the barrier keeping a loop alive. |
+| `include/benchmark/utils.h`, `src/benchmark.cc` (`UseCharPointer`) | `src/ib/bench/bench.{hpp,cpp}` | `do_not_optimize`, `clobber_memory`. Under GCC a value that the barrier may change is one operand alternative and not upstream's two, which lose it: see `docs/BENCHMARKING.md`. |
+| `test/donotoptimize_test.cc`, `test/overload_test.cc` | `src/ib/bench/bench_test.cpp` | Rewritten for `IB_TEST`, with a test that shows the barrier keeping a loop alive, and tests that a value is what it was after the barrier, which upstream's do not look at. |
 | `test/min_time_parse_gtest.cc` | `src/ib/bench/runner_test.cpp` | The malformed values are refused where upstream dies of them. The other tests of the file are new. |
 | `test/time_unit_gtest.cc` | `src/ib/bench/registry_test.cpp` | The default unit is an argument instead of a global. |
 | `src/statistics.{h,cc}` | `src/ib/bench/stats.{hpp,cpp}` | Carries its own sort for the median. The minimum and the maximum are additions. |

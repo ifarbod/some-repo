@@ -424,6 +424,57 @@ IB_TEST(do_not_optimize_leaves_values_alone)
     bench::do_not_optimize(double_up(21));
 }
 
+// a struct that fits in a register
+struct SmallPair
+{
+    i32 a;
+    i32 b;
+
+    auto operator==(const SmallPair&) const -> bool = default;
+};
+
+enum class Shade : u8
+{
+    Light = 3,
+    Dark = 7,
+};
+
+// A value that the compiler knows, given to the barrier and read afterwards. With the operands upstream gives
+// GCC, the variable was only written by the barrier as far as GCC could tell, and so never stored before it:
+// what was read then was whatever the stack held.
+IB_TEST(do_not_optimize_keeps_a_value_the_compiler_knows)
+{
+    auto wide = i64{123456789012};
+    bench::do_not_optimize(wide);
+    ib::assert_eq(wide, i64{123456789012});
+
+    auto d = f64{1.5};
+    bench::do_not_optimize(d);
+    ib::assert_flt_eq(d, 1.5);
+
+    auto f = f32{2.5F};
+    bench::do_not_optimize(f);
+    ib::assert_flt_eq(f64(f), 2.5);
+
+    auto yes = true;
+    auto no = false;
+    bench::do_not_optimize(yes);
+    bench::do_not_optimize(no);
+    ib::assert_(yes && !no, "a bool comes back from the barrier unchanged");
+
+    auto shade = Shade::Dark;
+    bench::do_not_optimize(shade);
+    ib::assert_(shade == Shade::Dark, "an enumerator comes back from the barrier unchanged");
+
+    auto pair = SmallPair{3, 4};
+    bench::do_not_optimize(pair);
+    ib::assert_(pair == SmallPair{3, 4}, "a small struct comes back from the barrier unchanged");
+
+    char text[8] = "barrier";
+    bench::do_not_optimize(text);
+    ib::assert_eq(Str::from_cstr(text), Str{"barrier"});
+}
+
 IB_TEST(do_not_optimize_compiles_for_unassignable_types)
 {
     auto lval = BitRef::make();

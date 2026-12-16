@@ -756,6 +756,14 @@ list says otherwise.
   it looks: half as much for the only counter of a state, 23 cycles against
   43, and seven tenths for the last of eight, 55 cycles against 78. The
   comparison reports `bench/state_counter/set/*` as a `DIVERGENCE` for it.
+- Under GCC, `do_not_optimize` names a value that it may change with one
+  operand constraint: a register for an integer, an enumeration or a pointer,
+  memory for everything else. Upstream gives GCC both for a small value,
+  `"+m,r"`, and GCC then loses a value that it knows: after
+  `int x = 123; DoNotOptimize(x);`, reading `x` through a reference finds what
+  was on the stack. A floating point number or a small struct goes through
+  memory here, a store and a load that upstream does not always have. Under
+  clang the operands are upstream's.
 
 Everything else is meant to be the same, and where it is not, that is a bug.
 
