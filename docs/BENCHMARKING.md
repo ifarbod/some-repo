@@ -794,6 +794,11 @@ were bugs are fixed, each in a commit of its own.
   an atomic operation on such a value, which fails this build, and nothing in
   the library had one until the tests of the harness counted in 64 bits.
   Fixed.
+- **A boxed function that takes a reference did not compile under the MSVC
+  of CI.** `Box<R(T...)>` made the function that calls the boxed object as a
+  lambda, and the MSVC of Visual Studio 2026 18.12 gets the parameters of
+  that lambda wrong for `Box<void(State&)>`, which the harness is the first
+  to ask for. They are plain functions now.
 - **A record that the level of a logger filters out is not free.** It costs
   about 27 cycles, 6 ns at 4.5 GHz, because the arguments are packed up
   before the level is looked at.

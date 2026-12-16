@@ -749,11 +749,12 @@ an updated checklist in this file (or in the PR description).
   that allocates 64 KB or more, and single runs that are apart from the
   others of the same program. The report was sent.
 
-### After M10: the first run of CI
+### After M10: the runs of CI
 
-The branch went to CI as a pull request. 29 of its 35 jobs passed, among them
-the big-endian targets, the BSDs, macOS, iOS and WebAssembly. Six failed, for
-three reasons, and each fix is a commit of its own:
+The branch went to CI as a pull request. In the first run 29 of its 35 jobs
+passed, among them the big-endian targets, the BSDs, macOS, iOS and
+WebAssembly. Six failed, for three reasons, and each fix is a commit of its
+own:
 
 - [x] `sync: Align a 64-bit Atomic to its size on 32-bit x86`: Android x86
       did not build. The tests of the harness are the first users of a 64-bit
@@ -771,6 +772,16 @@ three reasons, and each fix is a commit of its own:
 - [x] `bench: Keep the box of the allocation count test alive under GCC`: GCC
       leaves out a `new` whose object it can see all of, and the test counted
       on it.
+
+In the second run 32 jobs passed: GCC and Android x86 were among them now.
+MSVC built further and stopped at the next thing:
+
+- [x] `alloc: Use functions instead of lambdas in the boxed function vtable`:
+      `Box<void(State&)>` did not compile. The harness is the first to box a
+      function that takes a reference, and the MSVC of CI, the one of Visual
+      Studio 2026 18.12, gets the parameters of the lambda wrong that
+      `Box<R(T...)>` had for the call. clang, GCC and MSVC 19.44 compile it,
+      and MSVC 19.51 compiles a reduction of it.
 
 **Commit discipline:** a commit may contain one file and 30 lines. Prefer that
 over one 500-line commit. Never mix the harness, a benchmark suite, and a fix in
@@ -879,10 +890,10 @@ code, secrets, or benchmark output files, only the status summary.
       the other 31.
 - [x] Hot loop is allocation-free and within the overhead budget.
 - [ ] All supported platforms build warning-free; `ib-test` is green. Open
-      until CI has run again: in its first run 29 of 35 jobs passed, and the
-      six that did not, MSVC, GCC and Android x86, are fixed in the commits
-      of "After M10" in section 13. CI does not build `ib-bench` on any
-      platform.
+      until CI has run again: 29 of its 35 jobs passed in the first run and 32
+      in the second, and what MSVC, GCC and Android x86 failed on is fixed in
+      the commits of "After M10" in section 13. CI does not build `ib-bench`
+      on any platform.
 - [x] Licenses and provenance are recorded.
 - [x] `docs/BENCHMARKING.md` explains how to reproduce every number. One is
       marked there as coming from a test program that is not in the
@@ -1092,11 +1103,15 @@ CI builds in `releasedbg` mode with link time optimization, which that machine
 had not done until the first run of CI failed in six jobs. What stood in for
 the compilers of CI while those were fixed:
 
-- MSVC 19.44 for 19.51. It compiles the library when the version check of
-  `ib/macros.hpp` is lowered, all but three files of `core` and `fs`, which
-  clang-cl compiled in their place. Built so, with and without `/GL`, the
-  tests pass on x64 and x86, and the sources compile for arm64. MSVC 19.44
-  reports the two errors of CI as they were.
+- MSVC 19.44 for the MSVC of CI, which is the one of Visual Studio 2026
+  18.12. It compiles the library when the version check of `ib/macros.hpp`
+  is lowered, all but three files of `core` and `fs`, which clang-cl compiled
+  in their place. Built so, with and without `/GL`, the tests pass on x64 and
+  x86, and the sources compile for arm64. MSVC 19.44 reports the two errors
+  of the first run as they were. The error of the second run it does not
+  have, and a reduction of the code compiles with MSVC 19.51 as well, the
+  newest that could be tried anywhere: that fix is the one change here that
+  only CI can confirm.
 - GCC 11 for GCC 16, for what can be shown in a file of its own: the barrier
   that loses a value, and the `new` that is left out.
 - clang with `--target=i686-linux-gnu` for Android x86, which reports the
