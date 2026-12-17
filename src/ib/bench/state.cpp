@@ -179,7 +179,7 @@ State::State(Str name, IterationCount max_iters, Slice<const i64> ranges, i32 th
     // The members the loop touches have to sit on the first cache line. A State is made once per run and thread
     // and never inside the loop, so the check costs nothing that is measured.
     const auto hot_end = reinterpret_cast<const char*>(&m_skipped) + sizeof(m_skipped);
-    ib::assert_(hot_end - reinterpret_cast<const char*>(this) <= 64,
+    ib::assert_(usize(hot_end - reinterpret_cast<const char*>(this)) <= usize(IB_HOST_CACHE_LINE_SIZE),
         "State: the members the loop touches do not fit in the first cache line");
 }
 

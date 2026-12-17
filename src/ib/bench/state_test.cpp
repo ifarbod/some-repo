@@ -335,11 +335,12 @@ IB_TEST(state_bytes_and_items_processed)
 
 IB_TEST(state_is_aligned_to_a_cache_line)
 {
-    static_assert(alignof(State) == 64, "the loop's members are placed relative to a cache line");
+    static_assert(alignof(State) == usize(IB_HOST_CACHE_LINE_SIZE),
+        "the loop's members are placed relative to a cache line");
 
     auto h = StateHarness{};
     const auto state = h.state(1);
-    ib::assert_eq(__builtin_bit_cast(usize, &state) % 64, 0U);
+    ib::assert_eq(__builtin_bit_cast(usize, &state) % usize(IB_HOST_CACHE_LINE_SIZE), 0U);
 }
 
 // MARK: UserCounters
