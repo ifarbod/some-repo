@@ -320,7 +320,7 @@ public:
 //
 // The state is aligned to a cache line, as upstream's is. MSVC warns that this pads the class, which it is for.
 IB_WARNING_DISABLE_MSVC_PUSH(4324)
-class alignas(64) State
+class IB_ALIGN_TO_CACHE_LINE State
 {
     // the members the measured loop touches come first, so that they share the first cache line
 
