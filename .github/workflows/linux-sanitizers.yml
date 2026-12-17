@@ -16,7 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     # GCC 16 is newer than the runner's default toolchain, the official image has it;
     # the same goes for clang 21, which Ubuntu 26.04 ships
-    container: ${{ matrix.toolchain == 'gcc' && 'gcc:16' || 'ubuntu:26.04' }}
+    container:
+      image: ${{ matrix.toolchain == 'gcc' && 'gcc:16' || 'ubuntu:26.04' }}
+      # ThreadSanitizer re-execs with ASLR disabled through `personality`, which the default
+      # seccomp profile blocks
+      options: --security-opt seccomp=unconfined
     env:
       # the container runs as root and xmake refuses that unless this is set
       XMAKE_ROOT: y
