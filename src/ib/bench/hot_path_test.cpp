@@ -11,8 +11,8 @@
 // hook for this. `Box` and `Arc` take their objects from `new`. To count those too, this file replaces the
 // allocation function of the language for the whole test program, see the end of the file.
 //
-// ThreadSanitizer brings an `operator new` of its own that a program cannot replace. In a build with it, only
-// the blocks of the system allocator are counted.
+// ThreadSanitizer and MemorySanitizer bring an `operator new` of their own that a program cannot replace. In a
+// build with one of them, only the blocks of the system allocator are counted.
 
 #include "ib/alloc/alloc.hpp"
 #include "ib/bench/bench.hpp"
@@ -20,10 +20,10 @@
 #include "ib/test/test.hpp"
 
 // NOLINTBEGIN(cppcoreguidelines-macro-usage)
-#if defined(__SANITIZE_THREAD__)
+#if defined(__SANITIZE_THREAD__) || defined(__SANITIZE_MEMORY__)
 #define IB_BENCH_TEST_REPLACES_NEW 0
 #elif defined(__has_feature)
-#if __has_feature(thread_sanitizer)
+#if __has_feature(thread_sanitizer) || __has_feature(memory_sanitizer)
 #define IB_BENCH_TEST_REPLACES_NEW 0
 #endif
 #endif
