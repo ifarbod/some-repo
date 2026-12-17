@@ -1,0 +1,81 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+name: Linux (sanitizers)
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.toolchain }} ${{ matrix.sanitizer }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    # GCC 16 is newer than the runner's default toolchain, the official image has it;
+    # the same goes for clang 21, which Ubuntu 26.04 ships
+    container: ${{ matrix.toolchain == 'gcc' && 'gcc:16' || 'ubuntu:26.04' }}
+    env:
+      # the container runs as root and xmake refuses that unless this is set
+      XMAKE_ROOT: y
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: [gcc, clang]
+        sanitizer: [asan, msan, tsan, ubsan, asan+ubsan]
+        arch: [x86_64]
+        mode: [debug]
+        exclude:
+          # GCC has no MemorySanitizer
+          - toolchain: gcc
+            sanitizer: msan
+
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y git ca-certificates curl
+          if [ "${{ matrix.toolchain }}" = clang ]; then
+            apt-get install -y clang-21 libclang-rt-21-dev g++
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Configure
+        run: |
+          case "${{ matrix.sanitizer }}" in
+            asan)       policies="build.sanitizer.address" ;;
+            msan)       policies="build.sanitizer.memory" ;;
+            tsan)       policies="build.sanitizer.thread" ;;
+            ubsan)      policies="build.sanitizer.undefined" ;;
+            asan+ubsan) policies="build.sanitizer.address,build.sanitizer.undefined" ;;
+          esac
+
+          extra=()
+          if [ "${{ matrix.toolchain }}" = clang ]; then
+            ln -sf /usr/bin/clang-21 /usr/local/bin/clang
+            ln -sf /usr/bin/clang++-21 /usr/local/bin/clang++
+            extra+=(--toolchain=clang)
+          fi
+
+          if [ "${{ matrix.sanitizer }}" = msan ]; then
+            extra+=(--cxflags="-fPIE -pie -fno-omit-frame-pointer" --ldflags="-fPIE -pie")
+          fi
+
+          xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} \
+            --policies="$policies" "${extra[@]}"
+
+      - name: Build
+        run: xmake -y -j$(nproc)
+
+      - name: Test
+        run: xmake run
