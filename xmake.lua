@@ -28,6 +28,7 @@ set_allowedarchs(
     "linux|arm64",
     "linux|armv7",
     "linux|riscv64",
+    "linux|loong64",
     "linux|ppc64el",
     "linux|s390x",
 
