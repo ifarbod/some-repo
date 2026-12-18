@@ -36,7 +36,7 @@ jobs:
           actions-cache-folder: .xmake-cache
 
       - name: Configure
-        run: xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} --cc=gcc-16 --cxx=g++-16
+        run: xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=gcc-16
 
       - name: Build
         run: xmake -y -j$(nproc)
