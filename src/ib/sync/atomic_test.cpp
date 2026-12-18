@@ -26,7 +26,7 @@ static_assert(alignof(AtomicAfterByte) == 8);
 IB_TEST(atomic_of_64_bits)
 {
     auto x = AtomicAfterByte{};
-    ib::assert_eq(usize(reinterpret_cast<const char*>(&x.word) - reinterpret_cast<const char*>(&x)) % 8, 0U);
+    ib::assert_eq((reinterpret_cast<usize>(&x.word) - reinterpret_cast<usize>(&x)) % 8, 0U);
 
     auto& word = x.word;
     ib::assert_eq(word.load(), 0U);
