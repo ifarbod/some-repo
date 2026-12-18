@@ -12,7 +12,8 @@
 // allocation function of the language for the whole test program, see the end of the file.
 //
 // ThreadSanitizer and MemorySanitizer bring an `operator new` of their own that a program cannot replace. In a
-// build with one of them, only the blocks of the system allocator are counted.
+// build with one of them, only the blocks of the system allocator are counted. Valgrind does the same at run
+// time, which the tests find out with a probe, since the replacement of this file is the one it replaced.
 
 #include "ib/alloc/alloc.hpp"
 #include "ib/bench/bench.hpp"
@@ -40,8 +41,8 @@
 namespace ib::bench::test
 {
 
-// whether the objects that `new` makes are counted
-static constexpr bool COUNTS_NEW = IB_BENCH_TEST_REPLACES_NEW != 0;
+// whether the objects that `new` makes are counted, found out by a probe when a count starts
+static constinit auto g_counts_new = false;
 
 // what the threads in a measured loop were handed, since the last reset
 static constinit auto g_system_blocks = sync::Atomic<u64>{};
@@ -89,13 +90,34 @@ struct CountAllocations
 {
     const alloc::Hook* prev;
 
+    // Whether a `new` in a measured loop is counted. Under Valgrind the allocation function of this file never
+    // runs, so a `new` inside a marked loop leaves the count where it was.
+    static auto probe_counts_new() -> bool
+    {
+#if IB_BENCH_TEST_REPLACES_NEW
+        const auto prev_in = in_hot_loop();
+        in_hot_loop() = true;
+        const auto before = g_new_blocks.load();
+        {
+            auto b = Box<i64>::new_(i64{0});
+            bench::do_not_optimize(b);
+        }
+        const auto after = g_new_blocks.load();
+        in_hot_loop() = prev_in;
+        return after != before;
+#else
+        return false;
+#endif
+    }
+
 public:
     CountAllocations()
     {
+        prev = alloc::set_hook(&COUNTING_HOOK);
+        g_counts_new = probe_counts_new();
         g_system_blocks.store(0);
         g_new_blocks.store(0);
         g_hot_loops.store(0);
-        prev = alloc::set_hook(&COUNTING_HOOK);
     }
 
     ~CountAllocations() { alloc::set_hook(prev); }
@@ -366,7 +388,7 @@ IB_TEST(hot_path_count_sees_what_a_loop_allocates)
         const auto counting = CountAllocations{};
         ib::assert_eq(run_hot(reg), 1U);
         ib::assert_eq(g_system_blocks.load(), 0U);
-        ib::assert_eq(g_new_blocks.load(), COUNTS_NEW ? 64U : 0U);
+        ib::assert_eq(g_new_blocks.load(), g_counts_new ? 64U : 0U);
     }
     {
         auto reg = Registry{};
@@ -411,7 +433,7 @@ IB_TEST(hot_path_count_is_of_the_measured_loop_only)
         ib::assert_eq(*b + v[0], i64{3});
     }
     ib::assert_eq(g_system_blocks.load(), 1U);
-    ib::assert_eq(g_new_blocks.load(), COUNTS_NEW ? 1U : 0U);
+    ib::assert_eq(g_new_blocks.load(), g_counts_new ? 1U : 0U);
     ib::assert_eq(g_hot_loops.load(), 1U);
 }
 
