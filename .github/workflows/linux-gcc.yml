@@ -14,11 +14,6 @@ jobs:
   linux:
     name: Linux ${{ matrix.arch }} (${{ matrix.mode }})
     runs-on: ubuntu-latest
-    # GCC 16 is newer than the runner's default toolchain, the official image has it
-    container: gcc:16
-    env:
-      # the container runs as root and xmake refuses that unless this is set
-      XMAKE_ROOT: y
     strategy:
       fail-fast: false
       matrix:
@@ -29,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          apt-get install -y git ca-certificates
+          apt-get install -y g++-16
 
       - name: Checkout
         uses: actions/checkout@v7
@@ -41,7 +36,7 @@ jobs:
           actions-cache-folder: .xmake-cache
 
       - name: Configure
-        run: xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }}
+        run: xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} --cc=gcc-16 --cxx=g++-16
 
       - name: Build
         run: xmake -y -j$(nproc)

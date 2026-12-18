@@ -14,16 +14,11 @@ jobs:
   linux:
     name: Linux ${{ matrix.toolchain }} ${{ matrix.sanitizer }} (${{ matrix.mode }})
     runs-on: ubuntu-latest
-    # GCC 16 is newer than the runner's default toolchain, the official image has it;
-    # the same goes for clang 21, which Ubuntu 26.04 ships
-    container:
-      image: ${{ matrix.toolchain == 'gcc' && 'gcc:16' || 'ubuntu:26.04' }}
-      # ThreadSanitizer re-execs with ASLR disabled through `personality`, which the default
-      # seccomp profile blocks
-      options: --security-opt seccomp=unconfined
     env:
-      # the container runs as root and xmake refuses that unless this is set
-      XMAKE_ROOT: y
+      # both toolchains are newer than what the runner image ships, so install them by hand
+      LLVM_VERSION: 23
+      # ubuntu-latest is 26.04, the codename apt.llvm.org keys its repositories by
+      LLVM_SUITE: resolute
     strategy:
       fail-fast: false
       matrix:
@@ -39,10 +34,19 @@ jobs:
     steps:
       - name: Install dependencies
         run: |
-          apt-get update
-          apt-get install -y git ca-certificates curl
-          if [ "${{ matrix.toolchain }}" = clang ]; then
-            apt-get install -y clang-21 libclang-rt-21-dev g++
+          if [ "${{ matrix.toolchain }}" = gcc ]; then
+            # the image's newest GCC is 15, 26.04's own archive (universe) carries 16
+            sudo apt-get update
+            sudo apt-get install -y g++-16
+          else
+            # Ubuntu's archive doesn't carry this version, so use the official LLVM apt repository
+            sudo mkdir -p /etc/apt/keyrings
+            sudo wget -O /etc/apt/keyrings/apt.llvm.org.asc https://apt.llvm.org/llvm-snapshot.gpg.key
+            echo "deb [signed-by=/etc/apt/keyrings/apt.llvm.org.asc] https://apt.llvm.org/${{ env.LLVM_SUITE }}/ llvm-toolchain-${{ env.LLVM_SUITE }}-${{ env.LLVM_VERSION }} main" | sudo tee /etc/apt/sources.list.d/llvm.list
+            sudo apt-get update
+            sudo apt-get install -y clang-${{ env.LLVM_VERSION }} libclang-rt-${{ env.LLVM_VERSION }}-dev g++
+            sudo ln -sf /usr/bin/clang-${{ env.LLVM_VERSION }} /usr/local/bin/clang
+            sudo ln -sf /usr/bin/clang++-${{ env.LLVM_VERSION }} /usr/local/bin/clang++
           fi
 
       - name: Checkout
@@ -64,19 +68,27 @@ jobs:
             asan+ubsan) policies="build.sanitizer.address,build.sanitizer.undefined" ;;
           esac
 
-          set -- xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} --policies="$policies"
+          args=(--policies="$policies")
 
-          if [ "${{ matrix.toolchain }}" = clang ]; then
-            ln -sf /usr/bin/clang-21 /usr/local/bin/clang
-            ln -sf /usr/bin/clang++-21 /usr/local/bin/clang++
-            set -- "$@" --toolchain=clang
+          if [ "${{ matrix.sanitizer }}" = tsan ]; then
+            # ThreadSanitizer re-execs with ASLR disabled, which the runner's 32-bit mmap
+            # randomization breaks
+            sudo sysctl vm.mmap_rnd_bits=28
           fi
 
           if [ "${{ matrix.sanitizer }}" = msan ]; then
-            set -- "$@" --cxflags="-fPIE -pie -fno-omit-frame-pointer" --ldflags="-fPIE -pie"
+            args+=(--cxflags="-fPIE -pie -fno-omit-frame-pointer" --ldflags="-fPIE -pie")
           fi
 
-          "$@"
+          # the two compilers are selected differently: the GCC toolchain takes the versioned
+          # binaries or it picks the runner's default GCC, clang is found by name
+          if [ "${{ matrix.toolchain }}" = gcc ]; then
+            args+=(--cc=gcc-16 --cxx=g++-16)
+          else
+            args+=(--toolchain=clang)
+          fi
+
+          xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} "${args[@]}"
 
       - name: Build
         run: xmake -y -j$(nproc)
