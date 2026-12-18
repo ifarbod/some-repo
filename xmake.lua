@@ -28,6 +28,7 @@ set_allowedarchs(
     "linux|arm64",
     "linux|armv7",
     "linux|riscv64",
+    "linux|loong64",
     "linux|ppc64el",
     "linux|s390x",
 
@@ -154,11 +155,26 @@ add_cxflags("/utf-8", { tools = { "cl", "clang_cl" } })
 
 -- MARK: targets
 
+-- what the executables need on top of the library: system libraries, and on wasm the pthread flags
+local function add_executable_settings()
+    if is_plat("linux") then
+        add_syslinks("dl", "pthread", "m", "rt")
+    elseif is_plat("bsd") then
+        add_syslinks("pthread", "m")
+    elseif is_plat("wasm") then
+        -- node runs the .js glue, and the thread/synchronization modules need pthreads
+        set_extension(".js")
+        add_cxflags("-pthread")
+        add_ldflags("-pthread", { force = true })
+    end
+end
+
 target("ib", function()
     set_default(true)
     set_kind("static")
 
-    add_files("src/ib/**.cpp|**_test.cpp|sys/**.cpp")
+    -- the tests and the benchmark suites are compiled into their own executables
+    add_files("src/ib/**.cpp|**_test.cpp|**_bench.cpp|sys/**.cpp")
 
     if is_plat("windows", "mingw") then
         add_files("src/ib/sys/windows/*.cpp")
@@ -176,9 +192,9 @@ target("ib", function()
         add_cxflags("-pthread")
     end
 
-    -- SymInitialize and friends (sys/windows/backtrace.cc)
+    -- SymInitialize and friends (sys/windows/backtrace.cc), the registry (bench/sysinfo.cpp)
     if is_plat("windows", "mingw") then
-        add_syslinks("dbghelp", { public = true })
+        add_syslinks("dbghelp", "advapi32", { public = true })
     end
 end)
 
@@ -189,14 +205,24 @@ target("ib-test", function()
 
     add_files("src/ib/**_test.cpp")
 
-    if is_plat("linux") then
-        add_syslinks("dl", "pthread", "m", "rt")
-    elseif is_plat("bsd") then
-        add_syslinks("pthread", "m")
-    elseif is_plat("wasm") then
-        -- node runs the .js glue, and the thread/synchronization modules need pthreads
-        set_extension(".js")
-        add_cxflags("-pthread")
-        add_ldflags("-pthread", { force = true })
-    end
+    add_executable_settings()
 end)
+
+-- The benchmark suites (`*_bench.cpp`, next to the module they measure) and the runner.
+--
+-- `ib-bench-pad16`, `ib-bench-pad32` and `ib-bench-pad48` are the same program with that many bytes in front of
+-- its code, for the comparison with upstream: see tools/bench/pad.cpp.
+for _, pad in ipairs({ 0, 16, 32, 48 }) do
+    target(pad == 0 and "ib-bench" or ("ib-bench-pad" .. pad), function()
+        -- built on demand, so the usual library build stays fast: xmake build ib-bench
+        set_default(false)
+        set_kind("binary")
+        add_deps("ib")
+
+        -- the pad is linked first: what comes after it is what it moves
+        add_files("tools/bench/pad.cpp", { defines = "IB_BENCH_PAD=" .. pad })
+        add_files("src/ib/**_bench.cpp", "tools/bench/main.cpp")
+
+        add_executable_settings()
+    end)
+end

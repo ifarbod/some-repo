@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "ib/types.hpp"
+
 // NOLINTBEGIN(cppcoreguidelines-macro-usage)
 
 // MARK: compiler
@@ -138,9 +140,9 @@
 #define IB_OS_OHOS 0
 #endif
 
-#if !IB_OS_WINDOWS && !IB_OS_ANDROID && !IB_OS_EMSCRIPTEN && !IB_OS_MACOS && !IB_OS_IOS && !IB_OS_TVOS && !IB_OS_LINUX && \
-    !IB_OS_FREEBSD && !IB_OS_OPENBSD && !IB_OS_NETBSD && !IB_OS_DRAGONFLY && !IB_OS_SOLARIS && !IB_OS_ILLUMOS &&      \
-    !IB_OS_OHOS
+#if !IB_OS_WINDOWS && !IB_OS_ANDROID && !IB_OS_EMSCRIPTEN && !IB_OS_MACOS && !IB_OS_IOS && !IB_OS_TVOS &&      \
+    !IB_OS_LINUX && !IB_OS_FREEBSD && !IB_OS_OPENBSD && !IB_OS_NETBSD && !IB_OS_DRAGONFLY && !IB_OS_SOLARIS && \
+    !IB_OS_ILLUMOS && !IB_OS_OHOS
 #define IB_OS_UNKNOWN 1
 #else
 #define IB_OS_UNKNOWN 0
@@ -225,6 +227,16 @@
 #endif
 
 #define IB_ENDIAN_LITTLE (!IB_ENDIAN_BIG)
+
+// MARK: cache line
+
+// Apple silicon uses 128-byte cache lines, everything else 64.
+#if defined(__APPLE__) && defined(__aarch64__)
+inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 128;
+#else
+inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
+#endif
+#define IB_ALIGN_TO_CACHE_LINE alignas(IB_HOST_CACHE_LINE_SIZE)
 
 // MARK: warnings
 

@@ -1,0 +1,60 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+name: clang-format
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}-clang-format
+  cancel-in-progress: true
+
+jobs:
+  clang-format:
+    runs-on: ubuntu-26.04
+    env:
+      LLVM_VERSION: 23
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install clang-format
+        run: |
+          # Ubuntu's archive doesn't carry this version, so use the official LLVM apt repository
+          sudo wget -O /etc/apt/keyrings/apt.llvm.org.asc https://apt.llvm.org/llvm-snapshot.gpg.key
+          echo "deb [signed-by=/etc/apt/keyrings/apt.llvm.org.asc] https://apt.llvm.org/resolute/ llvm-toolchain-resolute-${{ env.LLVM_VERSION }} main" | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update
+          sudo apt-get install -y clang-format-${{ env.LLVM_VERSION }}
+          sudo ln -sf "$(command -v clang-format-${{ env.LLVM_VERSION }})" /usr/local/bin/clang-format
+
+      - name: Run clang-format
+        run: git ls-files -z '*.hpp' '*.cpp' | xargs -0 -r clang-format -i
+
+      - name: Check for differences
+        run: |
+          git diff > clang-format.patch
+
+          if [[ -s clang-format.patch ]]; then
+            echo "::error::Code is not formatted!"
+            echo "Download the clang-format.patch artifact and apply it with: git apply clang-format.patch"
+            cat clang-format.patch
+            exit 1
+          fi
+          rm clang-format.patch
+
+      - name: Upload patch as artifact
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: clang-format.patch
+          path: clang-format.patch
+          if-no-files-found: ignore

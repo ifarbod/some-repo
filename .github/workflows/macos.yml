@@ -38,3 +38,31 @@ jobs:
 
       - name: Test
         run: xmake run
+
+  macos-intel:
+    name: macOS Intel ${{ matrix.arch }} (${{ matrix.mode }})
+    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64]
+        mode: [releasedbg]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Configure
+        run: xmake f -y -c -p macosx -a ${{ matrix.arch }} -m ${{ matrix.mode }} --target_minver=13.3
+
+      - name: Build
+        run: xmake -y -j$(sysctl -n hw.ncpu)
+
+      - name: Test
+        run: xmake run

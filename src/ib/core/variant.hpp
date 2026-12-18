@@ -259,22 +259,26 @@ public:
 
     ~Variant()
     {
-        detail::imap<N>(m_tag, [&]([[maybe_unused]] auto I) { mem::drop(I[m_inn]); });
+        detail::imap<N>(m_tag, [&]([[maybe_unused]]
+                                   auto I) { mem::drop(I[m_inn]); });
         m_tag = 0xFF;
     }
 
     Variant(Variant&& other) : m_tag{other.m_tag}
     {
-        detail::imap<N>(m_tag, [&]([[maybe_unused]] auto I) { ptr::write(&I[m_inn], mem::move(I[other.m_inn])); });
+        detail::imap<N>(m_tag, [&]([[maybe_unused]]
+                                   auto I) { ptr::write(&I[m_inn], mem::move(I[other.m_inn])); });
     }
 
     Variant& operator=(Variant&& other)
     {
         if (this != &other)
         {
-            detail::imap<N>(m_tag, [&]([[maybe_unused]] auto I) { mem::drop(I[m_inn]); });
+            detail::imap<N>(m_tag, [&]([[maybe_unused]]
+                                       auto I) { mem::drop(I[m_inn]); });
             m_tag = other.m_tag;
-            detail::imap<N>(m_tag, [&]([[maybe_unused]] auto I) { ptr::write(&I[m_inn], mem::move(I[other.m_inn])); });
+            detail::imap<N>(m_tag, [&]([[maybe_unused]]
+                                       auto I) { ptr::write(&I[m_inn], mem::move(I[other.m_inn])); });
         }
         return *this;
     }
@@ -312,12 +316,14 @@ public:
 public:
     void map(auto&& f) const
     {
-        detail::imap<N>(m_tag, [&]([[maybe_unused]] auto I) { f(I[m_inn]); });
+        detail::imap<N>(m_tag, [&]([[maybe_unused]]
+                                   auto I) { f(I[m_inn]); });
     }
 
     void map_mut(auto&& f)
     {
-        detail::imap<N>(m_tag, [&]([[maybe_unused]] auto I) { f(I[m_inn]); });
+        detail::imap<N>(m_tag, [&]([[maybe_unused]]
+                                   auto I) { f(I[m_inn]); });
     }
 
     void fmt(auto& f) const

@@ -77,7 +77,10 @@ struct Dyn : Trait::Impl, Trait
 public:
     Dyn(const Dyn&) = default;
 
+    // Refers to `x`. A `Dyn` is left to the copy constructor: wrapped by this one, the copy would refer to the
+    // `Dyn` it was made from, which may be a parameter or a temporary, instead of the object behind it.
     template <typename X>
+        requires(not_<X, Dyn>)
     Dyn(X& x) : Trait::Impl{&Trait::template VTBL<X>, &x}
     {
     }

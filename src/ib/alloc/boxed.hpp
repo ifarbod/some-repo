@@ -94,10 +94,24 @@ class [[nodiscard("if unused, the Box is dropped immediately")]] Box<R(T...)>
         void (*dtor)(void*);
     };
 
+    // The two functions of an implementation. They are functions and not lambdas in the initializer below: of a
+    // lambda there, the MSVC of Visual Studio 2026 18.12 got the parameters wrong for a `Box<void(S&)>`.
+    template <typename X>
+    static auto call_impl(void* x, T&&... u) -> R
+    {
+        return (*reinterpret_cast<X*>(x))(static_cast<T&&>(u)...);
+    }
+
+    template <typename X>
+    static void drop_impl(void* x)
+    {
+        delete reinterpret_cast<X*>(x);
+    }
+
     template <typename X>
     static constexpr auto VTBL = Vtbl{
-        .call = [](void* x, T&&... u) -> R { return (*reinterpret_cast<X*>(x))(static_cast<T&&>(u)...); },
-        .dtor = [](void* x) { delete reinterpret_cast<X*>(x); },
+        .call = &Box::call_impl<X>,
+        .dtor = &Box::drop_impl<X>,
     };
 
     const Vtbl* m_vptr;

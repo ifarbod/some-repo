@@ -185,6 +185,35 @@ IB_TEST(exp)
     ib::assert_eq(format("{.3e}", 0.99995), "1.000e+00");
 }
 
+IB_TEST(exp_small)
+{
+    // the first estimate of the decimal exponent is two decades off for these
+    ib::assert_eq(format("{.5e}", 0.0089), "8.90000e-03");
+    ib::assert_eq(format("{.5e}", 0.000089), "8.90000e-05");
+    ib::assert_eq(format("{.5e}", 8.9e-9), "8.90000e-09");
+    ib::assert_eq(format("{.2e}", -0.0089), "-8.90e-03");
+
+    // and one decade off, or right, for these
+    ib::assert_eq(format("{.5e}", 0.0112), "1.12000e-02");
+    ib::assert_eq(format("{.5e}", 0.05), "5.00000e-02");
+    ib::assert_eq(format("{.5e}", 0.00089), "8.90000e-04");
+    ib::assert_eq(format("{.5e}", 1.5e-7), "1.50000e-07");
+
+    // every digit count of the mantissa is the precision plus one
+    ib::assert_eq(format("{.1e}", 0.0089), "8.9e-03");
+    ib::assert_eq(format("{.0e}", 0.0089), "9e-03");
+}
+
+IB_TEST(exp_extremes)
+{
+    // the smallest subnormal, and numbers around the edges of the normal range
+    ib::assert_eq(format("{.5e}", 5e-324), "4.94066e-324");
+    ib::assert_eq(format("{.5e}", 2.5e-300), "2.50000e-300");
+    ib::assert_eq(format("{.5e}", 2.2250738585072014e-308), "2.22507e-308");
+    ib::assert_eq(format("{.5e}", 1.7976931348623157e308), "1.79769e+308");
+    ib::assert_eq(format("{.5e}", 0.0), "0e+00");
+}
+
 IB_TEST(flt_nan)
 {
     ib::assert_eq(format("{}", +__builtin_nan("")), "NaN");

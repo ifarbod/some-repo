@@ -90,14 +90,25 @@ auto frexp10(f64 uflt, i32* exp)
     static_cast<void>(__builtin_frexp(uflt, &e2));  // only the exponent is needed
 
     auto e10 = i32(e2 * 0.301029995663981195);
-    auto m10 = uflt / exp10(e10);
 
-    if (m10 >= 10.0)
+    // 10^e10 overflows for the exponent of a subnormal: scale such a value into the normal range first
+    auto scaled = uflt;
+    auto e10_scaled = e10;
+    if (e10_scaled < -300)
+    {
+        scaled *= 1e300;
+        e10_scaled += 300;
+    }
+    auto m10 = scaled / exp10(e10_scaled);
+
+    // `e10` is an estimate. Truncating toward zero leaves it up to two decades too high for a negative
+    // exponent (0.0089: -1 instead of -3), so the mantissa is brought into [1, 10) one decade at a time.
+    while (m10 >= 10.0)
     {
         m10 /= 10.0;
         e10 += 1;
     }
-    else if (m10 < 1.0 && m10 != 0.0)
+    while (m10 < 1.0 && m10 != 0.0)
     {
         m10 *= 10.0;
         e10 -= 1;

@@ -1,0 +1,25 @@
+{
+  "_about": "What tools/bench/compare.py holds a comparison of ib-bench with ib-bench-upstream against. docs/BENCHMARKING.md explains every number. A key that starts with an underscore is a remark.",
+
+  "max_cv": 0.05,
+
+  "_bands": "By how long a workload takes under upstream's harness. Below 50 ns a ratio means little, so the difference is bounded in nanoseconds; above, the ratio of ib to upstream is.",
+  "bands": [
+    { "below_ns": 50.0, "max_abs_delta_ns": 2.0, "max_ratio": 1.5 },
+    { "below_ns": 1000.0, "min_ratio": 0.90, "max_ratio": 1.10 },
+    { "min_ratio": 0.95, "max_ratio": 1.05 }
+  ],
+
+  "empty_benchmark": { "name": "bench/empty", "max_delta_ns": 2.0 },
+
+  "_baseline": "Advisory: a benchmark of ib-bench that is this much slower than the stored baseline, with repetitions this steady, is listed in the report.",
+  "baseline": { "max_slowdown": 0.15, "max_cv": 0.05 },
+
+  "_divergences": "Benchmarks that are outside of the thresholds for a reason that docs/BENCHMARKING.md records. They are reported as DIVERGENCE with the reason, never left out.",
+  "divergences": [
+    {
+      "pattern": "bench/state_counter/set/*",
+      "reason": "faster on purpose: ib::bench finds a counter by its name in a sorted vector, upstream makes a std::string of the name and looks it up in a std::map"
+    }
+  ]
+}
