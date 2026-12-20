@@ -208,8 +208,11 @@ IB_TEST(state_skip_before_the_loop_runs_nothing)
     ib::assert_eq(count, 0);
     ib::assert_(state.skipped(), "the state is skipped");
     ib::assert_(!state.error_occurred(), "a skip with a message is not an error");
-    ib::assert_(h.manager.results.skipped == Skipped::WithMessage, "the manager knows about the skip");
-    ib::assert_eq(h.manager.results.skip_message, Str{"no input file"});
+    {
+        const auto guard = h.manager.benchmark_mutex().lock();
+        ib::assert_(h.manager.results.skipped == Skipped::WithMessage, "the manager knows about the skip");
+        ib::assert_eq(h.manager.results.skip_message, Str{"no input file"});
+    }
     ib::assert_flt_eq(h.timer.real_time_used(), 0.0);
 }
 
@@ -227,8 +230,11 @@ IB_TEST(state_skip_before_keep_running_runs_nothing)
 
     ib::assert_eq(count, 0);
     ib::assert_(state.error_occurred(), "a skip with an error is an error");
-    ib::assert_(h.manager.results.skipped == Skipped::WithError, "the manager knows about the error");
-    ib::assert_eq(h.manager.results.skip_message, Str{"cannot open"});
+    {
+        const auto guard = h.manager.benchmark_mutex().lock();
+        ib::assert_(h.manager.results.skipped == Skipped::WithError, "the manager knows about the error");
+        ib::assert_eq(h.manager.results.skip_message, Str{"cannot open"});
+    }
 }
 
 IB_TEST(state_skip_inside_the_loop_ends_it)
@@ -260,8 +266,12 @@ IB_TEST(state_first_skip_is_the_one_reported)
     state.skip("first");
     state.skip_with_error("second");
 
-    ib::assert_(h.manager.results.skipped == Skipped::WithMessage, "the first skip decides how the run is reported");
-    ib::assert_eq(h.manager.results.skip_message, Str{"first"});
+    {
+        const auto guard = h.manager.benchmark_mutex().lock();
+        ib::assert_(
+            h.manager.results.skipped == Skipped::WithMessage, "the first skip decides how the run is reported");
+        ib::assert_eq(h.manager.results.skip_message, Str{"first"});
+    }
 }
 
 // MARK: what a benchmark reads and reports
@@ -296,6 +306,7 @@ IB_TEST(state_label_goes_to_the_manager)
     auto state = h.state(1);
     state.set_label("warm cache");
 
+    const auto guard = h.manager.benchmark_mutex().lock();
     ib::assert_eq(h.manager.results.report_label, Str{"warm cache"});
 }
 

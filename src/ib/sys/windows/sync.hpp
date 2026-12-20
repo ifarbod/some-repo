@@ -13,7 +13,7 @@ namespace ib::sys::windows
 
 class Condvar;
 
-class Mutex
+class IB_CAPABILITY("mutex") Mutex
 {
     friend class Condvar;
     _RTL_SRWLOCK m_raw;
@@ -26,9 +26,9 @@ public:
     Mutex& operator=(const Mutex&) = IB_DECL_DELETE("a Mutex is a native handle");
 
 public:
-    void lock();
-    void unlock();
-    auto try_lock() -> bool;
+    IB_ACQUIRE() void lock();
+    IB_RELEASE() void unlock();
+    IB_TRY_ACQUIRE(true) auto try_lock() -> bool;
 };
 
 class Condvar
@@ -45,8 +45,8 @@ public:
 public:
     void notify_one();
     void notify_all();
-    void wait(Mutex& mtx);
-    auto wait_timeout(Mutex& mtx, time::Duration dur) -> bool;
+    IB_REQUIRES(mtx) void wait(Mutex& mtx);
+    IB_REQUIRES(mtx) auto wait_timeout(Mutex& mtx, time::Duration dur) -> bool;
 };
 
 }  // namespace ib::sys::windows

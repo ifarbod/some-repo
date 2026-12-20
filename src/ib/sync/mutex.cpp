@@ -27,14 +27,14 @@ public:
     using sys::Mutex::Mutex;
 };
 
-class ReentrantLock::Inn
+class IB_CAPABILITY("mutex") IB_REENTRANT_CAPABILITY ReentrantLock::Inn
 {
     sys::Mutex m_mutex;
     Tid m_owner{0};
     u32 m_lock_count{0};
 
 public:
-    void lock()
+    IB_ACQUIRE() void lock()
     {
         const auto current_id = thread::current_id();
         if (m_owner.contains(current_id))
@@ -49,7 +49,8 @@ public:
         }
     }
 
-    bool try_lock()
+    // the native mutex is held only by the outer lock level, which the capability model tracks on `this`
+    IB_TRY_ACQUIRE(true) IB_NO_THREAD_SAFETY_ANALYSIS bool try_lock()
     {
         if (const auto current_id = thread::current_id(); m_owner.contains(current_id))
         {
@@ -67,7 +68,7 @@ public:
         return true;
     }
 
-    void unlock()
+    IB_RELEASE() void unlock()
     {
         m_lock_count -= 1;
         if (m_lock_count == 0)

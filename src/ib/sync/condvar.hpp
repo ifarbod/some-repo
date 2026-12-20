@@ -26,10 +26,10 @@ public:
     void notify_one();
     void notify_all();
 
-    void wait(const Mutex::Guard& lock);
-    auto wait_timeout(const Mutex::Guard& lock, time::Duration dur) -> bool;
+    IB_REQUIRES(lock) void wait(const Mutex::Guard& lock);
+    IB_REQUIRES(lock) auto wait_timeout(const Mutex::Guard& lock, time::Duration dur) -> bool;
 
-    void wait_while(Mutex::Guard& lock, auto&& cond)
+    IB_REQUIRES(lock) void wait_while(Mutex::Guard& lock, auto&& cond)
     {
         while (auto x = cond())
         {

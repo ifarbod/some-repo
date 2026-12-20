@@ -35,13 +35,14 @@ void Condvar::notify_all()
     m_inn->notify_all();
 }
 
-void Condvar::wait(const Mutex::Guard& guard)
+// the analysis tracks the public Mutex capability, while the native wait takes the Mutex::Inn sys capability
+IB_NO_THREAD_SAFETY_ANALYSIS void Condvar::wait(const Mutex::Guard& guard)
 {
     auto& lock = guard.inner();
     m_inn->wait(lock);
 }
 
-auto Condvar::wait_timeout(const Mutex::Guard& guard, time::Duration dur) -> bool
+IB_NO_THREAD_SAFETY_ANALYSIS auto Condvar::wait_timeout(const Mutex::Guard& guard, time::Duration dur) -> bool
 {
     auto& lock = guard.inner();
     return m_inn->wait_timeout(lock, dur);
