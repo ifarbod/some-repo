@@ -9,7 +9,7 @@
 namespace ib::sync
 {
 
-class Mutex
+class IB_CAPABILITY("mutex") Mutex
 {
     class Inn;
     Box<Inn> m_inn{};
@@ -22,11 +22,12 @@ public:
 
 public:
     class Guard;
-    auto lock() const -> Guard;
-    auto try_lock() const -> Option<Guard>;
+    IB_ACQUIRE() auto lock() const -> Guard;
+    // Option<Guard> is not a bool return, so clang's try_acquire annotation cannot describe it
+    IB_NO_THREAD_SAFETY_ANALYSIS auto try_lock() const -> Option<Guard>;
 };
 
-class ReentrantLock
+class IB_CAPABILITY("mutex") IB_REENTRANT_CAPABILITY ReentrantLock
 {
     class Inn;
     Box<Inn> m_inn{};
@@ -39,32 +40,33 @@ public:
 
 public:
     class Guard;
-    auto lock() const -> Guard;
-    auto try_lock() const -> Option<Guard>;
+    IB_ACQUIRE() auto lock() const -> Guard;
+    // Option<Guard> is not a bool return, so clang's try_acquire annotation cannot describe it
+    IB_NO_THREAD_SAFETY_ANALYSIS auto try_lock() const -> Option<Guard>;
 };
 
-class Mutex::Guard
+class IB_CAPABILITY("mutex") IB_SCOPED_CAPABILITY Mutex::Guard
 {
     Inn* m_inn{nullptr};
 
 public:
     Guard(Inn& mtx);
     Guard(Guard&&);
-    ~Guard();
+    IB_RELEASE() ~Guard();
     Guard& operator=(Guard&&) = IB_DECL_DELETE("a Guard unlocks on destruction");
 
 public:
     auto inner() const -> Inn&;
 };
 
-class ReentrantLock::Guard
+class IB_CAPABILITY("mutex") IB_SCOPED_CAPABILITY ReentrantLock::Guard
 {
     Inn* m_inn{nullptr};
 
 public:
     Guard(Inn& inn);
     Guard(Guard&&);
-    ~Guard();
+    IB_RELEASE() ~Guard();
     Guard& operator=(Guard&&) = IB_DECL_DELETE("a Guard unlocks on destruction");
 };
 

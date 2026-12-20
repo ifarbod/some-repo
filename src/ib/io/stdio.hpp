@@ -42,7 +42,7 @@ class Stdout::LockGuard
     sync::ReentrantLock::Guard m_lock;
 
 public:
-    LockGuard(Inn& inn, sync::ReentrantLock::Guard lock);
+    explicit LockGuard(Inn& inn);
     ~LockGuard();
 
 public:
@@ -56,7 +56,7 @@ class Stderr::LockGuard
     sync::ReentrantLock::Guard m_lock;
 
 public:
-    LockGuard(Inn& inn, sync::ReentrantLock::Guard lock);
+    explicit LockGuard(Inn& inn);
     ~LockGuard();
 
 public:

@@ -40,8 +40,10 @@ inline auto move(T& x) -> T&&
     return static_cast<T&&>(x);
 }
 
+// generic destruction: the analysis cannot tell which scoped capabilities T owns, and a T such as an
+// Option<sync::Mutex::Guard> may hold a guard that try_lock never acquired in its capability model
 template <typename T>
-inline void drop(T& x)
+IB_NO_THREAD_SAFETY_ANALYSIS inline void drop(T& x)
 {
     x.~T();
 }

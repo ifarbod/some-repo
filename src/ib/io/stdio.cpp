@@ -42,7 +42,7 @@ public:
         return Ok{};
     }
 
-    auto lock() -> sync::ReentrantLock::Guard { return m_mtx.lock(); }
+    IB_ACQUIRE(m_mtx) auto lock() -> sync::ReentrantLock::Guard { return m_mtx.lock(); }
 };
 
 struct Stderr::Inn
@@ -76,7 +76,7 @@ public:
         return Ok{};
     }
 
-    auto lock() -> sync::ReentrantLock::Guard { return m_mtx.lock(); }
+    IB_ACQUIRE(m_mtx) auto lock() -> sync::ReentrantLock::Guard { return m_mtx.lock(); }
 };
 
 auto Stdout::is_terminal() -> bool
@@ -88,8 +88,7 @@ auto Stdout::is_terminal() -> bool
 auto Stdout::lock() -> LockGuard
 {
     auto& inn = Inn::instance();
-    auto guard = inn.lock();
-    return LockGuard{inn, mem::move(guard)};
+    return LockGuard{inn};
 }
 
 void Stdout::flush()
@@ -111,8 +110,7 @@ auto Stderr::is_terminal() -> bool
 auto Stderr::lock() -> LockGuard
 {
     auto& inn = Inn::instance();
-    auto lock = inn.lock();
-    return LockGuard{inn, mem::move(lock)};
+    return LockGuard{inn};
 }
 
 void Stderr::write_str(Str s)
@@ -125,7 +123,7 @@ void Stderr::flush()
     return this->lock().flush();
 }
 
-Stdout::LockGuard::LockGuard(Inn& inn, sync::ReentrantLock::Guard lock) : m_inn{inn}, m_lock{mem::move(lock)} {}
+Stdout::LockGuard::LockGuard(Inn& inn) : m_inn{inn}, m_lock{inn.lock()} {}
 
 Stdout::LockGuard::~LockGuard() = default;
 
@@ -139,7 +137,7 @@ void Stdout::LockGuard::write_str(Str s)
     static_cast<void>(m_inn.write_str(s));
 }
 
-Stderr::LockGuard::LockGuard(Inn& inn, sync::ReentrantLock::Guard lock) : m_inn{inn}, m_lock{mem::move(lock)} {}
+Stderr::LockGuard::LockGuard(Inn& inn) : m_inn{inn}, m_lock{inn.lock()} {}
 
 Stderr::LockGuard::~LockGuard() = default;
 

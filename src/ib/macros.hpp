@@ -385,6 +385,43 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
     IB_WARNING_DISABLE_GCC(gcc_warning)                                \
     IB_WARNING_DISABLE_MSVC(msvc_warning)
 
+// MARK: thread safety
+
+// clang's thread safety analysis, enabled with -Wthread-safety. the attributes are part of a function's
+// interface and belong in the header, next to the declaration they describe. other compilers erase them.
+#if COMPILER(CLANG)
+#define IB_THREAD_SAFETY_ATTRIBUTE__(x) __attribute__((x))
+#else
+#define IB_THREAD_SAFETY_ATTRIBUTE__(x)
+#endif
+
+#define IB_CAPABILITY(...) IB_THREAD_SAFETY_ATTRIBUTE__(capability(__VA_ARGS__))
+#define IB_SCOPED_CAPABILITY IB_THREAD_SAFETY_ATTRIBUTE__(scoped_lockable)
+#define IB_REENTRANT_CAPABILITY IB_THREAD_SAFETY_ATTRIBUTE__(reentrant_capability)
+
+#define IB_GUARDED_BY(...) IB_THREAD_SAFETY_ATTRIBUTE__(guarded_by(__VA_ARGS__))
+#define IB_PT_GUARDED_BY(...) IB_THREAD_SAFETY_ATTRIBUTE__(pt_guarded_by(__VA_ARGS__))
+
+#define IB_ACQUIRED_BEFORE(...) IB_THREAD_SAFETY_ATTRIBUTE__(acquired_before(__VA_ARGS__))
+#define IB_ACQUIRED_AFTER(...) IB_THREAD_SAFETY_ATTRIBUTE__(acquired_after(__VA_ARGS__))
+
+#define IB_REQUIRES(...) IB_THREAD_SAFETY_ATTRIBUTE__(requires_capability(__VA_ARGS__))
+#define IB_REQUIRES_SHARED(...) IB_THREAD_SAFETY_ATTRIBUTE__(requires_shared_capability(__VA_ARGS__))
+
+#define IB_ACQUIRE(...) IB_THREAD_SAFETY_ATTRIBUTE__(acquire_capability(__VA_ARGS__))
+#define IB_ACQUIRE_SHARED(...) IB_THREAD_SAFETY_ATTRIBUTE__(acquire_shared_capability(__VA_ARGS__))
+#define IB_RELEASE(...) IB_THREAD_SAFETY_ATTRIBUTE__(release_capability(__VA_ARGS__))
+#define IB_RELEASE_SHARED(...) IB_THREAD_SAFETY_ATTRIBUTE__(release_shared_capability(__VA_ARGS__))
+#define IB_RELEASE_GENERIC(...) IB_THREAD_SAFETY_ATTRIBUTE__(release_generic_capability(__VA_ARGS__))
+#define IB_TRY_ACQUIRE(...) IB_THREAD_SAFETY_ATTRIBUTE__(try_acquire_capability(__VA_ARGS__))
+#define IB_TRY_ACQUIRE_SHARED(...) IB_THREAD_SAFETY_ATTRIBUTE__(try_acquire_shared_capability(__VA_ARGS__))
+
+#define IB_EXCLUDES(...) IB_THREAD_SAFETY_ATTRIBUTE__(locks_excluded(__VA_ARGS__))
+#define IB_ASSERT_CAPABILITY(...) IB_THREAD_SAFETY_ATTRIBUTE__(assert_capability(__VA_ARGS__))
+#define IB_ASSERT_SHARED_CAPABILITY(...) IB_THREAD_SAFETY_ATTRIBUTE__(assert_shared_capability(__VA_ARGS__))
+#define IB_RETURN_CAPABILITY(...) IB_THREAD_SAFETY_ATTRIBUTE__(lock_returned(__VA_ARGS__))
+#define IB_NO_THREAD_SAFETY_ANALYSIS IB_THREAD_SAFETY_ATTRIBUTE__(no_thread_safety_analysis)
+
 // MARK: utils
 
 #define IB_DISCARD(expr) (static_cast<void>(expr))

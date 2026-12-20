@@ -12,7 +12,7 @@ namespace ib::bench::suites
 struct GuardedCounter
 {
     sync::Mutex mutex{};
-    u64 value = 0;
+    IB_GUARDED_BY(mutex) u64 value = 0;
 };
 
 static auto guarded() -> GuardedCounter&

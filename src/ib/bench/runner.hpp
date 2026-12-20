@@ -23,12 +23,12 @@ class Barrier
 {
     sync::Mutex m_lock;
     sync::Condvar m_phase_condition;
-    i32 m_running_threads;
+    i32 m_running_threads IB_GUARDED_BY(m_lock);
 
-    i32 m_phase_number = 0;
+    i32 m_phase_number IB_GUARDED_BY(m_lock) = 0;
 
     // how many threads have entered the barrier in this phase
-    i32 m_entered = 0;
+    i32 m_entered IB_GUARDED_BY(m_lock) = 0;
 
 public:
     explicit Barrier(i32 num_threads);
@@ -44,7 +44,7 @@ public:
     void remove_thread();
 
 private:
-    auto create_barrier(sync::Mutex::Guard& guard) -> bool;
+    bool create_barrier(sync::Mutex::Guard& guard) IB_REQUIRES(m_lock, guard);
 };
 
 // What the threads of one run share: the barrier they start and stop at, and the results they add up.
@@ -70,12 +70,15 @@ private:
 
 public:
     // only read and written with `benchmark_mutex` held
-    Result results;
+    IB_GUARDED_BY(m_benchmark_mutex) Result results;
 
 public:
     explicit ThreadManager(i32 num_threads);
 
-    auto benchmark_mutex() const -> const sync::Mutex& { return m_benchmark_mutex; }
+    IB_RETURN_CAPABILITY(m_benchmark_mutex) auto benchmark_mutex() const -> const sync::Mutex&
+    {
+        return m_benchmark_mutex;
+    }
 
     auto start_stop_barrier() -> bool { return m_start_stop_barrier.wait(); }
 
