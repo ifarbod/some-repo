@@ -397,7 +397,16 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
 
 #define IB_CAPABILITY(...) IB_THREAD_SAFETY_ATTRIBUTE__(capability(__VA_ARGS__))
 #define IB_SCOPED_CAPABILITY IB_THREAD_SAFETY_ATTRIBUTE__(scoped_lockable)
+// reentrant_capability is newer than the clang 21 baseline, e.g. the Android NDK's clang does not have it yet
+#if COMPILER(CLANG)
+#if __has_attribute(reentrant_capability)
 #define IB_REENTRANT_CAPABILITY IB_THREAD_SAFETY_ATTRIBUTE__(reentrant_capability)
+#else
+#define IB_REENTRANT_CAPABILITY
+#endif
+#else
+#define IB_REENTRANT_CAPABILITY
+#endif
 
 #define IB_GUARDED_BY(...) IB_THREAD_SAFETY_ATTRIBUTE__(guarded_by(__VA_ARGS__))
 #define IB_PT_GUARDED_BY(...) IB_THREAD_SAFETY_ATTRIBUTE__(pt_guarded_by(__VA_ARGS__))
