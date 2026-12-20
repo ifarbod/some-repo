@@ -57,7 +57,7 @@ auto Barrier::create_barrier(sync::Mutex::Guard& guard) -> bool
 
         // TODO(iFarbod): can we use `m_phase_condition.wait_while` again like before?
         // m_phase_condition.wait_while(
-            // guard, [&] { return !(m_phase_number > phase_number_cp || m_entered == m_running_threads); });
+        // guard, [&] { return !(m_phase_number > phase_number_cp || m_entered == m_running_threads); });
 
         while (!(m_phase_number > phase_number_cp || m_entered == m_running_threads))
         {
