@@ -1,0 +1,58 @@
+# Copyright (c) 2026 iFarbod. All Rights Reserved.
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+name: Linux (Fil-C)
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  filc:
+    name: Fil-C ${{ matrix.version }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # https://github.com/pizlonator/fil-c/releases
+        version:
+          - "0.687"
+        arch: [x86_64]
+        mode: [debug]
+
+    steps:
+      - name: Install Fil-C
+        run: |
+          wget "https://github.com/pizlonator/fil-c/releases/download/v${{ matrix.version }}/optfil-${{ matrix.version }}-linux-${{ matrix.arch }}.tar.xz"
+          tar -Jxvf "optfil-${{ matrix.version }}-linux-${{ matrix.arch }}.tar.xz"
+          cd "optfil-${{ matrix.version }}-linux-${{ matrix.arch }}"
+          # -u installs into /opt/fil without prompting for the optional SSH/systemd setup
+          sudo ./setup.sh -u
+          /opt/fil/bin/fil++ --version
+          echo | /opt/fil/bin/fil++ -dM -E -x c++ -
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+
+      - name: Configure
+        # Fil-C is stuck on clang 20, ib requires clang 21. The macro is the only gate, so
+        # define it past the check; the redefinition warning is silenced for the same reason.
+        run: |
+          xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} \
+            --cc=/opt/fil/bin/filcc --cxx=/opt/fil/bin/fil++ --ld=/opt/fil/bin/fil++ \
+            --cxflags="-D__clang_major__=21 -Wno-builtin-macro-redefined"
+
+      - name: Build
+        run: xmake -y -j$(nproc)
+
+      - name: Test
+        run: xmake run

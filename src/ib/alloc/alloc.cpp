@@ -16,16 +16,16 @@ constexpr auto MAX_ALLOC_SIZE = usize(cmp::min(u64{1024} << 30, u64{~usize{0}}))
 
 // The hook of the process, as the address of a `Hook`. It is zero before any code runs: allocations that happen
 // while the statics of a program are made find no hook.
-static constinit auto g_hook = sync::Atomic<usize>{};
+static constinit auto g_hook = sync::Atomic<const Hook*>{};
 
 static auto current_hook() -> const Hook*
 {
-    return reinterpret_cast<const Hook*>(g_hook.load(sync::Ordering::Acquire));
+    return g_hook.load(sync::Ordering::Acquire);
 }
 
 auto set_hook(const Hook* hook) -> const Hook*
 {
-    return reinterpret_cast<const Hook*>(g_hook.exchange(reinterpret_cast<usize>(hook), sync::Ordering::AcqRel));
+    return g_hook.exchange(hook, sync::Ordering::AcqRel);
 }
 
 // A block was handed out, unless `ptr` is null: then the request failed.

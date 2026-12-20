@@ -8,8 +8,9 @@
 
 #include "ib/macros.hpp"
 
-// bionic and musl have no `backtrace()`: unwind through the frames instead
-#if OS(EMSCRIPTEN)
+// bionic and musl have no `backtrace()`: unwind through the frames instead. Fil-C has neither that nor a
+// working `_Unwind_Backtrace`.
+#if OS(EMSCRIPTEN) || defined(__FILC__)
 #define IB_HAS_BACKTRACE 0
 #define IB_HAS_UNWIND 0
 #elif !OS(ANDROID) && __has_include(<execinfo.h>)

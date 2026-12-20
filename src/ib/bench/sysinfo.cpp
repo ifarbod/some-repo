@@ -18,7 +18,8 @@
 #include <unistd.h>
 #endif
 
-#if OS(LINUX)
+// Fil-C denies the personality syscall outright instead of failing it
+#if OS(LINUX) && !defined(__FILC__)
 #include <sys/personality.h>
 #endif
 
@@ -666,7 +667,7 @@ auto SystemInfo::query() -> SystemInfo
         res.name = String::from(Str::from_cstr(hostname));
     }
 
-#if OS(LINUX)
+#if OS(LINUX) && !defined(__FILC__)
     // asking for the personality 0xffffffff only reads it
     constexpr auto QUERY = 0xFFFFFFFFUL;
     const auto personality = ::personality(QUERY);

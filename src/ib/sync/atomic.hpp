@@ -25,10 +25,37 @@ enum class Ordering
 };
 
 #if COMPILER(MSVC) && !COMPILER(CLANG)
+// MARK: pointers
 // MSVC has no `__atomic_*` builtins: the interlocked intrinsics, with a full barrier (a stronger ordering than
 // requested is always allowed), and volatile access with MSVC's default `/volatile:ms` for load and store.
 namespace detail
 {
+
+template <typename T>
+struct IsPointer
+{
+    static constexpr bool VALUE = false;
+};
+
+template <typename T>
+struct IsPointer<T*>
+{
+    static constexpr bool VALUE = true;
+};
+
+// the interlocked intrinsics take and return integers, a pointer operand keeps its value in the same bits
+template <typename T, typename U>
+inline auto from_bits(U bits) -> T
+{
+    if constexpr (IsPointer<T>::VALUE)
+    {
+        return reinterpret_cast<T>(bits);
+    }
+    else
+    {
+        return T(bits);
+    }
+}
 
 template <typename T>
 inline auto load(const T* ptr) -> T
@@ -77,19 +104,19 @@ inline auto exchange(T* ptr, T val) -> T
 {
     if constexpr (sizeof(T) == 1)
     {
-        return T(_InterlockedExchange8((volatile char*)ptr, char(val)));
+        return from_bits<T>(_InterlockedExchange8((volatile char*)ptr, char(val)));
     }
     else if constexpr (sizeof(T) == 2)
     {
-        return T(_InterlockedExchange16((volatile i16*)ptr, i16(val)));
+        return from_bits<T>(_InterlockedExchange16((volatile i16*)ptr, i16(val)));
     }
     else if constexpr (sizeof(T) == 4)
     {
-        return T(_InterlockedExchange((volatile long*)ptr, long(val)));
+        return from_bits<T>(_InterlockedExchange((volatile long*)ptr, long(val)));
     }
     else
     {
-        return T(exchange64((volatile long long*)ptr, (long long)val));
+        return from_bits<T>(exchange64((volatile long long*)ptr, (long long)val));
     }
 }
 
@@ -141,19 +168,19 @@ inline auto compare_exchange(T* ptr, T current, T new_val) -> bool
 {
     if constexpr (sizeof(T) == 1)
     {
-        return T(_InterlockedCompareExchange8((volatile char*)ptr, char(new_val), char(current))) == current;
+        return from_bits<T>(_InterlockedCompareExchange8((volatile char*)ptr, char(new_val), char(current))) == current;
     }
     else if constexpr (sizeof(T) == 2)
     {
-        return T(_InterlockedCompareExchange16((volatile i16*)ptr, i16(new_val), i16(current))) == current;
+        return from_bits<T>(_InterlockedCompareExchange16((volatile i16*)ptr, i16(new_val), i16(current))) == current;
     }
     else if constexpr (sizeof(T) == 4)
     {
-        return T(_InterlockedCompareExchange((volatile long*)ptr, long(new_val), long(current))) == current;
+        return from_bits<T>(_InterlockedCompareExchange((volatile long*)ptr, long(new_val), long(current))) == current;
     }
     else
     {
-        return T(_InterlockedCompareExchange64((volatile long long*)ptr, (long long)new_val, (long long)current)) ==
+        return from_bits<T>(_InterlockedCompareExchange64((volatile long long*)ptr, (long long)new_val, (long long)current)) ==
                current;
     }
 }
@@ -177,7 +204,7 @@ struct Atomic
 {
     // An atomic operation wants the value aligned to its size. The ABI of 32-bit x86 outside of Windows aligns a
     // 64-bit integer to 4 bytes only: the operation is then a call into a library, where there is one.
-    alignas(sizeof(T) > alignof(T) ? sizeof(T) : alignof(T)) T m_val{0};
+    alignas(sizeof(T) > alignof(T) ? sizeof(T) : alignof(T)) T m_val{};
 
 public:
     auto load([[maybe_unused]] Ordering order = Ordering::SeqCst) const -> T

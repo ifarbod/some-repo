@@ -647,6 +647,8 @@ static auto frame_at(usize offset) -> usize
     return probe().frame;
 }
 
+// Fil-C implements `__builtin_alloca` as a heap allocation, so the offset does not move the stack there
+#if !defined(__FILC__)
 IB_TEST(runner_moves_the_frame_of_a_benchmark_down_the_stack)
 {
     const auto base = frame_at(0);
@@ -677,6 +679,7 @@ IB_TEST(runner_moves_the_frame_by_the_offset_exactly)
         ib::assert_eq(base - frame_at(offset), offset);
     }
 }
+#endif
 #endif
 
 // MARK: report modes
