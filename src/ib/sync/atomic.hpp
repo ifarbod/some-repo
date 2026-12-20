@@ -180,8 +180,8 @@ inline auto compare_exchange(T* ptr, T current, T new_val) -> bool
     }
     else
     {
-        return from_bits<T>(_InterlockedCompareExchange64((volatile long long*)ptr, (long long)new_val, (long long)current)) ==
-               current;
+        return from_bits<T>(_InterlockedCompareExchange64(
+                   (volatile long long*)ptr, (long long)new_val, (long long)current)) == current;
     }
 }
 
