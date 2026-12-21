@@ -38,13 +38,13 @@ public:
     auto prefix() const -> str::Str;
 
 public:
-    struct Parser
+    struct IB_UNSAFE Parser
     {
-        const char* m_ptr;
-        const char* m_end;
+        const char* m_ptr = nullptr;
+        const char* m_end = nullptr;
 
     public:
-        constexpr auto pop() -> char
+        IB_UNSAFE constexpr auto pop() -> char
         {
             if (m_ptr >= m_end)
             {
@@ -53,7 +53,7 @@ public:
             return *m_ptr++;
         }
 
-        constexpr auto pop_if(auto... c) -> char
+        IB_UNSAFE constexpr auto pop_if(auto... c) -> char
         {
             const auto t = m_ptr < m_end ? *m_ptr : 0;
             if (!((t == c) || ...))
@@ -64,7 +64,7 @@ public:
         }
 
         template <typename T = u32>
-        constexpr auto extract_uint() -> T
+        IB_UNSAFE constexpr auto extract_uint() -> T
         {
             auto res = u64{0};
             for (; m_ptr < m_end; ++m_ptr)
@@ -81,7 +81,7 @@ public:
     };
 
     // [[fill]align][sign][#][0][width][.precision][type]
-    consteval static auto from_str(auto s) -> Spec
+    IB_UNSAFE consteval static auto from_str(auto s) -> Spec
     {
         if (s.m_len == 0)
         {
@@ -119,16 +119,22 @@ public:
     }
 };
 
+#if defined(__SAFE_CXX__)
+struct IB_UNSAFE Fmts
+#else
 struct IB_GSL_POINTER Fmts
+#endif
 {
     static constexpr auto MAX_LEN = 16U;
-    struct Fill
+    struct IB_UNSAFE Fill
     {
         const char* m_ptr = nullptr;
         usize m_len = 0;
+
+        IB_UNSAFE constexpr Fill(const char* ptr = nullptr, usize len = 0) : m_ptr{ptr}, m_len{len} {}
     };
 
-    struct Item
+    struct IB_UNSAFE Item
     {
         Fill m_fill = {};
         Spec m_spec = {};
@@ -139,7 +145,7 @@ struct IB_GSL_POINTER Fmts
     Fill m_tail = {};
 
 public:
-    consteval Fmts([[maybe_unused]] const char* s)
+    IB_UNSAFE consteval Fmts(const char* s)
     {
 #if !defined(__INTELLISENSE__) && !defined(__clang_analyzer__)
         auto read_to = [&](const char* p IB_LIFETIMEBOUND, char c)
@@ -168,18 +174,18 @@ public:
     }
 };
 
-struct Args
+struct IB_UNSAFE Args
 {
     static constexpr auto MAX_LEN = 16U;
 
     Fmts m_fmts;
     const void* m_args[MAX_LEN] = {};
-    void (*m_fmt)(const Args& self, Formatter& f);
+    void (*m_fmt)(const Args& self, Formatter& f) = nullptr;
 
 public:
-    Args(const Fmts& fmts, const auto&... args);
+    IB_UNSAFE Args(const Fmts& fmts, const auto&... args);
 
-    void fmt(Formatter& f) const { m_fmt(*this, f); }
+    IB_UNSAFE void fmt(Formatter& f) const { m_fmt(*this, f); }
 };
 
 }  // namespace ib::fmt

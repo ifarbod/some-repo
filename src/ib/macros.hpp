@@ -255,7 +255,7 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
 
 #define IB_PRAGMA_TO_STR(x) _Pragma(#x)
 
-#if COMPILER(CLANG)
+#if COMPILER(CLANG) && !defined(__SAFE_CXX__)
 
 #define IB_WARNING_PUSH IB_PRAGMA_TO_STR(clang diagnostic push)
 #define IB_WARNING_POP IB_PRAGMA_TO_STR(clang diagnostic pop)
@@ -283,6 +283,30 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
 #define IB_WARNING_DISABLE_DEPRECATED                     \
     IB_WARNING_DISABLE_CLANG("-Wdeprecated-declarations") \
     IB_WARNING_DISABLE_CLANG("-Wdeprecated-pragma")
+
+#elif defined(__SAFE_CXX__)
+// safe-c refuses pragmas that lower diagnostics; its checks are the point, so the suppressions become no-ops
+
+#define IB_WARNING_PUSH
+#define IB_WARNING_POP
+
+#define IB_WARNING_DISABLE_CLANG(warning)
+#define IB_WARNING_DISABLE_CLANG_PUSH(warning)
+#define IB_WARNING_DISABLE_CLANG_POP
+
+#define IB_WARNING_DISABLE_GCC(warning)
+#define IB_WARNING_DISABLE_GCC_PUSH(warning)
+#define IB_WARNING_DISABLE_GCC_POP
+
+#define IB_WARNING_DISABLE_MSVC(warning)
+#define IB_WARNING_DISABLE_MSVC_PUSH(warning)
+#define IB_WARNING_DISABLE_MSVC_POP
+
+#define IB_WARNING_DISABLE_GCC_CLANG(warning)
+#define IB_WARNING_DISABLE_GCC_CLANG_PUSH(warning)
+#define IB_WARNING_DISABLE_GCC_CLANG_POP
+
+#define IB_WARNING_DISABLE_DEPRECATED
 
 #elif COMPILER(GCC)
 
@@ -432,6 +456,13 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
 #define IB_NO_THREAD_SAFETY_ANALYSIS IB_THREAD_SAFETY_ATTRIBUTE__(no_thread_safety_analysis)
 
 // MARK: lifetime safety
+
+// safe-c's escape hatch for low-level code that has to use raw pointers and pointer arithmetic
+#if defined(__SAFE_CXX__)
+#define IB_UNSAFE __unsafe
+#else
+#define IB_UNSAFE
+#endif
 
 // clang's lifetime safety analysis, enabled with -Wlifetime-safety. the attributes are part of a type's or
 // function's interface and belong in the header, next to the declaration they describe. other compilers erase them.
