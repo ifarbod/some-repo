@@ -12,7 +12,7 @@ namespace ib::vec
 using slice::Range;
 
 template <typename T, typename A = alloc::Global>
-class [[nodiscard("if unused, the Vec is dropped immediately")]] Vec
+class IB_GSL_OWNER [[nodiscard("if unused, the Vec is dropped immediately")]] Vec
 {
     using Buf = RawBuf<T, A>;
     Buf m_buf{};
@@ -63,22 +63,50 @@ public:
 
     auto as_mut_slice() -> Slice<T> { return {m_buf.ptr(), m_len}; }
 
-    auto operator*() const -> Slice<const T> { return {m_buf.ptr(), m_len}; }
+    auto operator*() const IB_LIFETIMEBOUND->Slice<const T> { return {m_buf.ptr(), m_len}; }
 
-    auto operator*() -> Slice<T> { return {m_buf.ptr(), m_len}; }
+    auto operator*() IB_LIFETIMEBOUND->Slice<T> { return {m_buf.ptr(), m_len}; }
 
 public:
-    auto first() const -> Option<const T&> { return this->as_slice().first(); }
+    auto first() const IB_LIFETIMEBOUND -> Option<const T&>
+    {
+        if (m_len == 0)
+        {
+            return {};
+        }
+        return m_buf[0];
+    }
 
-    auto first_mut() -> Option<T&> { return this->as_mut_slice().first(); }
+    auto first_mut() IB_LIFETIMEBOUND -> Option<T&>
+    {
+        if (m_len == 0)
+        {
+            return {};
+        }
+        return m_buf[0];
+    }
 
-    auto last() const -> Option<const T&> { return this->as_slice().last(); }
+    auto last() const IB_LIFETIMEBOUND -> Option<const T&>
+    {
+        if (m_len == 0)
+        {
+            return {};
+        }
+        return m_buf[m_len - 1];
+    }
 
-    auto last_mut() -> Option<T&> { return this->as_mut_slice().last(); }
+    auto last_mut() IB_LIFETIMEBOUND -> Option<T&>
+    {
+        if (m_len == 0)
+        {
+            return {};
+        }
+        return m_buf[m_len - 1];
+    }
 
-    auto get_unchecked(usize idx) const -> const T& { return m_buf[idx]; }
+    auto get_unchecked(usize idx) const IB_LIFETIMEBOUND -> const T& { return m_buf[idx]; }
 
-    auto get_unchecked_mut(usize idx) -> T& { return m_buf[idx]; }
+    auto get_unchecked_mut(usize idx) IB_LIFETIMEBOUND -> T& { return m_buf[idx]; }
 
     auto operator[](usize idx) const -> const T&
     {
@@ -92,9 +120,17 @@ public:
         return m_buf[idx];
     }
 
-    auto operator[](Range ids) const -> Slice<const T> { return this->as_slice()[ids]; }
+    auto operator[](Range ids) const -> Slice<const T>
+    {
+        ids = ids.wrap(m_len);
+        return {m_buf.ptr() + ids.m_start, ids.len()};
+    }
 
-    auto operator[](Range ids) -> Slice<T> { return this->as_mut_slice()[ids]; }
+    auto operator[](Range ids) -> Slice<T>
+    {
+        ids = ids.wrap(m_len);
+        return {m_buf.ptr() + ids.m_start, ids.len()};
+    }
 
     auto spare_capacity_mut() -> Slice<T> { return Slice{m_buf.ptr() + m_len, m_buf.cap() - m_len}; }
 
@@ -273,15 +309,15 @@ public:
         this->set_len(write);
     }
 
-    class Drain;
+    class IB_GSL_POINTER Drain;
     auto drain(Range ids) -> Drain;
 
 public:
     using Iter = slice::Iter<const T>;
-    auto iter() const -> Iter { return Slice{m_buf.ptr(), m_len}.iter(); }
+    auto iter() const -> Iter { return Iter{m_buf.ptr(), m_len}; }
 
     using IterMut = slice::Iter<T>;
-    auto iter_mut() -> IterMut { return Slice{m_buf.ptr(), m_len}.iter_mut(); }
+    auto iter_mut() -> IterMut { return IterMut{m_buf.ptr(), m_len}; }
 
 public:
     // trait: Clone
@@ -345,13 +381,13 @@ public:
 };
 
 template <typename T, typename A>
-class Vec<T, A>::Drain
+class IB_GSL_POINTER Vec<T, A>::Drain
 {
     Vec& m_vec;
     Slice<T> m_hole;
 
 public:
-    Drain(Vec& vec, Range range) : m_vec{vec}, m_hole{vec[range]} {}
+    Drain(Vec& vec IB_LIFETIMEBOUND, Range range) : m_vec{vec}, m_hole{vec[range]} {}
 
     ~Drain()
     {

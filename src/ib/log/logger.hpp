@@ -54,7 +54,7 @@ public:
     void flush() { return (m_vtbl->flush)(m_impl); }
 };
 
-class Logger
+class IB_GSL_POINTER Logger
 {
     Dyn<Backend> m_backend;
     Level m_level{Level::Info};

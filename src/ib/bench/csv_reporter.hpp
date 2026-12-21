@@ -19,7 +19,7 @@ namespace ib::bench
 // followed by one column per user counter. The columns are fixed by the first runs that are reported. A later
 // run may leave a counter out, its cell stays empty then. A counter that a later run brings has no column: it is
 // left out, with a warning. Upstream calls this format deprecated; it is kept because spreadsheets read it.
-class CsvReporter
+class IB_GSL_POINTER CsvReporter
 {
     Sink m_out;
     Sink m_err;
@@ -33,7 +33,7 @@ class CsvReporter
 
 public:
     // the rows go to `out`, the context that precedes them to `err`
-    CsvReporter(Sink out, Sink err);
+    CsvReporter(Sink out IB_LIFETIMEBOUND, Sink err IB_LIFETIMEBOUND);
 
 public:
     auto report_context(const Context& context) -> bool;

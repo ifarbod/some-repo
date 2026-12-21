@@ -21,13 +21,13 @@ using RawThread = void*;
 using RawThread = pthread_t;
 #endif
 
-class JoinHandle
+class IB_GSL_OWNER JoinHandle
 {
     friend struct Builder;
     struct Inn
     {
         RawThread m_native;
-        auto* operator->();
+        auto* operator->() IB_LIFETIMEBOUND;
     };
     Inn m_inn;
 
@@ -56,7 +56,7 @@ public:
     auto spawn_unchecked(Box<void()>) -> JoinHandle;
 };
 
-class Scope
+class IB_GSL_OWNER Scope
 {
     Vec<JoinHandle> m_handles;
 

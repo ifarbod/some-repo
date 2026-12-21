@@ -10,7 +10,7 @@ namespace ib::collections::hash
 {
 
 template <typename T>
-class HashSet
+class IB_GSL_OWNER HashSet
 {
     struct Entry
     {

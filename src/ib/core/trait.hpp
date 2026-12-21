@@ -72,7 +72,7 @@ concept tv_drop_ = __has_trivial_destructor(T);
 #endif
 
 template <typename Trait>
-struct Dyn : Trait::Impl, Trait
+struct IB_GSL_POINTER Dyn : Trait::Impl, Trait
 {
 public:
     Dyn(const Dyn&) = default;

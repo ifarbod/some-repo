@@ -13,7 +13,7 @@ static constexpr u8 CTRL_NUL = 0x80U;
 static constexpr u8 CTRL_DEL = 0xFFU;
 
 template <typename T>
-struct Iter : iter::Iterator<T&>
+struct IB_GSL_POINTER Iter : iter::Iterator<T&>
 {
     const u8* m_ctrl;
     T* m_data;
@@ -35,7 +35,7 @@ public:
 };
 
 template <typename T>
-struct Bucket
+struct IB_GSL_POINTER Bucket
 {
     static constexpr auto INVALID_IDX = num::Int<usize>::MAX;
 
@@ -169,7 +169,7 @@ public:
 };
 
 template <typename T, typename A = alloc::Global>
-class HashTbl
+class IB_GSL_OWNER HashTbl
 {
     static constexpr f64 LOAD_FACTOR = 0.75;
     u8* m_ptr{nullptr};

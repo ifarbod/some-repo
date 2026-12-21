@@ -113,10 +113,12 @@ IB_TEST(reduce)
 {
     const i32 v[] = {0, 1, 2, 3};
 
-    auto min_ref = Slice{v}.iter().reduce([](auto& a, auto& b) -> auto& { return a < b ? a : b; });
+    auto min_ref = Slice{v}.iter().reduce(
+        [](auto& a IB_LIFETIMEBOUND, auto& b IB_LIFETIMEBOUND) -> auto& { return a < b ? a : b; });
     ib::assert_eq(min_ref, Option{v[0]});
 
-    auto max_ref = Slice{v}.iter().reduce([](auto& a, auto& b) -> auto& { return a > b ? a : b; });
+    auto max_ref = Slice{v}.iter().reduce(
+        [](auto& a IB_LIFETIMEBOUND, auto& b IB_LIFETIMEBOUND) -> auto& { return a > b ? a : b; });
     ib::assert_eq(max_ref, Option{v[3]});
 }
 

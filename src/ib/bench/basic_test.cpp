@@ -190,7 +190,7 @@ static void bm_two_template_func(State& state)
 }
 
 // upstream's BASIC_BENCHMARK_TEST
-static auto basic_benchmark_test(Benchmark& b) -> Benchmark&
+static auto basic_benchmark_test(Benchmark& b IB_LIFETIMEBOUND) -> Benchmark&
 {
     return b.arg(8).arg(512).arg(8192);
 }

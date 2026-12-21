@@ -11,12 +11,13 @@ namespace ib::fs
 
 class PathBuf;
 
-struct Path
+struct IB_GSL_POINTER Path
 {
     Str m_inn = {};
 
 public:
-    Path(const auto& s) : m_inn{s} {}
+    Path(const char* s IB_LIFETIMEBOUND) : m_inn{s} {}
+    Path(Str s IB_LIFETIMEBOUND) : m_inn{s} {}
 
     auto as_str() const -> Str;
 
@@ -44,7 +45,7 @@ public:
     void fmt(fmt::Formatter& f) const;
 };
 
-class PathBuf
+class IB_GSL_OWNER PathBuf
 {
     String m_inn = {};
 

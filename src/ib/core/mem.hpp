@@ -35,7 +35,7 @@ public:
 };
 
 template <typename T>
-inline auto move(T& x) -> T&&
+inline auto move(T& x IB_LIFETIMEBOUND) -> T&&
 {
     return static_cast<T&&>(x);
 }

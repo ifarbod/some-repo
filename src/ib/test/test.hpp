@@ -23,13 +23,13 @@ public:
     auto run() const -> bool;
 };
 
-struct TestMod
+struct IB_GSL_POINTER TestMod
 {
     Str m_name;
     Vec<TestFn> m_tests;
 
 public:
-    explicit TestMod(Str name);
+    explicit TestMod(Str name IB_LIFETIMEBOUND);
     ~TestMod();
     TestMod(TestMod&&);
     TestMod& operator=(TestMod&&);

@@ -9,7 +9,7 @@
 namespace ib::ffi
 {
 
-struct Func
+struct IB_GSL_POINTER Func
 {
     void (*m_func)();
 
@@ -21,7 +21,7 @@ public:
     }
 };
 
-class Library
+class IB_GSL_OWNER Library
 {
     using Symbol = void (*)();
     void* m_handle{nullptr};

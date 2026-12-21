@@ -119,7 +119,7 @@ public:
     }
 };
 
-struct Fmts
+struct IB_GSL_POINTER Fmts
 {
     static constexpr auto MAX_LEN = 16U;
     struct Fill
@@ -142,7 +142,7 @@ public:
     consteval Fmts([[maybe_unused]] const char* s)
     {
 #if !defined(__INTELLISENSE__) && !defined(__clang_analyzer__)
-        auto read_to = [&](const char* p, char c)
+        auto read_to = [&](const char* p IB_LIFETIMEBOUND, char c)
         {
             while (*p && *p != c)
             {

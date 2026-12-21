@@ -127,7 +127,7 @@ void print_basic_context(Sink out, const Context& context);
 //   Benchmark                 Time             CPU   Iterations
 //   -----------------------------------------------------------
 //   alloc/vec/push/4096    1234 ns         1230 ns       567890
-class ConsoleReporter
+class IB_GSL_POINTER ConsoleReporter
 {
 public:
     struct Options
@@ -149,7 +149,7 @@ private:
 
 public:
     // the results go to `out`, the context that precedes them to `err`
-    ConsoleReporter(Sink out, Sink err, Options opts);
+    ConsoleReporter(Sink out IB_LIFETIMEBOUND, Sink err IB_LIFETIMEBOUND, Options opts);
     ConsoleReporter(Sink out, Sink err) : ConsoleReporter{out, err, Options{}} {}
 
 public:

@@ -206,7 +206,7 @@ struct Counter
 //
 //   auto& hits = state.counter("hits");
 //   auto& misses = state.counter("misses");   // `hits` is still good
-class UserCounters
+class IB_GSL_OWNER UserCounters
 {
 public:
     struct Entry
@@ -216,21 +216,21 @@ public:
     };
 
     // The entries in the order of their names, for a range-based for loop.
-    class Entries
+    class IB_GSL_POINTER Entries
     {
         Slice<const Box<Entry>> m_inn;
 
     public:
-        class Iter
+        class IB_GSL_POINTER Iter
         {
             const Box<Entry>* m_ptr;
 
         public:
-            explicit Iter(const Box<Entry>* ptr) : m_ptr{ptr} {}
+            explicit Iter(const Box<Entry>* ptr IB_LIFETIMEBOUND) : m_ptr{ptr} {}
 
             auto operator*() const -> const Entry& { return **m_ptr; }
 
-            auto operator++() -> Iter&
+            auto operator++() IB_LIFETIMEBOUND->Iter&
             {
                 ++m_ptr;
                 return *this;
@@ -239,7 +239,7 @@ public:
             auto operator==(const Iter& other) const -> bool = default;
         };
 
-        explicit Entries(Slice<const Box<Entry>> inn) : m_inn{inn} {}
+        explicit Entries(Slice<const Box<Entry>> inn IB_LIFETIMEBOUND) : m_inn{inn} {}
 
         auto len() const -> usize { return m_inn.len(); }
 
@@ -352,8 +352,8 @@ public:
 
     // A state is made by the runner, once per run and thread. `name` and `ranges` must outlive it. `timer` and
     // `manager` may be null for a state that is only read, like the one a set-up callback gets.
-    State(Str name, IterationCount max_iters, Slice<const i64> ranges, i32 thread_i, i32 n_threads, ThreadTimer* timer,
-        ThreadManager* manager);
+    State(Str name IB_LIFETIMEBOUND, IterationCount max_iters, Slice<const i64> ranges IB_LIFETIMEBOUND, i32 thread_i,
+        i32 n_threads, ThreadTimer* timer IB_LIFETIMEBOUND, ThreadManager* manager IB_LIFETIMEBOUND);
 
     State(const State&) = IB_DECL_DELETE("a State belongs to one run of a benchmark");
     State& operator=(const State&) = IB_DECL_DELETE("a State belongs to one run of a benchmark");
@@ -361,7 +361,7 @@ public:
 public:
     // The measured loop, as a range: `for (auto _ : state)`. This is the cheapest form, the iteration count
     // lives in a register for the whole loop.
-    IB_BENCH_ALWAYS_INLINE auto begin() -> StateIterator;
+    IB_BENCH_ALWAYS_INLINE auto begin() IB_LIFETIMEBOUND -> StateIterator;
     IB_BENCH_ALWAYS_INLINE auto end() -> StateIterator;
 
     // The measured loop, as a condition: `while (state.keep_running())`. Returns true while another iteration
@@ -451,9 +451,9 @@ public:
 
     // All counters this run reports, with the two rates of `set_bytes_processed` and `set_items_processed`
     // among them.
-    auto counters() -> UserCounters& { return m_counters; }
+    auto counters() IB_LIFETIMEBOUND -> UserCounters& { return m_counters; }
 
-    auto counters() const -> const UserCounters& { return m_counters; }
+    auto counters() const IB_LIFETIMEBOUND -> const UserCounters& { return m_counters; }
 
     // The argument at `idx` of the instance being run.
     auto range(usize idx = 0) const -> i64
@@ -530,7 +530,7 @@ private:
 };
 IB_WARNING_DISABLE_MSVC_POP
 
-struct State::StateIterator
+struct IB_GSL_POINTER State::StateIterator
 {
     // what `*it` yields: nothing, the loop variable only exists to be ignored
     struct [[maybe_unused]] Value
@@ -543,14 +543,14 @@ struct State::StateIterator
 public:
     IB_BENCH_ALWAYS_INLINE StateIterator() = default;
 
-    IB_BENCH_ALWAYS_INLINE explicit StateIterator(State* st)
+    IB_BENCH_ALWAYS_INLINE explicit StateIterator(State* st IB_LIFETIMEBOUND)
         : m_cached{st->skipped() ? 0 : st->m_max_iterations}, m_parent{st}
     {
     }
 
     IB_BENCH_ALWAYS_INLINE auto operator*() const -> Value { return Value{}; }
 
-    IB_BENCH_ALWAYS_INLINE auto operator++() -> StateIterator&
+    IB_BENCH_ALWAYS_INLINE auto operator++() IB_LIFETIMEBOUND->StateIterator&
     {
         --m_cached;
         return *this;
@@ -567,7 +567,7 @@ public:
     }
 };
 
-inline IB_BENCH_ALWAYS_INLINE auto State::begin() -> StateIterator
+inline IB_BENCH_ALWAYS_INLINE auto State::begin() IB_LIFETIMEBOUND -> StateIterator
 {
     return StateIterator{this};
 }
@@ -585,7 +585,7 @@ class ScopedPauseTiming
     State& m_state;
 
 public:
-    explicit ScopedPauseTiming(State& state) : m_state{state} { m_state.pause_timing(); }
+    explicit ScopedPauseTiming(State& state IB_LIFETIMEBOUND) : m_state{state} { m_state.pause_timing(); }
 
     ~ScopedPauseTiming()
     {

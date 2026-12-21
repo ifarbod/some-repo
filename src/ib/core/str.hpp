@@ -13,7 +13,7 @@ namespace ib::str
 using chr::Chars;
 using slice::Range;
 
-struct Str
+struct IB_GSL_POINTER Str
 {
     const char* m_ptr = nullptr;
     usize m_len = 0;
@@ -21,9 +21,9 @@ struct Str
 public:
     constexpr Str() = default;
 
-    constexpr Str(const char* s, usize n) : m_ptr{s}, m_len{n} {}
+    constexpr Str(const char* s IB_LIFETIMEBOUND, usize n) : m_ptr{s}, m_len{n} {}
 
-    constexpr Str(const char* s) : m_ptr{s}, m_len{s == nullptr ? 0 : __builtin_strlen(s)} {}
+    constexpr Str(const char* s IB_LIFETIMEBOUND) : m_ptr{s}, m_len{s == nullptr ? 0 : __builtin_strlen(s)} {}
 
     static constexpr auto from_utf8(Slice<const u8> s) -> Str
     {
@@ -264,7 +264,7 @@ struct Searcher
     }
 };
 
-class CharSearcher : public Searcher
+class IB_GSL_POINTER CharSearcher : public Searcher
 {
     Str m_haystack;
     char m_needle;
@@ -272,13 +272,13 @@ class CharSearcher : public Searcher
     usize m_finger_back = m_haystack.m_len;
 
 public:
-    CharSearcher(Str haystack, char needle) : m_haystack{haystack}, m_needle{needle} {}
+    CharSearcher(Str haystack IB_LIFETIMEBOUND, char needle) : m_haystack{haystack}, m_needle{needle} {}
 
     auto next() -> SearchStep;
     auto next_back() -> SearchStep;
 };
 
-class StrSearcher : public Searcher
+class IB_GSL_POINTER StrSearcher : public Searcher
 {
     Str m_haystack;
     Str m_needle;
@@ -286,13 +286,13 @@ class StrSearcher : public Searcher
     usize m_finger_back = m_haystack.m_len;
 
 public:
-    StrSearcher(Str haystack, Str needle) : m_haystack{haystack}, m_needle{needle} {}
+    StrSearcher(Str haystack IB_LIFETIMEBOUND, Str needle IB_LIFETIMEBOUND) : m_haystack{haystack}, m_needle{needle} {}
 
     auto next() -> SearchStep;
     auto next_back() -> SearchStep;
 };
 
-class CharPredicateSearcher : public Searcher
+class IB_GSL_POINTER CharPredicateSearcher : public Searcher
 {
     using Pred = ops::Fn<bool(char)>;
     Str m_haystack;
@@ -301,7 +301,7 @@ class CharPredicateSearcher : public Searcher
     usize m_finger_back = m_haystack.m_len;
 
 public:
-    CharPredicateSearcher(Str haystack, auto& pred) : m_haystack{haystack}, m_pred{Pred{pred}} {}
+    CharPredicateSearcher(Str haystack IB_LIFETIMEBOUND, auto& pred) : m_haystack{haystack}, m_pred{Pred{pred}} {}
     auto next() -> SearchStep;
     auto next_back() -> SearchStep;
 };

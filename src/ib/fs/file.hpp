@@ -39,7 +39,7 @@ public:
     auto open(Path path) const -> io::Result<File>;
 };
 
-class [[nodiscard("if unused, the file is closed immediately")]] File : public io::File
+class IB_GSL_OWNER [[nodiscard("if unused, the file is closed immediately")]] File : public io::File
 {
 public:
     explicit File(io::File file);
@@ -62,13 +62,13 @@ struct DirEntry
     Metadata meta = {};
 };
 
-class [[nodiscard("if unused, the directory is closed immediately")]] ReadDir
+class IB_GSL_OWNER [[nodiscard("if unused, the directory is closed immediately")]] ReadDir
 {
     struct Inn;
     Inn* m_inn;
 
 public:
-    explicit ReadDir(Inn& inn);
+    explicit ReadDir(Inn& inn IB_LIFETIMEBOUND);
     ~ReadDir();
 
     ReadDir(ReadDir&&);

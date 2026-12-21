@@ -11,7 +11,7 @@ namespace ib::string
 
 using slice::Range;
 
-class [[nodiscard("if unused, the String is dropped immediately")]] String
+class IB_GSL_OWNER [[nodiscard("if unused, the String is dropped immediately")]] String
 {
     using Buf = Vec<u8>;
     Buf m_buf{};
@@ -29,7 +29,7 @@ public:
 
     auto as_str() const -> Str;
     auto as_bytes() const -> Slice<const u8>;
-    auto as_mut_vec() -> Vec<u8>&;
+    auto as_mut_vec() IB_LIFETIMEBOUND -> Vec<u8>&;
 
     auto operator[](usize idx) const -> u8;
     auto operator[](Range ids) const -> Str;

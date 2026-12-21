@@ -57,7 +57,7 @@ template <typename>
 struct FnMut;
 
 template <typename R, typename... T>
-struct Fn<R(T...)>
+struct IB_GSL_POINTER Fn<R(T...)>
 {
     using mfn_t = R (*)(const void*, T&&...);
     using pfn_t = R (*)(T...);
@@ -76,10 +76,10 @@ struct Fn<R(T...)>
     }
 
 public:
-    explicit Fn(pfn_t pf) : m_self{nullptr}, m_pfn{pf} {}
+    explicit Fn(pfn_t pf IB_LIFETIMEBOUND) : m_self{nullptr}, m_pfn{pf} {}
 
     template <typename X>
-    explicit Fn(const X& x, mfn_t mf = &Fn::op_call<X>) : m_self{&x}, m_mfn{mf}
+    explicit Fn(const X& x IB_LIFETIMEBOUND, mfn_t mf IB_LIFETIMEBOUND = &Fn::op_call<X>) : m_self{&x}, m_mfn{mf}
     {
     }
 
@@ -91,7 +91,7 @@ public:
 };
 
 template <typename R, typename... T>
-struct FnMut<R(T...)>
+struct IB_GSL_POINTER FnMut<R(T...)>
 {
     using mfn_t = R (*)(void*, T&&...);
     using pfn_t = R (*)(T...);
@@ -113,7 +113,7 @@ public:
     explicit FnMut(pfn_t pf) : m_self{nullptr}, m_pfn{pf} {}
 
     template <typename X>
-    explicit FnMut(X& x, mfn_t mf = &FnMut::op_call<X>) : m_self{&x}, m_mfn{mf}
+    explicit FnMut(X& x IB_LIFETIMEBOUND, mfn_t mf = &FnMut::op_call<X>) : m_self{&x}, m_mfn{mf}
     {
     }
 

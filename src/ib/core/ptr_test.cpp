@@ -23,7 +23,7 @@ struct RefCnt
     Cnt* m_cnt;
 
 public:
-    RefCnt(Cnt& cnt) : m_cnt{&cnt} { m_cnt->ctor += 1; }
+    RefCnt(Cnt& cnt IB_LIFETIMEBOUND) : m_cnt{&cnt} { m_cnt->ctor += 1; }
 
     ~RefCnt()
     {

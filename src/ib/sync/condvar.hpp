@@ -11,7 +11,7 @@
 namespace ib::sync
 {
 
-class Condvar
+class IB_GSL_OWNER Condvar
 {
     class Inn;
     Box<Inn> m_inn{};

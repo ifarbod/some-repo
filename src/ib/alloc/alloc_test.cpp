@@ -110,14 +110,11 @@ public:
     HookWatch& operator=(const HookWatch&) = IB_DECL_DELETE("the hook points at this");
 
 public:
-    auto allocated() const -> Slice<const usize>
-    {
-        return Slice<const usize>{m_log.allocated}[{0, m_log.allocated_len}];
-    }
+    auto allocated() const -> Slice<const usize> { return Slice<const usize>{m_log.allocated, m_log.allocated_len}; }
 
     auto deallocated() const -> Slice<const usize>
     {
-        return Slice<const usize>{m_log.deallocated}[{0, m_log.deallocated_len}];
+        return Slice<const usize>{m_log.deallocated, m_log.deallocated_len};
     }
 };
 

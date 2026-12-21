@@ -79,7 +79,7 @@ struct tag_t
     static constexpr u32 VALUE = I;
 
 public:
-    static auto operator[](auto&& self) -> auto&
+    static auto operator[](auto&& self IB_LIFETIMEBOUND) -> auto&
     {
         static_assert(I < 16, "Variant::at: index out of bounds");
         if constexpr (I == 0)

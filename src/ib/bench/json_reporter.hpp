@@ -23,13 +23,13 @@ namespace ib::bench
 //   }
 //
 // The user counters of a run are keys of the run itself, next to its times.
-class JsonReporter
+class IB_GSL_POINTER JsonReporter
 {
     Sink m_out;
     bool m_first_report = true;
 
 public:
-    explicit JsonReporter(Sink out);
+    explicit JsonReporter(Sink out IB_LIFETIMEBOUND);
 
 public:
     auto report_context(const Context& context) -> bool;

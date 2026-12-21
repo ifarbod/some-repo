@@ -10,7 +10,7 @@ namespace ib::boxed
 {
 
 template <typename T>
-class [[nodiscard("if unused, the Box is dropped immediately")]] Box
+class IB_GSL_OWNER [[nodiscard("if unused, the Box is dropped immediately")]] Box
 {
     T* m_ptr{nullptr};
 
@@ -54,7 +54,7 @@ public:
 public:
     auto is_null() const -> bool { return m_ptr == nullptr; }
 
-    auto as_ptr() const -> T* { return m_ptr; }
+    auto as_ptr() const IB_LIFETIMEBOUND -> T* { return m_ptr; }
 
     auto into_raw() && -> T* { return mem::take(m_ptr); }
 
@@ -86,7 +86,7 @@ public:
 };
 
 template <typename R, typename... T>
-class [[nodiscard("if unused, the Box is dropped immediately")]] Box<R(T...)>
+class IB_GSL_OWNER [[nodiscard("if unused, the Box is dropped immediately")]] Box<R(T...)>
 {
     struct Vtbl
     {

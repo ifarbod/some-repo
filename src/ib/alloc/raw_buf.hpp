@@ -11,7 +11,7 @@ namespace ib::raw_buf
 {
 
 template <typename T, typename A = alloc::Global>
-class RawBuf
+class IB_GSL_OWNER RawBuf
 {
     static constexpr auto min_cap() -> usize { return sizeof(T) <= 4 ? 8UL : sizeof(T) <= 32 ? 4UL : 1UL; }
     // 1TB on 64-bit; a 32-bit `usize` cannot hold it, and there the largest size is the limit
@@ -74,7 +74,7 @@ public:
 
     auto operator[](usize idx) -> T& { return m_ptr[idx]; }
 
-    auto allocator() -> A& { return m_a; }
+    auto allocator() IB_LIFETIMEBOUND -> A& { return m_a; }
 
 public:
     void reserve(usize len, usize additional)

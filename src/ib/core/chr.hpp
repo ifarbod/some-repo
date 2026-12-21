@@ -13,7 +13,7 @@ namespace ib::chr
 
 constexpr char32_t INVALID = 0xFFFD;
 
-struct Chars : iter::Iterator<char32_t>
+struct IB_GSL_POINTER Chars : iter::Iterator<char32_t>
 {
     Slice<const u8> m_buf;
 
@@ -22,7 +22,7 @@ public:
     auto next_back() -> Option<char32_t>;
 };
 
-struct U16Chars : iter::Iterator<char32_t>
+struct IB_GSL_POINTER U16Chars : iter::Iterator<char32_t>
 {
     Slice<const u16> m_buf;
 

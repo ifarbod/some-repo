@@ -9,27 +9,30 @@
 namespace ib::ffi
 {
 
-struct WStr
+struct IB_GSL_POINTER WStr
 {
     const wchar_t* m_ptr;
     usize m_len;
 
 public:
+    WStr(const wchar_t* p IB_LIFETIMEBOUND, usize len) : m_ptr{p}, m_len{len} {}
+
+public:
     auto to_string() const -> String;
 };
 
-struct WCStr
+struct IB_GSL_POINTER WCStr
 {
     const wchar_t* m_inn;
 
 public:
-    WCStr(const wchar_t* p) : m_inn{p} {}
+    WCStr(const wchar_t* p IB_LIFETIMEBOUND) : m_inn{p} {}
 
 public:
     auto to_string() const -> String;
 };
 
-class WCString
+class IB_GSL_OWNER WCString
 {
     Vec<wchar_t> m_buf;
 

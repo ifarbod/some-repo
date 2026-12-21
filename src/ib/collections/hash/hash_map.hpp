@@ -10,7 +10,7 @@ namespace ib::collections::hash
 {
 
 template <typename K, typename V>
-class HashMap
+class IB_GSL_OWNER HashMap
 {
     struct Entry
     {
@@ -86,7 +86,7 @@ public:
     void clear() { m_inn.clear(); }
 
 public:
-    struct Iter : iter::Iterator<Tuple<const K&, const V&>>
+    struct IB_GSL_POINTER Iter : iter::Iterator<Tuple<const K&, const V&>>
     {
         hash::Iter<const Entry> m_iter;
 
@@ -101,7 +101,7 @@ public:
         }
     };
 
-    struct IterMut : iter::Iterator<Tuple<const K&, V&>>
+    struct IB_GSL_POINTER IterMut : iter::Iterator<Tuple<const K&, V&>>
     {
         hash::Iter<Entry> m_iter;
 

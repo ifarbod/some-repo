@@ -11,7 +11,7 @@ namespace ib::sync::mpmc
 {
 
 template <typename T>
-class Channel
+class IB_GSL_OWNER Channel
 {
     RingBuf<T> m_ringbuf{};
     Atomic<bool> m_closed{true};
@@ -92,18 +92,24 @@ public:
 };
 
 template <typename T>
-struct Sender
+struct IB_GSL_POINTER Sender
 {
     Channel<T>& m_chan;
+
+public:
+    explicit Sender(Channel<T>& chan IB_LIFETIMEBOUND) : m_chan{chan} {}
 
 public:
     auto send(T val) -> Option<T> { return m_chan.send(mem::move(val)); }
 };
 
 template <typename T>
-struct Receiver
+struct IB_GSL_POINTER Receiver
 {
     Channel<T>& m_chan;
+
+public:
+    explicit Receiver(Channel<T>& chan IB_LIFETIMEBOUND) : m_chan{chan} {}
 
 public:
     auto recv() -> Option<T> { return m_chan.recv(); }

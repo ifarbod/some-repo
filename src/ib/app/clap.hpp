@@ -9,7 +9,7 @@
 namespace ib::app
 {
 
-class Clap
+class IB_GSL_OWNER Clap
 {
     struct Item;
     String m_name;
@@ -27,9 +27,9 @@ public:
     void set_about(Str s);
     void print_help() const;
 
-    auto flag(Str name, Str help) -> Clap&;
-    auto opt(Str name, Str help, Str val) -> Clap&;
-    auto arg(Str name, Str help, Str val) -> Clap&;
+    auto flag(Str name, Str help) IB_LIFETIMEBOUND -> Clap&;
+    auto opt(Str name, Str help, Str val) IB_LIFETIMEBOUND -> Clap&;
+    auto arg(Str name, Str help, Str val) IB_LIFETIMEBOUND -> Clap&;
 
 public:
     auto get(Str name) const -> Option<Str>;

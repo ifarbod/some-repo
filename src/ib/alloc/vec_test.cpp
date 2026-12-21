@@ -12,7 +12,7 @@ struct RefCnt
     i32* m_cnt;
 
 public:
-    RefCnt(i32& cnt) : m_cnt{&cnt} { *m_cnt += 1; }
+    RefCnt(i32& cnt IB_LIFETIMEBOUND) : m_cnt{&cnt} { *m_cnt += 1; }
 
     ~RefCnt()
     {

@@ -10,12 +10,12 @@ namespace ib::ptr
 {
 
 template <typename T>
-struct Unique
+struct IB_GSL_POINTER Unique
 {
     T* m_ptr = nullptr;
 
 public:
-    Unique(T* ptr = nullptr) : m_ptr{ptr} {}
+    Unique(T* ptr IB_LIFETIMEBOUND = nullptr) : m_ptr{ptr} {}
 
     Unique(Unique&& other) : m_ptr{other.m_ptr} { other.m_ptr = nullptr; }
 
@@ -64,13 +64,13 @@ inline auto cast(F* ptr) -> T*
 }
 
 template <typename T>
-inline auto cast_mut(const T* ptr) -> T*
+inline auto cast_mut(const T* ptr IB_LIFETIMEBOUND) -> T*
 {
     return const_cast<T*>(ptr);
 }
 
 template <typename T>
-inline auto read(T* src) -> T
+inline auto read(T* src IB_NOESCAPE) -> T
 {
     if constexpr (__is_trivially_copyable(T))
     {
@@ -85,7 +85,7 @@ inline auto read(T* src) -> T
 }
 
 template <typename T>
-inline void write(T* dst, T val)
+inline void write(T* dst IB_NOESCAPE, T val)
 {
     if constexpr (__is_trivially_copyable(T))
     {
@@ -97,17 +97,25 @@ inline void write(T* dst, T val)
     }
 }
 
+#if COMPILER(CLANG) && __has_warning("-Wlifetime-safety-invalidation")
+// Destroying an element invalidates `ptr`'s pointee in the analysis, so the walk to the next element reads as a
+// use after invalidation.
+IB_WARNING_DISABLE_CLANG_PUSH("-Wlifetime-safety-invalidation")
+#endif
 template <typename T>
-inline void drop_in_place(T* ptr, usize cnt = 1)
+inline void drop_in_place(T* ptr IB_NOESCAPE, usize cnt = 1)
 {
     for (auto i = 0UL; i < cnt; ++i)
     {
         ptr[i].~T();
     }
 }
+#if COMPILER(CLANG) && __has_warning("-Wlifetime-safety-invalidation")
+IB_WARNING_DISABLE_CLANG_POP
+#endif
 
 template <typename T>
-inline void write_bytes(T* dst, u8 val, usize cnt)
+inline void write_bytes(T* dst IB_NOESCAPE, u8 val, usize cnt)
 {
     if (cnt == 0)
     {
@@ -118,7 +126,7 @@ inline void write_bytes(T* dst, u8 val, usize cnt)
 
 /// all ib type is memoveable, so we can just copy the bytes
 template <typename T>
-inline void copy(const T* src, T* dst, usize cnt)
+inline void copy(const T* src IB_NOESCAPE, T* dst IB_NOESCAPE, usize cnt)
 {
     if (cnt == 0 || src == dst)
     {
@@ -129,7 +137,7 @@ inline void copy(const T* src, T* dst, usize cnt)
 
 /// all ib type is memoveable, so we can just copy the bytes
 template <typename T>
-inline void copy_nonoverlapping(const T* src, T* dst, usize cnt)
+inline void copy_nonoverlapping(const T* src IB_NOESCAPE, T* dst IB_NOESCAPE, usize cnt)
 {
     if (cnt == 0)
     {
@@ -139,7 +147,7 @@ inline void copy_nonoverlapping(const T* src, T* dst, usize cnt)
 }
 
 template <typename T>
-inline void shift_elements_left(T* ptr, usize len, usize offset)
+inline void shift_elements_left(T* ptr IB_NOESCAPE, usize len, usize offset)
 {
     if (len == 0 || offset == 0)
     {
@@ -149,7 +157,7 @@ inline void shift_elements_left(T* ptr, usize len, usize offset)
 }
 
 template <typename T>
-inline void shift_elements_right(T* ptr, usize len, usize offset)
+inline void shift_elements_right(T* ptr IB_NOESCAPE, usize len, usize offset)
 {
     if (len == 0 || offset == 0)
     {

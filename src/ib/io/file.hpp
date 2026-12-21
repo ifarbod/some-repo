@@ -16,14 +16,14 @@ using RawFd = void*;
 using RawFd = i32;
 #endif
 
-class [[nodiscard("if unused, the file is closed immediately")]] File : public io::Read,
-                                                                        public io::Write,
-                                                                        public io::Seek
+class IB_GSL_OWNER [[nodiscard("if unused, the file is closed immediately")]] File : public io::Read,
+                                                                                     public io::Write,
+                                                                                     public io::Seek
 {
     struct Inn
     {
         RawFd m_fd;
-        auto* operator->();
+        auto* operator->() IB_LIFETIMEBOUND;
     };
     Inn m_inn;
 

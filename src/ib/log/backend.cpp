@@ -69,7 +69,7 @@ static auto write_record(Slice<char> buf, const Record& record) -> Str
 
     auto out = fmt::Buf{buf};
     fmt::write(out, "{} {} {}\n", time_str, level_str, record.m_message);
-    return out.as_str();
+    return Str{buf.m_ptr, out.m_len};
 }
 
 }  // namespace detail

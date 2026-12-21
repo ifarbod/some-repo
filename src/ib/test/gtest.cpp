@@ -205,7 +205,7 @@ struct GTestSuite
     time::Duration m_duration{};
 
 public:
-    explicit GTestSuite(const TestMod& mod) : m_mod{mod} {}
+    explicit GTestSuite(const TestMod& mod IB_LIFETIMEBOUND) : m_mod{mod} {}
 
     auto match(Slice<const Str> pats) const -> bool
     {

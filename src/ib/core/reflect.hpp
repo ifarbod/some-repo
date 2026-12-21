@@ -90,7 +90,7 @@ consteval auto strip_elaborated(Str str) -> NameBuf<N>
     return buf;
 }
 
-consteval auto trim_elaborated_prefix(Str str) -> Str
+consteval auto trim_elaborated_prefix(Str str IB_LIFETIMEBOUND) -> Str
 {
 #if COMPILER(MSVC) && !COMPILER(CLANG)
     if (str[4] == ' ')

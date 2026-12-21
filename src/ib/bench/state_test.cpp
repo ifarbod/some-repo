@@ -26,7 +26,7 @@ public:
     StateHarness(const StateHarness&) = IB_DECL_DELETE("the timer points at the fake clock of this harness");
     StateHarness& operator=(const StateHarness&) = IB_DECL_DELETE("the timer points at the fake clock of this harness");
 
-    auto state(IterationCount max_iters, Slice<const i64> ranges = {}) -> State
+    auto state(IterationCount max_iters, Slice<const i64> ranges IB_LIFETIMEBOUND = {}) IB_LIFETIMEBOUND -> State
     {
         return State{"harness", max_iters, ranges, 0, 1, &timer, &manager};
     }

@@ -58,7 +58,7 @@ public:
 };
 
 template <typename T>
-class RingBuf
+class IB_GSL_OWNER RingBuf
 {
     using Idx = AtomicIdx;
     using Buf = raw_buf::RawBuf<Cell<T>>;

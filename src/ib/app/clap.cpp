@@ -49,7 +49,8 @@ struct Clap::Item
     bool m_is_set = false;
 
 public:
-    Item(Type type, Str desc, Str help, Str hint) : m_type{type}, m_long_name{desc}, m_help{help}, m_hint{hint}
+    Item(Type type, Str desc IB_LIFETIMEBOUND, Str help IB_LIFETIMEBOUND, Str hint IB_LIFETIMEBOUND)
+        : m_type{type}, m_long_name{desc}, m_help{help}, m_hint{hint}
     {
         if (desc.len() == 1)
         {
@@ -169,7 +170,7 @@ public:
         m_vals.push_str(val);
     }
 
-    auto push_vals(Slice<const Str> args) -> Slice<const Str>
+    auto push_vals(Slice<const Str> args IB_LIFETIMEBOUND) -> Slice<const Str>
     {
         if (m_type != Type::Arg || m_is_set)
         {
@@ -296,7 +297,7 @@ private:
         return pos_args;
     }
 
-    auto parse_args(Slice<const Str> vals) -> Slice<const Str>
+    auto parse_args(Slice<const Str> vals IB_LIFETIMEBOUND) -> Slice<const Str>
     {
         for (auto& item : m_items)
         {

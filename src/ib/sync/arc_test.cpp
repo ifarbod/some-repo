@@ -14,7 +14,7 @@ struct Cnter
     i32* m_cnt;
 
 public:
-    Cnter(i32& cnt) : m_cnt{&cnt} { *m_cnt += 1; }
+    Cnter(i32& cnt IB_LIFETIMEBOUND) : m_cnt{&cnt} { *m_cnt += 1; }
 
     ~Cnter()
     {
@@ -68,7 +68,10 @@ IB_TEST(cross_thread)
         i32* m_cnt;
 
     public:
-        Shared(u32* observe, i32& cnt) : m_observe{observe}, m_cnt{&cnt} { *m_cnt += 1; }
+        Shared(u32* observe IB_LIFETIMEBOUND, i32& cnt IB_LIFETIMEBOUND) : m_observe{observe}, m_cnt{&cnt}
+        {
+            *m_cnt += 1;
+        }
 
         Shared(const Shared&) = IB_DECL_DELETE("the shared state is owned by the Arc");
         auto operator=(const Shared&) -> Shared& = IB_DECL_DELETE("the shared state is owned by the Arc");

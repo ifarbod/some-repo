@@ -75,7 +75,7 @@ public:
 public:
     explicit ThreadManager(i32 num_threads);
 
-    IB_RETURN_CAPABILITY(m_benchmark_mutex) auto benchmark_mutex() const -> const sync::Mutex&
+    IB_RETURN_CAPABILITY(m_benchmark_mutex) auto benchmark_mutex() const IB_LIFETIMEBOUND->const sync::Mutex&
     {
         return m_benchmark_mutex;
     }
@@ -269,7 +269,8 @@ class Runner
 
 public:
     // `b` and `reports_for_family` (which may be null) must outlive the runner
-    Runner(const Instance& b, const RunOptions& opts, PerFamilyRunReports* reports_for_family);
+    Runner(const Instance& b IB_LIFETIMEBOUND, const RunOptions& opts,
+        PerFamilyRunReports* reports_for_family IB_LIFETIMEBOUND);
 
 public:
     auto num_repeats() const -> i32 { return m_repeats; }

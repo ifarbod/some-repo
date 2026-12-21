@@ -70,7 +70,7 @@ struct RefCount
     i32* m_cnt;
 
 public:
-    RefCount(i32& cnt) : m_cnt{&cnt} { *m_cnt += 1; }
+    RefCount(i32& cnt IB_LIFETIMEBOUND) : m_cnt{&cnt} { *m_cnt += 1; }
 
     ~RefCount()
     {

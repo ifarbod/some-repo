@@ -10,7 +10,7 @@ namespace ib::sync
 {
 
 template <typename T>
-class [[nodiscard("if unused, the Arc is dropped immediately")]] Arc
+class IB_GSL_OWNER [[nodiscard("if unused, the Arc is dropped immediately")]] Arc
 {
     struct Inn
     {
@@ -82,7 +82,7 @@ public:
     }
 
 public:
-    auto as_ptr() const -> const T* { return m_ptr ? &m_ptr->m_val : nullptr; }
+    auto as_ptr() const IB_LIFETIMEBOUND -> const T* { return m_ptr ? &m_ptr->m_val : nullptr; }
 
     // trait: Deref<const T*>
     auto operator->() const -> const T* { return &m_ptr->m_val; }

@@ -25,13 +25,13 @@ struct Err
 };
 
 template <typename T>
-struct Ref
+struct IB_GSL_POINTER Ref
 {
     T* m_ptr;
 
 public:
-    Ref(T* p) : m_ptr{p} {}
-    Ref(T& t) : m_ptr{&t} {}
+    Ref(T* p IB_LIFETIMEBOUND) : m_ptr{p} {}
+    Ref(T& t IB_LIFETIMEBOUND) : m_ptr{&t} {}
 
 public:
     operator T&() const { return *m_ptr; }
@@ -113,7 +113,7 @@ struct RawResult<T&, E>
     E m_err{};
 
 public:
-    RawResult(T& t) : m_ok{t} {}
+    RawResult(T& t IB_LIFETIMEBOUND) : m_ok{t} {}
     RawResult(E e) : m_err{e} {}
 
     RawResult(Ok<T&> ok) : m_ok{ok.m_ok} {}
@@ -141,7 +141,7 @@ public:
 public:
     explicit operator bool() const { return this->is_ok(); }
 
-    auto as_ok() const -> Option<const T&>
+    auto as_ok() const IB_LIFETIMEBOUND -> Option<const T&>
     {
         if (this->is_ok())
         {
@@ -150,7 +150,7 @@ public:
         return {};
     }
 
-    auto as_err() const -> Option<const E&>
+    auto as_err() const IB_LIFETIMEBOUND -> Option<const E&>
     {
         if (this->is_err())
         {
@@ -159,7 +159,7 @@ public:
         return {};
     }
 
-    auto as_ref() const -> Result<const T&, E>
+    auto as_ref() const IB_LIFETIMEBOUND -> Result<const T&, E>
     {
         if (this->is_ok())
         {
@@ -168,7 +168,7 @@ public:
         return {m_err};
     }
 
-    auto as_mut() -> Result<T&, E>
+    auto as_mut() IB_LIFETIMEBOUND -> Result<T&, E>
     {
         if (this->is_ok())
         {
@@ -344,7 +344,7 @@ public:
         return {};
     }
 
-    auto as_err() const -> Option<const E&>
+    auto as_err() const IB_LIFETIMEBOUND -> Option<const E&>
     {
         if (this->is_err())
         {

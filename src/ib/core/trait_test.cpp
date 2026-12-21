@@ -114,7 +114,7 @@ struct Seven
 };
 
 // what a constructor does that stores a `Dyn` it was passed by value
-static auto stored(Dyn<Valued> param) -> Dyn<Valued>
+static auto stored(Dyn<Valued> param IB_LIFETIMEBOUND) -> Dyn<Valued>
 {
     auto member = param;
     return member;

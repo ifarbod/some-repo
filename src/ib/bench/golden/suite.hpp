@@ -295,7 +295,7 @@ public:
     // Runs the benchmarks of `registry` instead of the ones of `reg`: for benchmarks that the macros registered.
     // A test file points the macros at a registry of its own with IB_BENCH_REGISTRY, because the registry of
     // the process is the one of every test file in the binary.
-    void use(const Registry& registry) { m_registry = &registry; }
+    void use(const Registry& registry IB_LIFETIME_CAPTURE_BY_THIS) { m_registry = &registry; }
 
     // Gives a curve that a benchmark of the suite passes to `complexity` a name. A function cannot be written
     // down for the oracle, a name can: the oracle has a curve of the same name.
@@ -459,7 +459,7 @@ public:
     }
 
 private:
-    auto registry() const -> const Registry& { return m_registry != nullptr ? *m_registry : reg; }
+    auto registry() const IB_LIFETIMEBOUND -> const Registry& { return m_registry != nullptr ? *m_registry : reg; }
 
     // how the complexity of an instance is written down for the oracle
     auto complexity_id(const Instance& instance) const -> String

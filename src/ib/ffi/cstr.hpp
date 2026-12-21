@@ -9,19 +9,19 @@
 namespace ib::ffi
 {
 
-struct CStr
+struct IB_GSL_POINTER CStr
 {
     const char* m_inn;
 
 public:
-    CStr(const char* p) : m_inn{p} {}
+    CStr(const char* p IB_LIFETIMEBOUND) : m_inn{p} {}
 
 public:
     auto to_str() const -> Str;
     auto to_string() const -> String;
 };
 
-class CString
+class IB_GSL_OWNER CString
 {
     Vec<char> m_buf;
 

@@ -50,7 +50,7 @@ class SerializeObj;
 
 class Deserializer;
 
-class Serializer
+class IB_GSL_OWNER Serializer
 {
     friend class SerializeSeq;
     friend class SerializeObj;
@@ -67,8 +67,8 @@ public:
     void serialize_str(Str val);
     void serialize_num(trait::num_ auto val);
 
-    auto serialize_seq() -> SerializeSeq;
-    auto serialize_obj() -> SerializeObj;
+    auto serialize_seq() IB_LIFETIMEBOUND -> SerializeSeq;
+    auto serialize_obj() IB_LIFETIMEBOUND -> SerializeObj;
 
     template <typename T>
     void serialize_any(const T& val)
@@ -100,7 +100,7 @@ public:
     }
 };
 
-class SerializeSeq
+class IB_GSL_POINTER SerializeSeq
 {
     Serializer& m_ser;
     usize m_count = 0;
@@ -108,7 +108,7 @@ class SerializeSeq
     void serialize_imp();
 
 public:
-    explicit SerializeSeq(Serializer& ser);
+    explicit SerializeSeq(Serializer& ser IB_LIFETIMEBOUND);
     ~SerializeSeq();
     SerializeSeq(const SerializeSeq&) = IB_DECL_DELETE("the serializer owns the sequence");
     void operator=(const SerializeSeq&) = IB_DECL_DELETE("the serializer owns the sequence");
@@ -120,13 +120,13 @@ public:
     }
 };
 
-class SerializeObj
+class IB_GSL_POINTER SerializeObj
 {
     Serializer& m_ser;
     usize m_count{0};
 
 public:
-    explicit SerializeObj(Serializer& ser);
+    explicit SerializeObj(Serializer& ser IB_LIFETIMEBOUND);
     ~SerializeObj();
     SerializeObj(const SerializeObj&) = IB_DECL_DELETE("the serializer owns the object");
     SerializeObj& operator=(const SerializeObj&) = IB_DECL_DELETE("the serializer owns the object");
@@ -143,7 +143,7 @@ public:
     }
 };
 
-class Deserializer
+class IB_GSL_POINTER Deserializer
 {
     Str m_buf;
 
@@ -201,7 +201,7 @@ public:
     }
 };
 
-class Deserializer::DeserializeSeq
+class IB_GSL_POINTER Deserializer::DeserializeSeq
 {
     Deserializer& m_des;
     usize m_count{0};
@@ -248,11 +248,11 @@ public:
 
 private:
     friend class Deserializer;
-    DeserializeSeq(Deserializer& inn);
+    DeserializeSeq(Deserializer& inn IB_LIFETIMEBOUND);
     auto next_imp() -> Result<bool>;
 };
 
-class Deserializer::DeserializeObj
+class IB_GSL_POINTER Deserializer::DeserializeObj
 {
     Deserializer& m_des;
     usize m_count{0};
@@ -296,7 +296,7 @@ public:
 private:
     friend class Deserializer;
 
-    DeserializeObj(Deserializer& inn);
+    DeserializeObj(Deserializer& inn IB_LIFETIMEBOUND);
     auto next_imp() -> Result<bool>;
     auto next_key() -> Result<Option<Str>>;
 };

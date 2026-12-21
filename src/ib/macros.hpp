@@ -431,6 +431,54 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
 #define IB_RETURN_CAPABILITY(...) IB_THREAD_SAFETY_ATTRIBUTE__(lock_returned(__VA_ARGS__))
 #define IB_NO_THREAD_SAFETY_ANALYSIS IB_THREAD_SAFETY_ATTRIBUTE__(no_thread_safety_analysis)
 
+// MARK: lifetime safety
+
+// clang's lifetime safety analysis, enabled with -Wlifetime-safety. the attributes are part of a type's or
+// function's interface and belong in the header, next to the declaration they describe. other compilers erase them.
+#if COMPILER(CLANG)
+#define IB_GSL_POINTER [[gsl::Pointer]]
+#define IB_GSL_OWNER [[gsl::Owner]]
+#else
+#define IB_GSL_POINTER
+#define IB_GSL_OWNER
+#endif
+
+#if COMPILER(CLANG) && __has_attribute(lifetimebound)
+#define IB_LIFETIMEBOUND [[clang::lifetimebound]]
+#else
+#define IB_LIFETIMEBOUND
+#endif
+
+#if COMPILER(CLANG) && __has_attribute(noescape)
+#define IB_NOESCAPE [[clang::noescape]]
+#else
+#define IB_NOESCAPE
+#endif
+
+#if COMPILER(CLANG) && __has_attribute(lifetime_capture_by)
+#define IB_LIFETIME_CAPTURE_BY(...) [[clang::lifetime_capture_by(__VA_ARGS__)]]
+#else
+#define IB_LIFETIME_CAPTURE_BY(...)
+#endif
+
+#if COMPILER(CLANG) && __has_attribute(lifetime_capture_by_this)
+#define IB_LIFETIME_CAPTURE_BY_THIS [[clang::lifetime_capture_by_this]]
+#else
+#define IB_LIFETIME_CAPTURE_BY_THIS
+#endif
+
+#if COMPILER(CLANG) && __has_attribute(lifetime_capture_by_global)
+#define IB_LIFETIME_CAPTURE_BY_GLOBAL [[clang::lifetime_capture_by_global]]
+#else
+#define IB_LIFETIME_CAPTURE_BY_GLOBAL
+#endif
+
+#if COMPILER(CLANG) && __has_attribute(lifetime_capture_by_unknown)
+#define IB_LIFETIME_CAPTURE_BY_UNKNOWN [[clang::lifetime_capture_by_unknown]]
+#else
+#define IB_LIFETIME_CAPTURE_BY_UNKNOWN
+#endif
+
 // MARK: utils
 
 #define IB_DISCARD(expr) (static_cast<void>(expr))

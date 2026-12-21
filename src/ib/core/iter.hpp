@@ -187,22 +187,24 @@ public:
 
     auto min(this auto self) -> Option<Item>
     {
-        return self.reduce([](auto& a, auto& b) -> Item { return a < b ? a : b; });
+        return self.reduce([](auto& a IB_LIFETIMEBOUND, auto& b IB_LIFETIMEBOUND) -> Item { return a < b ? a : b; });
     }
 
     auto max(this auto self) -> Option<Item>
     {
-        return self.reduce([](auto& a, auto& b) -> Item { return a > b ? a : b; });
+        return self.reduce([](auto& a IB_LIFETIMEBOUND, auto& b IB_LIFETIMEBOUND) -> Item { return a > b ? a : b; });
     }
 
     auto min_by_key(this auto self, auto&& f) -> Option<Item>
     {
-        return self.reduce([&](auto& a, auto& b) -> Item { return f(a) < f(b) ? a : b; });
+        return self.reduce(
+            [&](auto& a IB_LIFETIMEBOUND, auto& b IB_LIFETIMEBOUND) -> Item { return f(a) < f(b) ? a : b; });
     }
 
     auto max_by_key(this auto self, auto&& f) -> Option<Item>
     {
-        return self.reduce([&](auto& a, auto& b) -> Item { return f(a) > f(b) ? a : b; });
+        return self.reduce(
+            [&](auto& a IB_LIFETIMEBOUND, auto& b IB_LIFETIMEBOUND) -> Item { return f(a) > f(b) ? a : b; });
     }
 
     template <typename B>
@@ -212,7 +214,7 @@ public:
         return res;
     }
 
-    auto& collect_into(this auto self, auto& res)
+    auto& collect_into(this auto self, auto& res IB_LIFETIMEBOUND)
     {
         res.extend(mem::move(self));
         return res;
@@ -244,7 +246,7 @@ template <typename T>
 using DoubleEndedIterator = Iterator<T>;
 
 template <typename I>
-struct Take : Iterator<typename I::Item>
+struct IB_GSL_POINTER Take : Iterator<typename I::Item>
 {
     using Item = typename I::Item;
     I m_iter;
@@ -263,7 +265,7 @@ public:
 };
 
 template <typename I, typename F>
-struct Map : Iterator<FnOut<F, typename I::Item>>
+struct IB_GSL_POINTER Map : Iterator<FnOut<F, typename I::Item>>
 {
     using Item = FnOut<F, typename I::Item>;
     I m_iter;
@@ -281,7 +283,7 @@ public:
 };
 
 template <typename I, typename P>
-struct Filter : Iterator<typename I::Item>
+struct IB_GSL_POINTER Filter : Iterator<typename I::Item>
 {
     using Item = typename I::Item;
     I m_iter;

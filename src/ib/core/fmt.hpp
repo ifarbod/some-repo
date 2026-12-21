@@ -37,10 +37,13 @@ public:
     void write_str(Str s) { return (m_vtbl->write_str)(m_impl, s); }
 };
 
-struct Buf
+struct IB_GSL_POINTER Buf
 {
     Slice<char> m_buf;
     usize m_len = 0;
+
+public:
+    Buf(Slice<char> buf IB_LIFETIMEBOUND) : m_buf{buf} {}
 
 public:
     auto as_str() const -> Str;
@@ -151,9 +154,9 @@ public:
     auto depth() const -> u32;
 
 public:
-    auto write_str(Str s) -> Formatter&;
-    auto write_char(char c) -> Formatter&;
-    auto write_pad(char c, usize n) -> Formatter&;
+    auto write_str(Str s) IB_LIFETIMEBOUND -> Formatter&;
+    auto write_char(char c) IB_LIFETIMEBOUND -> Formatter&;
+    auto write_pad(char c, usize n) IB_LIFETIMEBOUND -> Formatter&;
 
     void pad(Str s);
     void pad_num(bool is_neg, Str num_str);
@@ -168,7 +171,7 @@ public:
     auto debug_struct(Str name) -> DebugStruct;
 
 public:
-    auto write_val(const auto& val) -> Formatter&
+    auto write_val(const auto& val) IB_LIFETIMEBOUND -> Formatter&
     {
         if constexpr (requires { val.fmt(*this); })
         {
@@ -185,7 +188,7 @@ public:
         return *this;
     }
 
-    auto write_arg(Spec spec, const auto& arg) -> Formatter&
+    auto write_arg(Spec spec, const auto& arg) IB_LIFETIMEBOUND -> Formatter&
     {
         mem::swap(m_spec, spec);
         this->write_val(arg);
@@ -193,7 +196,7 @@ public:
         return *this;
     }
 
-    auto write_fmt(const Fmts& fmts, const auto&... args) -> Formatter&
+    auto write_fmt(const Fmts& fmts, const auto&... args) IB_LIFETIMEBOUND -> Formatter&
     {
         const auto xargs = Args{fmts, args...};
         xargs.fmt(*this);
@@ -220,13 +223,13 @@ struct DebugList
     Formatter::Block m_blk;
 
 public:
-    auto entry(const auto& value) -> DebugList&
+    auto entry(const auto& value) IB_LIFETIMEBOUND -> DebugList&
     {
         m_blk.item("[").write_val(value);
         return *this;
     }
 
-    auto entries(auto&& iter) -> DebugList&
+    auto entries(auto&& iter) IB_LIFETIMEBOUND -> DebugList&
     {
         iter.for_each([&](auto&& val) { this->entry(val); });
         return *this;
@@ -240,7 +243,7 @@ struct DebugTuple
     Formatter::Block m_blk;
 
 public:
-    auto field(const auto& value) -> DebugTuple&
+    auto field(const auto& value) IB_LIFETIMEBOUND -> DebugTuple&
     {
         m_blk.item("(").write_val(value);
         return *this;
@@ -254,13 +257,13 @@ struct DebugSet
     Formatter::Block m_blk;
 
 public:
-    auto entry(const auto& value) -> DebugSet&
+    auto entry(const auto& value) IB_LIFETIMEBOUND -> DebugSet&
     {
         m_blk.item("{").write_val(value);
         return *this;
     }
 
-    auto entries(auto&& iter) -> DebugSet&
+    auto entries(auto&& iter) IB_LIFETIMEBOUND -> DebugSet&
     {
         iter.for_each([&](auto&& val) { this->entry(val); });
         return *this;
@@ -274,22 +277,22 @@ struct DebugMap
     Formatter::Block m_blk;
 
 public:
-    auto key(Str key) -> DebugMap&;
+    auto key(Str key) IB_LIFETIMEBOUND -> DebugMap&;
 
-    auto value(const auto& val) -> DebugMap&
+    auto value(const auto& val) IB_LIFETIMEBOUND -> DebugMap&
     {
         m_blk.write_val(val);
         return *this;
     }
 
-    auto entry(Str key, const auto& value) -> DebugMap&
+    auto entry(Str key, const auto& value) IB_LIFETIMEBOUND -> DebugMap&
     {
         this->key(key);
         this->value(value);
         return *this;
     }
 
-    auto entries(auto&& iter) -> DebugMap&
+    auto entries(auto&& iter) IB_LIFETIMEBOUND -> DebugMap&
     {
         iter.for_each(
             [&](const auto& item)
@@ -308,15 +311,15 @@ struct DebugStruct
     Formatter::Block m_blk;
 
 public:
-    auto key(Str key) -> DebugStruct&;
+    auto key(Str key) IB_LIFETIMEBOUND -> DebugStruct&;
 
-    auto value(const auto& value) -> DebugStruct&
+    auto value(const auto& value) IB_LIFETIMEBOUND -> DebugStruct&
     {
         m_blk.write_val(value);
         return *this;
     }
 
-    auto field(Str key, const auto& value) -> DebugStruct&
+    auto field(Str key, const auto& value) IB_LIFETIMEBOUND -> DebugStruct&
     {
         this->key(key);
         this->value(value);

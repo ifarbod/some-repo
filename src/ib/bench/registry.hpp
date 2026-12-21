@@ -65,7 +65,8 @@ void add_negated_powers(Vec<T>& dst, T lo, T hi, i32 mult)
 
     const auto start = detail::add_powers(dst, hi_complement, lo_complement, mult);
 
-    auto added = dst.as_mut_slice()[{start, $}];
+    auto slice = dst.as_mut_slice();
+    auto added = slice[{start, $}];
     for (auto& val : added)
     {
         val = T(val * -1);
@@ -188,111 +189,111 @@ public:
 
 public:
     // Replaces the name the benchmark was registered with.
-    auto name(Str new_name) -> Benchmark&;
+    auto name(Str new_name) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs the benchmark once with `x` as its only argument.
-    auto arg(i64 x) -> Benchmark&;
+    auto arg(i64 x) IB_LIFETIMEBOUND -> Benchmark&;
 
     // The unit times are reported in.
-    auto unit(TimeUnit val) -> Benchmark&;
+    auto unit(TimeUnit val) IB_LIFETIMEBOUND -> Benchmark&;
 
     // The unit times are reported in, by name: "ns", "us", "ms" or "s".
-    auto unit(Str val) -> Benchmark&;
+    auto unit(Str val) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs the benchmark once for `start`, for each power of the range multiplier between `start` and `limit`,
     // and for `limit`.
-    auto range(i64 start, i64 limit) -> Benchmark&;
+    auto range(i64 start, i64 limit) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs the benchmark once for every value in [start, limit] that is `step` apart.
-    auto dense_range(i64 start, i64 limit, i32 step = 1) -> Benchmark&;
+    auto dense_range(i64 start, i64 limit, i32 step = 1) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs the benchmark once with `vals` as its arguments.
-    auto args(Slice<const i64> vals) -> Benchmark&;
+    auto args(Slice<const i64> vals) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs the benchmark once with the given values as its arguments.
-    auto args(trait::int_ auto first, trait::int_ auto second, trait::int_ auto... rest) -> Benchmark&
+    auto args(trait::int_ auto first, trait::int_ auto second, trait::int_ auto... rest) IB_LIFETIMEBOUND -> Benchmark&
     {
         const i64 vals[] = {i64(first), i64(second), i64(rest)...};
         return this->args(Slice<const i64>{vals});
     }
 
-    auto arg_pair(i64 x, i64 y) -> Benchmark&;
+    auto arg_pair(i64 x, i64 y) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs the benchmark once for every combination of the values of the given ranges. Each entry is one
     // range, as (start, limit).
-    auto ranges(Slice<const Tuple<i64, i64>> specs) -> Benchmark&;
+    auto ranges(Slice<const Tuple<i64, i64>> specs) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs the benchmark once for every combination of the values of the given lists.
-    auto args_product(Slice<const Slice<const i64>> arglists) -> Benchmark&;
+    auto args_product(Slice<const Slice<const i64>> arglists) IB_LIFETIMEBOUND -> Benchmark&;
 
-    auto range_pair(i64 lo1, i64 hi1, i64 lo2, i64 hi2) -> Benchmark&;
+    auto range_pair(i64 lo1, i64 hi1, i64 lo2, i64 hi2) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Names the argument(s), the names appear in the instance name as "name:value".
-    auto arg_name(Str val) -> Benchmark&;
-    auto arg_names(Slice<const Str> names) -> Benchmark&;
+    auto arg_name(Str val) IB_LIFETIMEBOUND -> Benchmark&;
+    auto arg_names(Slice<const Str> names) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Run before and after every run of the benchmark function, on the thread that starts the others: once
     // around each repetition, around each run of a warm-up, and around each of the runs that look for the
     // iteration count. With several threads the callbacks still run once, not once per thread. The state holds
     // the instance's arguments and thread count, not a measured loop.
-    auto setup(Callback callback) -> Benchmark&;
-    auto teardown(Callback callback) -> Benchmark&;
+    auto setup(Callback callback) IB_LIFETIMEBOUND -> Benchmark&;
+    auto teardown(Callback callback) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Passes the benchmark to `fun`, for registrations that need a loop or a condition.
-    auto apply(void (*fun)(Benchmark&)) -> Benchmark&;
+    auto apply(void (*fun)(Benchmark&)) IB_LIFETIMEBOUND -> Benchmark&;
 
     // The multiplier `range` and `ranges` space their values with. Must be greater than 1.
-    auto range_multiplier(i32 multiplier) -> Benchmark&;
+    auto range_multiplier(i32 multiplier) IB_LIFETIMEBOUND -> Benchmark&;
 
     // The least time, in seconds, a repetition has to run for. Cannot be combined with `iterations`.
-    auto min_time(f64 seconds) -> Benchmark&;
+    auto min_time(f64 seconds) IB_LIFETIMEBOUND -> Benchmark&;
 
     // The least time, in seconds, the benchmark is run for before the measured repetitions.
-    auto min_warmup_time(f64 seconds) -> Benchmark&;
+    auto min_warmup_time(f64 seconds) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs exactly `n` iterations per repetition instead of searching for a count. Cannot be combined with
     // `min_time`.
-    auto iterations(IterationCount n) -> Benchmark&;
+    auto iterations(IterationCount n) IB_LIFETIMEBOUND -> Benchmark&;
 
     // How many times the benchmark is repeated. More than one produces the aggregate reports.
-    auto repeats(usize n) -> Benchmark&;
+    auto repeats(usize n) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Reports only the aggregates of a repeated benchmark, on the display and in the output file.
-    auto report_aggregates_only(bool value = true) -> Benchmark&;
+    auto report_aggregates_only(bool value = true) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Displays only the aggregates of a repeated benchmark, the output file still gets every repetition.
-    auto display_aggregates_only(bool value = true) -> Benchmark&;
+    auto display_aggregates_only(bool value = true) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Measures the CPU time of the whole process instead of the benchmark's thread.
-    auto measure_process_cpu_time() -> Benchmark&;
+    auto measure_process_cpu_time() IB_LIFETIMEBOUND -> Benchmark&;
 
     // Uses the wall clock instead of CPU time to decide how many iterations to run.
-    auto use_real_time() -> Benchmark&;
+    auto use_real_time() IB_LIFETIMEBOUND -> Benchmark&;
 
     // Uses the times the benchmark reports itself with `State::set_iteration_time`.
-    auto use_manual_time() -> Benchmark&;
+    auto use_manual_time() IB_LIFETIMEBOUND -> Benchmark&;
 
     // Fits the measurements of the family against `big_o`, `BigO::Auto` picks the best fit.
-    auto complexity(BigO big_o = BigO::Auto) -> Benchmark&;
+    auto complexity(BigO big_o = BigO::Auto) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Fits the measurements of the family against a curve of the caller's own.
-    auto complexity(BigOFunc curve) -> Benchmark&;
+    auto complexity(BigOFunc curve) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Adds an aggregate that is computed over the repetitions.
-    auto compute_statistics(Str stat_name, StatisticsFunc compute, StatisticUnit stat_unit = StatisticUnit::Time)
-        -> Benchmark&;
+    auto compute_statistics(Str stat_name, StatisticsFunc compute,
+        StatisticUnit stat_unit = StatisticUnit::Time) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs the benchmark on `n` threads at once. Can be given more than once.
-    auto threads(usize n) -> Benchmark&;
+    auto threads(usize n) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs the benchmark on `min_threads`, on each power of `mult` up to `max_threads`, and on `max_threads`.
-    auto thread_range(usize min_threads, usize max_threads, usize mult = 2) -> Benchmark&;
+    auto thread_range(usize min_threads, usize max_threads, usize mult = 2) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs the benchmark on every thread count in [min_threads, max_threads] that is `stride` apart.
-    auto dense_thread_range(usize min_threads, usize max_threads, usize stride = 1) -> Benchmark&;
+    auto dense_thread_range(usize min_threads, usize max_threads, usize stride = 1) IB_LIFETIMEBOUND -> Benchmark&;
 
     // Runs the benchmark on as many threads as the machine has logical CPUs.
-    auto thread_per_cpu() -> Benchmark&;
+    auto thread_per_cpu() IB_LIFETIMEBOUND -> Benchmark&;
 
 public:
     auto get_name() const -> Str;
@@ -333,11 +334,12 @@ class Instance
 
 public:
     // `function_name` is the benchmark's name as it is reported, see `Registry::find` for when the two differ
-    Instance(const Benchmark& benchmark, Str function_name, i32 family_idx, i32 per_family_instance_idx,
-        Slice<const i64> arg_vals, i32 thread_count, TimeUnit default_time_unit);
+    Instance(const Benchmark& benchmark IB_LIFETIMEBOUND, Str function_name, i32 family_idx,
+        i32 per_family_instance_idx, Slice<const i64> arg_vals IB_LIFETIMEBOUND, i32 thread_count,
+        TimeUnit default_time_unit);
 
 public:
-    auto name() const -> const BenchmarkName& { return m_name; }
+    auto name() const IB_LIFETIMEBOUND -> const BenchmarkName& { return m_name; }
 
     auto family_index() const -> i32 { return m_family_index; }
 

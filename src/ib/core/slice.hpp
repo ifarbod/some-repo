@@ -20,13 +20,13 @@ namespace ib::slice
 using Range = range::Range<usize>;
 
 template <typename T>
-struct Iter : iter::DoubleEndedIterator<T&>
+struct IB_GSL_POINTER Iter : iter::DoubleEndedIterator<T&>
 {
     T* m_ptr = nullptr;
     T* m_end = nullptr;
 
 public:
-    Iter(T* ptr, usize len) : m_ptr{ptr}, m_end{ptr + len} {}
+    Iter(T* ptr IB_LIFETIMEBOUND, usize len) : m_ptr{ptr}, m_end{ptr + len} {}
 
 public:
     auto len() const -> usize { return usize(m_end - m_ptr); }
@@ -51,16 +51,16 @@ public:
 };
 
 template <typename T>
-struct Slice;
+struct IB_GSL_POINTER Slice;
 
 template <typename T>
-struct Chunks;
+struct IB_GSL_POINTER Chunks;
 
 template <typename T>
-struct Windows;
+struct IB_GSL_POINTER Windows;
 
 template <typename T>
-struct Slice<const T>
+struct IB_GSL_POINTER Slice<const T>
 {
     const T* m_ptr = nullptr;
     usize m_len = 0;
@@ -68,10 +68,10 @@ struct Slice<const T>
 public:
     constexpr Slice() = default;
 
-    constexpr Slice(const T* ptr, usize len) : m_ptr{ptr}, m_len{len} {}
+    constexpr Slice(const T* ptr IB_LIFETIMEBOUND, usize len) : m_ptr{ptr}, m_len{len} {}
 
     template <usize N>
-    constexpr Slice(const T (&v)[N]) : m_ptr{v}, m_len{N}
+    constexpr Slice(const T (&v IB_LIFETIMEBOUND)[N]) : m_ptr{v}, m_len{N}
     {
     }
 
@@ -215,7 +215,7 @@ public:
 };
 
 template <typename T>
-struct Slice
+struct IB_GSL_POINTER Slice
 {
     T* m_ptr = nullptr;
     usize m_len = 0;
@@ -223,10 +223,10 @@ struct Slice
 public:
     constexpr Slice() = default;
 
-    constexpr Slice(T* ptr, usize len) : m_ptr{ptr}, m_len{len} {}
+    constexpr Slice(T* ptr IB_LIFETIMEBOUND, usize len) : m_ptr{ptr}, m_len{len} {}
 
     template <usize N>
-    constexpr Slice(T (&v)[N]) : m_ptr{v}, m_len{N}
+    constexpr Slice(T (&v IB_LIFETIMEBOUND)[N]) : m_ptr{v}, m_len{N}
     {
     }
 
@@ -469,14 +469,14 @@ template <typename T>
 Slice(T*, usize) -> Slice<T>;
 
 template <typename T>
-struct Windows : iter::Iterator<Slice<T>>
+struct IB_GSL_POINTER Windows : iter::Iterator<Slice<T>>
 {
     using Item = Slice<T>;
     Slice<T> m_v;
     usize m_size;
 
 public:
-    Windows(Slice<T> v, usize size) : m_v{v}, m_size{size} {}
+    Windows(Slice<T> v IB_LIFETIMEBOUND, usize size) : m_v{v}, m_size{size} {}
 
     auto next() -> Option<Item>
     {
@@ -502,14 +502,14 @@ public:
 };
 
 template <typename T>
-struct Chunks : iter::Iterator<Slice<T>>
+struct IB_GSL_POINTER Chunks : iter::Iterator<Slice<T>>
 {
     using Item = Slice<T>;
     Slice<T> m_v;
     usize m_chunk_size;
 
 public:
-    Chunks(Slice<T> v, usize size) : m_v{v}, m_chunk_size{size} {}
+    Chunks(Slice<T> v IB_LIFETIMEBOUND, usize size) : m_v{v}, m_chunk_size{size} {}
 
     auto next() -> Option<Item>
     {

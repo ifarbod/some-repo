@@ -9,7 +9,7 @@
 namespace ib::io
 {
 
-class ReadBuf
+class IB_GSL_OWNER ReadBuf
 {
     Vec<u8> m_buf{};
     usize m_pos = 0;
@@ -35,7 +35,7 @@ public:
     auto read_line(Dyn<Read> read, String& buf) -> Result<usize>;
 };
 
-class WriteBuf
+class IB_GSL_OWNER WriteBuf
 {
     Vec<u8> m_buf{};
 
@@ -53,7 +53,7 @@ public:
 };
 
 template <typename R>
-class BufReader : public Read
+class IB_GSL_OWNER BufReader : public Read
 {
     static constexpr usize DEFAULT_BUFF_SIZE = 256U;
 
@@ -76,13 +76,13 @@ public:
     }
 
 public:
-    auto buffer() const -> Slice<const u8> { return m_buf.buffer(); }
+    auto buffer() const IB_LIFETIMEBOUND -> Slice<const u8> { return m_buf.buffer(); }
 
     auto capacity() const -> usize { return m_buf.capacity(); }
 
     void consume(usize amount) { return m_buf.consume(amount); }
 
-    auto fill_buf() -> Result<Slice<const u8>> { return m_buf.fill_buf(m_inn); }
+    auto fill_buf() IB_LIFETIMEBOUND -> Result<Slice<const u8>> { return m_buf.fill_buf(m_inn); }
 
 public:
     auto read(Slice<u8> buf) -> Result<usize> { return m_buf.read(m_inn, buf); }
@@ -95,7 +95,7 @@ public:
 };
 
 template <typename W>
-class BufWriter : public Write
+class IB_GSL_OWNER BufWriter : public Write
 {
     static constexpr usize DEFAULT_BUF_SIZE = 256;
     W m_inn;
@@ -117,9 +117,9 @@ public:
     }
 
 public:
-    auto inner() -> W& { return m_inn; }
+    auto inner() IB_LIFETIMEBOUND -> W& { return m_inn; }
 
-    auto buffer() const -> Slice<const u8> { return m_buf.buffer(); }
+    auto buffer() const IB_LIFETIMEBOUND -> Slice<const u8> { return m_buf.buffer(); }
 
     auto capacity() const -> usize { return m_buf.capacity(); }
 

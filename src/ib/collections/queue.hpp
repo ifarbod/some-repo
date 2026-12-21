@@ -10,7 +10,7 @@ namespace ib::collections::queue
 {
 
 template <typename T>
-struct Iter : iter::Iterator<T&>
+struct IB_GSL_POINTER Iter : iter::Iterator<T&>
 {
     slice::Iter<T> m_iter1;
     slice::Iter<T> m_iter2;
@@ -27,7 +27,7 @@ public:
         return m_iter2.next();
     }
 
-    auto next_back() -> Option<T&>
+    auto next_back() IB_LIFETIMEBOUND -> Option<T&>
     {
         if (auto t = m_iter1.next_back())
         {
@@ -38,7 +38,7 @@ public:
 };
 
 template <typename T, typename A = alloc::Global>
-class [[nodiscard("if unused, the Queue is dropped immediately")]] Queue
+class IB_GSL_OWNER [[nodiscard("if unused, the Queue is dropped immediately")]] Queue
 {
     using Buf = raw_buf::RawBuf<T, A>;
     usize m_pos{0};
@@ -93,7 +93,7 @@ public:
         return m_buf[m_pos];
     }
 
-    auto top_mut() -> Option<T&>
+    auto top_mut() IB_LIFETIMEBOUND -> Option<T&>
     {
         if (m_len == 0)
         {
