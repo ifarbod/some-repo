@@ -443,39 +443,48 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
 #define IB_GSL_OWNER
 #endif
 
-#if COMPILER(CLANG) && __has_attribute(lifetimebound)
+#if COMPILER(CLANG)
+#if __has_attribute(lifetimebound)
 #define IB_LIFETIMEBOUND [[clang::lifetimebound]]
 #else
 #define IB_LIFETIMEBOUND
 #endif
 
-#if COMPILER(CLANG) && __has_attribute(noescape)
+#if __has_attribute(noescape)
 #define IB_NOESCAPE [[clang::noescape]]
 #else
 #define IB_NOESCAPE
 #endif
 
-#if COMPILER(CLANG) && __has_attribute(lifetime_capture_by)
+#if __has_attribute(lifetime_capture_by)
 #define IB_LIFETIME_CAPTURE_BY(...) [[clang::lifetime_capture_by(__VA_ARGS__)]]
 #else
 #define IB_LIFETIME_CAPTURE_BY(...)
 #endif
 
-#if COMPILER(CLANG) && __has_attribute(lifetime_capture_by_this)
+#if __has_attribute(lifetime_capture_by_this)
 #define IB_LIFETIME_CAPTURE_BY_THIS [[clang::lifetime_capture_by_this]]
 #else
 #define IB_LIFETIME_CAPTURE_BY_THIS
 #endif
 
-#if COMPILER(CLANG) && __has_attribute(lifetime_capture_by_global)
+#if __has_attribute(lifetime_capture_by_global)
 #define IB_LIFETIME_CAPTURE_BY_GLOBAL [[clang::lifetime_capture_by_global]]
 #else
 #define IB_LIFETIME_CAPTURE_BY_GLOBAL
 #endif
 
-#if COMPILER(CLANG) && __has_attribute(lifetime_capture_by_unknown)
+#if __has_attribute(lifetime_capture_by_unknown)
 #define IB_LIFETIME_CAPTURE_BY_UNKNOWN [[clang::lifetime_capture_by_unknown]]
 #else
+#define IB_LIFETIME_CAPTURE_BY_UNKNOWN
+#endif
+#else
+#define IB_LIFETIMEBOUND
+#define IB_NOESCAPE
+#define IB_LIFETIME_CAPTURE_BY(...)
+#define IB_LIFETIME_CAPTURE_BY_THIS
+#define IB_LIFETIME_CAPTURE_BY_GLOBAL
 #define IB_LIFETIME_CAPTURE_BY_UNKNOWN
 #endif
 

@@ -97,10 +97,12 @@ inline void write(T* dst IB_NOESCAPE, T val)
     }
 }
 
-#if COMPILER(CLANG) && __has_warning("-Wlifetime-safety-invalidation")
+#if COMPILER(CLANG)
+#if __has_warning("-Wlifetime-safety-invalidation")
 // Destroying an element invalidates `ptr`'s pointee in the analysis, so the walk to the next element reads as a
 // use after invalidation.
 IB_WARNING_DISABLE_CLANG_PUSH("-Wlifetime-safety-invalidation")
+#endif
 #endif
 template <typename T>
 inline void drop_in_place(T* ptr IB_NOESCAPE, usize cnt = 1)
@@ -110,8 +112,10 @@ inline void drop_in_place(T* ptr IB_NOESCAPE, usize cnt = 1)
         ptr[i].~T();
     }
 }
-#if COMPILER(CLANG) && __has_warning("-Wlifetime-safety-invalidation")
+#if COMPILER(CLANG)
+#if __has_warning("-Wlifetime-safety-invalidation")
 IB_WARNING_DISABLE_CLANG_POP
+#endif
 #endif
 
 template <typename T>
