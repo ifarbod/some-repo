@@ -5,6 +5,7 @@
 #pragma once
 
 #include "ib/core.hpp"
+#include "ib/core/trait.hpp"
 
 namespace ib::boxed
 {
@@ -119,6 +120,14 @@ class IB_GSL_OWNER [[nodiscard("if unused, the Box is dropped immediately")]] Bo
 
 public:
     Box() : m_vptr{nullptr}, m_impl{nullptr} {}
+    
+    template <typename X>
+        requires(!ib::same_<ib::trait::decay_<X>, Box>)
+    Box(X&& impl)
+    {
+        m_vptr = &Box::VTBL<X>;
+        m_impl = new X{mem::move(impl)};
+    }
 
     ~Box()
     {
