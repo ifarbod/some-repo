@@ -298,4 +298,20 @@ inline void fence([[maybe_unused]] Ordering order)
 #endif
 }
 
+// convenience aliases
+using AtomicBool = Atomic<bool>;
+using AtomicI8 = Atomic<i8>;
+using AtomicI16 = Atomic<i16>;
+using AtomicI32 = Atomic<i32>;
+using AtomicI64 = Atomic<i64>;
+using AtomicIsize = Atomic<isize>;
+using AtomicU8 = Atomic<u8>;
+using AtomicU16 = Atomic<u16>;
+using AtomicU32 = Atomic<u32>;
+using AtomicU64 = Atomic<u64>;
+using AtomicUsize = Atomic<usize>;
+
+template <typename T>
+using AtomicPtr = Atomic<T*>;
+
 }  // namespace ib::sync
