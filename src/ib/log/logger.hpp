@@ -32,8 +32,8 @@ struct Backend
     struct Impl;
     struct Vtbl
     {
-        void (* IB_NONNULL push)(void* IB_NONNULL, const Record& record);
-        void (* IB_NONNULL flush)(void* IB_NONNULL);
+        void (*IB_NONNULL push)(void* IB_NONNULL, const Record& record);
+        void (*IB_NONNULL flush)(void* IB_NONNULL);
     };
 
     template <typename X>

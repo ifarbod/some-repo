@@ -19,7 +19,7 @@ struct Write
     struct Impl;
     struct Vtbl
     {
-        void (* IB_NONNULL write_str)(void* IB_NONNULL, Str);
+        void (*IB_NONNULL write_str)(void* IB_NONNULL, Str);
     };
 
     template <typename X>

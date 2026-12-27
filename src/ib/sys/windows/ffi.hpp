@@ -12,6 +12,6 @@ namespace ib::sys::windows
 auto load_library(const wchar_t* IB_NULLABLE path) -> void* IB_NULLABLE;
 void unload_library(void* IB_NULLABLE handle);
 
-auto get_symbol(void* IB_NULLABLE handle, const char* IB_NULLABLE name) -> isize (* IB_NULLABLE)();
+auto get_symbol(void* IB_NULLABLE handle, const char* IB_NULLABLE name) -> isize (*IB_NULLABLE)();
 
 }  // namespace ib::sys::windows

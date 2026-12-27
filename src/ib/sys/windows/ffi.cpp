@@ -25,7 +25,7 @@ void unload_library(void* IB_NULLABLE handle)
     static_cast<void>(::FreeLibrary(mod));
 }
 
-auto get_symbol(void* handle, const char* name) -> isize (* IB_NULLABLE)()
+auto get_symbol(void* handle, const char* name) -> isize (*IB_NULLABLE)()
 {
     if (handle == nullptr || name == nullptr)
     {

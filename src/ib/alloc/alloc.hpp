@@ -41,8 +41,8 @@ using Global = System;
 // A hook must not allocate with the system allocator, which would call it again.
 struct Hook
 {
-    void (* IB_NULLABLE on_allocate)(void* IB_NULLABLE ctx, Layout layout) = nullptr;
-    void (* IB_NULLABLE on_deallocate)(void* IB_NULLABLE ctx, Layout layout) = nullptr;
+    void (*IB_NULLABLE on_allocate)(void* IB_NULLABLE ctx, Layout layout) = nullptr;
+    void (*IB_NULLABLE on_deallocate)(void* IB_NULLABLE ctx, Layout layout) = nullptr;
     void* IB_NULLABLE ctx = nullptr;
 };
 

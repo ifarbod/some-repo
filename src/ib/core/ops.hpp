@@ -59,8 +59,8 @@ struct FnMut;
 template <typename R, typename... T>
 struct IB_GSL_POINTER Fn<R(T...)>
 {
-    using mfn_t = R (* IB_NONNULL)(const void* IB_NONNULL, T&&...);
-    using pfn_t = R (* IB_NONNULL)(T...);
+    using mfn_t = R (*IB_NONNULL)(const void* IB_NONNULL, T&&...);
+    using pfn_t = R (*IB_NONNULL)(T...);
 
     const void* IB_NULLABLE m_self;
     union
@@ -93,8 +93,8 @@ public:
 template <typename R, typename... T>
 struct IB_GSL_POINTER FnMut<R(T...)>
 {
-    using mfn_t = R (* IB_NONNULL)(void* IB_NONNULL, T&&...);
-    using pfn_t = R (* IB_NONNULL)(T...);
+    using mfn_t = R (*IB_NONNULL)(void* IB_NONNULL, T&&...);
+    using pfn_t = R (*IB_NONNULL)(T...);
 
     void* IB_NULLABLE m_self;
     union

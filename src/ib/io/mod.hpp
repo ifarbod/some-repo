@@ -34,7 +34,7 @@ struct Read
     struct Impl;
     struct Vtbl
     {
-        Result<usize> (* IB_NONNULL read)(void* IB_NONNULL, Slice<u8>);
+        Result<usize> (*IB_NONNULL read)(void* IB_NONNULL, Slice<u8>);
     };
 
     template <typename X>
@@ -99,8 +99,8 @@ struct Write
     struct Impl;
     struct Vtbl
     {
-        Result<usize> (* IB_NONNULL write)(void* IB_NONNULL, Slice<const u8>);
-        Result<> (* IB_NONNULL flush)(void* IB_NONNULL);
+        Result<usize> (*IB_NONNULL write)(void* IB_NONNULL, Slice<const u8>);
+        Result<> (*IB_NONNULL flush)(void* IB_NONNULL);
     };
 
     template <typename X>
@@ -146,7 +146,7 @@ struct Seek
     struct Impl;
     struct Vtbl
     {
-        Result<u64> (* IB_NONNULL seek)(void* IB_NONNULL, SeekFrom);
+        Result<u64> (*IB_NONNULL seek)(void* IB_NONNULL, SeekFrom);
     };
 
     template <typename X>

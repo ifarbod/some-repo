@@ -60,16 +60,17 @@ struct Reporter
     struct Impl;
     struct Vtbl
     {
-        bool (* IB_NONNULL report_context)(void* IB_NONNULL, const Context&);
-        void (* IB_NONNULL report_runs_config)(void* IB_NONNULL, f64, bool, IterationCount);
-        void (* IB_NONNULL report_runs)(void* IB_NONNULL, Slice<const Run>);
-        void (* IB_NONNULL finalize)(void* IB_NONNULL);
-        void (* IB_NONNULL list)(void* IB_NONNULL, Slice<const Instance>);
+        bool (*IB_NONNULL report_context)(void* IB_NONNULL, const Context&);
+        void (*IB_NONNULL report_runs_config)(void* IB_NONNULL, f64, bool, IterationCount);
+        void (*IB_NONNULL report_runs)(void* IB_NONNULL, Slice<const Run>);
+        void (*IB_NONNULL finalize)(void* IB_NONNULL);
+        void (*IB_NONNULL list)(void* IB_NONNULL, Slice<const Instance>);
     };
 
     template <typename X>
     static constexpr auto VTBL = Vtbl{
-        .report_context = [](void* IB_NONNULL x, const Context& context) { return static_cast<X*>(x)->report_context(context); },
+        .report_context = [](void* IB_NONNULL x, const Context& context)
+        { return static_cast<X*>(x)->report_context(context); },
         .report_runs_config =
             [](void* IB_NONNULL x, f64 min_time, bool has_explicit_iters, IterationCount iters)
         {

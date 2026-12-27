@@ -23,8 +23,7 @@ public:
 
     constexpr Str(const char* IB_NULLABLE s IB_LIFETIMEBOUND, usize n) : m_ptr{s}, m_len{n} {}
 
-    constexpr Str(const char* IB_NULLABLE s IB_LIFETIMEBOUND)
-        : m_ptr{s}, m_len{s == nullptr ? 0 : __builtin_strlen(s)}
+    constexpr Str(const char* IB_NULLABLE s IB_LIFETIMEBOUND) : m_ptr{s}, m_len{s == nullptr ? 0 : __builtin_strlen(s)}
     {
     }
 

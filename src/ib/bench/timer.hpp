@@ -25,7 +25,7 @@ auto process_cpu_usage() -> f64;
 // runner decides from the elapsed time does not depend on the machine.
 struct Clock
 {
-    using Fun = f64 (* IB_NONNULL)(void* IB_NULLABLE ctx);
+    using Fun = f64 (*IB_NONNULL)(void* IB_NULLABLE ctx);
 
     Fun real;
     Fun thread_cpu;

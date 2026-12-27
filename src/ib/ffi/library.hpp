@@ -11,7 +11,7 @@ namespace ib::ffi
 
 struct IB_GSL_POINTER Func
 {
-    void (* IB_NULLABLE m_func)();
+    void (*IB_NULLABLE m_func)();
 
 public:
     template <typename F>

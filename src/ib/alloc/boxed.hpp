@@ -90,8 +90,8 @@ class IB_GSL_OWNER [[nodiscard("if unused, the Box is dropped immediately")]] Bo
 {
     struct Vtbl
     {
-        R (* IB_NONNULL call)(void* IB_NONNULL, T&&...);
-        void (* IB_NONNULL dtor)(void* IB_NONNULL);
+        R (*IB_NONNULL call)(void* IB_NONNULL, T&&...);
+        void (*IB_NONNULL dtor)(void* IB_NONNULL);
     };
 
     // The two functions of an implementation. They are functions and not lambdas in the initializer below: of a

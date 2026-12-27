@@ -525,8 +525,14 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
 // marked nonnull may be assumed not to be null, one marked nullable has to be checked before it is used. other
 // compilers erase them.
 #if COMPILER(CLANG)
-#define IB_NONNULL _Nonnull
-#define IB_NULLABLE _Nullable
+#define IB_NONNULL                                      \
+    IB_WARNING_PUSH                                     \
+    IB_WARNING_DISABLE_CLANG("-Wnullability-extension") \
+    _Nonnull IB_WARNING_POP
+#define IB_NULLABLE                                     \
+    IB_WARNING_PUSH                                     \
+    IB_WARNING_DISABLE_CLANG("-Wnullability-extension") \
+    _Nullable IB_WARNING_POP
 #else
 #define IB_NONNULL
 #define IB_NULLABLE

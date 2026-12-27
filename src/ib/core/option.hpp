@@ -80,13 +80,13 @@ public:
 
     auto is_some() const -> bool { return m_tag; }
 
-    auto operator->() const IB_LIFETIMEBOUND -> const T* IB_NONNULL
+    auto operator->() const IB_LIFETIMEBOUND->const T* IB_NONNULL
     {
         ib::assert_(this->is_some(), "Option::operator->: deref None()");
         return &m_1;
     }
 
-    auto operator->() IB_LIFETIMEBOUND -> T* IB_NONNULL
+    auto operator->() IB_LIFETIMEBOUND->T* IB_NONNULL
     {
         ib::assert_(this->is_some(), "Option::operator->: deref None()");
         return &m_1;
