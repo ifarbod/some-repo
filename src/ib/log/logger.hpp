@@ -32,21 +32,21 @@ struct Backend
     struct Impl;
     struct Vtbl
     {
-        void (*push)(void*, const Record& record);
-        void (*flush)(void*);
+        void (* IB_NONNULL push)(void* IB_NONNULL, const Record& record);
+        void (* IB_NONNULL flush)(void* IB_NONNULL);
     };
 
     template <typename X>
     static constexpr auto VTBL = Vtbl{
-        .push = [](void* x, const Record& record) { return reinterpret_cast<X*>(x)->push(record); },
-        .flush = [](void* x) { return reinterpret_cast<X*>(x)->flush(); },
+        .push = [](void* IB_NONNULL x, const Record& record) { return reinterpret_cast<X*>(x)->push(record); },
+        .flush = [](void* IB_NONNULL x) { return reinterpret_cast<X*>(x)->flush(); },
     };
 };
 
 struct Backend::Impl
 {
-    const Vtbl* m_vtbl;
-    void* m_impl;
+    const Vtbl* IB_NONNULL m_vtbl;
+    void* IB_NONNULL m_impl;
 
 public:
     auto push(const Record& record) -> void { return (m_vtbl->push)(m_impl, record); }

@@ -526,7 +526,7 @@ void Debug::fmt([[maybe_unused]] decltype(nullptr) val, Formatter& f)
     f.write_str("nullptr");
 }
 
-void Debug::fmt(const void* val, Formatter& f)
+void Debug::fmt(const void* IB_NULLABLE val, Formatter& f)
 {
     const auto type = f.type();
     const auto uval = __builtin_bit_cast(usize, val);
@@ -536,7 +536,7 @@ void Debug::fmt(const void* val, Formatter& f)
     f.write_str(s);
 }
 
-void Debug::fmt(const char* val, Formatter& f)
+void Debug::fmt(const char* IB_NULLABLE val, Formatter& f)
 {
     const auto s = Str::from_cstr(val);
     s.fmt(f);

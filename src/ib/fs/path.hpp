@@ -16,7 +16,7 @@ struct IB_GSL_POINTER Path
     Str m_inn = {};
 
 public:
-    Path(const char* s IB_LIFETIMEBOUND) : m_inn{s} {}
+    Path(const char* IB_NULLABLE s IB_LIFETIMEBOUND) : m_inn{s} {}
     Path(Str s IB_LIFETIMEBOUND) : m_inn{s} {}
 
     auto as_str() const -> Str;

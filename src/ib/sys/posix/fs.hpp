@@ -40,24 +40,24 @@ struct DirEntry
 
 struct ReadDir
 {
-    DIR* m_dir = nullptr;
+    DIR* IB_NULLABLE m_dir = nullptr;
 
 public:
-    static auto open(const char* path) -> io::Result<ReadDir>;
+    static auto open(const char* IB_NONNULL path) -> io::Result<ReadDir>;
 
 public:
     auto close() -> io::Result<>;
     auto next() -> Option<DirEntry>;
 };
 
-auto open(const char* path, fs::OpenOptions opts) -> io::Result<RawFd>;
+auto open(const char* IB_NONNULL path, fs::OpenOptions opts) -> io::Result<RawFd>;
 
 auto fstat(i32 fd) -> io::Result<fs::Metadata>;
-auto lstat(const char* path) -> io::Result<fs::Metadata>;
+auto lstat(const char* IB_NONNULL path) -> io::Result<fs::Metadata>;
 
-auto unlink(const char* path) -> io::Result<>;
-auto rename(const char* old_path, const char* new_path) -> io::Result<>;
-auto mkdir(const char* path) -> io::Result<>;
-auto rmdir(const char* path) -> io::Result<>;
+auto unlink(const char* IB_NONNULL path) -> io::Result<>;
+auto rename(const char* IB_NONNULL old_path, const char* IB_NONNULL new_path) -> io::Result<>;
+auto mkdir(const char* IB_NONNULL path) -> io::Result<>;
+auto rmdir(const char* IB_NONNULL path) -> io::Result<>;
 
 }  // namespace ib::sys::posix

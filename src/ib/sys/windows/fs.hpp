@@ -40,25 +40,25 @@ struct DirEntry
 
 struct ReadDir
 {
-    void* m_handle = nullptr;
+    void* IB_NULLABLE m_handle = nullptr;
     DirEntry m_first_entry = {{}, 0, 0};
 
 public:
-    static auto open(const wchar_t* path) -> io::Result<ReadDir>;
+    static auto open(const wchar_t* IB_NONNULL path) -> io::Result<ReadDir>;
 
 public:
     auto close() -> io::Result<>;
     auto next() -> Option<DirEntry>;
 };
 
-auto open(const wchar_t* path, fs::OpenOptions opts) -> io::Result<RawFd>;
+auto open(const wchar_t* IB_NONNULL path, fs::OpenOptions opts) -> io::Result<RawFd>;
 
-auto fstat(void* handle) -> io::Result<fs::Metadata>;
-auto lstat(const wchar_t* path) -> io::Result<fs::Metadata>;
+auto fstat(void* IB_NONNULL handle) -> io::Result<fs::Metadata>;
+auto lstat(const wchar_t* IB_NONNULL path) -> io::Result<fs::Metadata>;
 
-auto unlink(const wchar_t* path) -> io::Result<>;
-auto rename(const wchar_t* old_path, const wchar_t* new_path) -> io::Result<>;
-auto mkdir(const wchar_t* path) -> io::Result<>;
-auto rmdir(const wchar_t* path) -> io::Result<>;
+auto unlink(const wchar_t* IB_NONNULL path) -> io::Result<>;
+auto rename(const wchar_t* IB_NONNULL old_path, const wchar_t* IB_NONNULL new_path) -> io::Result<>;
+auto mkdir(const wchar_t* IB_NONNULL path) -> io::Result<>;
+auto rmdir(const wchar_t* IB_NONNULL path) -> io::Result<>;
 
 }  // namespace ib::sys::windows

@@ -36,7 +36,7 @@ auto FileAttr::is_link() const -> bool
     return (m_attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
 }
 
-auto open(const wchar_t* path, fs::OpenOptions opts) -> io::Result<RawFd>
+auto open(const wchar_t* IB_NONNULL path, fs::OpenOptions opts) -> io::Result<RawFd>
 {
     const DWORD read_mode = opts.read ? GENERIC_READ : 0U;
     const DWORD write_mode = opts.write ? GENERIC_WRITE : 0U;
@@ -72,7 +72,7 @@ auto open(const wchar_t* path, fs::OpenOptions opts) -> io::Result<RawFd>
     return handle;
 }
 
-auto fstat(void* fd) -> io::Result<fs::Metadata>
+auto fstat(void* IB_NONNULL fd) -> io::Result<fs::Metadata>
 {
     auto attr = BY_HANDLE_FILE_INFORMATION{};
     if (!::GetFileInformationByHandle(fd, &attr))
@@ -85,7 +85,7 @@ auto fstat(void* fd) -> io::Result<fs::Metadata>
     return Ok{meta};
 }
 
-auto lstat(const wchar_t* path) -> io::Result<fs::Metadata>
+auto lstat(const wchar_t* IB_NONNULL path) -> io::Result<fs::Metadata>
 {
     auto attr = WIN32_FILE_ATTRIBUTE_DATA{};
     if (!::GetFileAttributesExW(path, GetFileExInfoStandard, &attr))
@@ -98,7 +98,7 @@ auto lstat(const wchar_t* path) -> io::Result<fs::Metadata>
     return Ok{meta};
 }
 
-auto unlink(const wchar_t* path) -> io::Result<>
+auto unlink(const wchar_t* IB_NONNULL path) -> io::Result<>
 {
     if (auto ret = ::DeleteFileW(path); !ret)
     {
@@ -107,7 +107,7 @@ auto unlink(const wchar_t* path) -> io::Result<>
     return Ok{};
 }
 
-auto rename(const wchar_t* old_path, const wchar_t* new_path) -> io::Result<>
+auto rename(const wchar_t* IB_NONNULL old_path, const wchar_t* IB_NONNULL new_path) -> io::Result<>
 {
     if (auto ret = ::MoveFileW(old_path, new_path); !ret)
     {
@@ -116,7 +116,7 @@ auto rename(const wchar_t* old_path, const wchar_t* new_path) -> io::Result<>
     return Ok{};
 }
 
-auto mkdir(const wchar_t* path) -> io::Result<>
+auto mkdir(const wchar_t* IB_NONNULL path) -> io::Result<>
 {
     if (auto ret = ::CreateDirectoryW(path, nullptr); !ret)
     {
@@ -125,7 +125,7 @@ auto mkdir(const wchar_t* path) -> io::Result<>
     return Ok{};
 }
 
-auto rmdir(const wchar_t* path) -> io::Result<>
+auto rmdir(const wchar_t* IB_NONNULL path) -> io::Result<>
 {
     if (auto ret = ::RemoveDirectoryW(path); !ret)
     {
@@ -143,7 +143,7 @@ auto DirEntry::from(auto s) -> DirEntry
     return res;
 }
 
-auto ReadDir::open(const wchar_t* path) -> io::Result<ReadDir>
+auto ReadDir::open(const wchar_t* IB_NONNULL path) -> io::Result<ReadDir>
 {
     wchar_t pattern[MAX_PATH + 4] = {};
     wcscat_s(pattern, path);

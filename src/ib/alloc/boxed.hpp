@@ -12,7 +12,7 @@ namespace ib::boxed
 template <typename T>
 class IB_GSL_OWNER [[nodiscard("if unused, the Box is dropped immediately")]] Box
 {
-    T* m_ptr{nullptr};
+    T* IB_NULLABLE m_ptr{nullptr};
 
 public:
     Box() = default;
@@ -37,7 +37,7 @@ public:
         return *this;
     }
 
-    static auto from_raw(T* ptr) -> Box
+    static auto from_raw(T* IB_NULLABLE ptr) -> Box
     {
         auto res = Box{};
         res.m_ptr = ptr;
@@ -54,16 +54,16 @@ public:
 public:
     auto is_null() const -> bool { return m_ptr == nullptr; }
 
-    auto as_ptr() const IB_LIFETIMEBOUND -> T* { return m_ptr; }
+    auto as_ptr() const IB_LIFETIMEBOUND -> T* IB_NULLABLE { return m_ptr; }
 
-    auto into_raw() && -> T* { return mem::take(m_ptr); }
+    auto into_raw() && -> T* IB_NULLABLE { return mem::take(m_ptr); }
 
 public:
     // trait: Deref<const T*>
-    auto operator->() const -> const T* { return m_ptr; }
+    auto operator->() const -> const T* IB_NONNULL { return m_ptr; }
 
     // trait: Deref<T*>
-    auto operator->() -> T* { return m_ptr; }
+    auto operator->() -> T* IB_NONNULL { return m_ptr; }
 
     // trait: Deref<const T&>
     auto operator*() const -> const T& { return *m_ptr; }
@@ -90,20 +90,20 @@ class IB_GSL_OWNER [[nodiscard("if unused, the Box is dropped immediately")]] Bo
 {
     struct Vtbl
     {
-        R (*call)(void*, T&&...);
-        void (*dtor)(void*);
+        R (* IB_NONNULL call)(void* IB_NONNULL, T&&...);
+        void (* IB_NONNULL dtor)(void* IB_NONNULL);
     };
 
     // The two functions of an implementation. They are functions and not lambdas in the initializer below: of a
     // lambda there, the MSVC of Visual Studio 2026 18.12 got the parameters wrong for a `Box<void(S&)>`.
     template <typename X>
-    static auto call_impl(void* x, T&&... u) -> R
+    static auto call_impl(void* IB_NONNULL x, T&&... u) -> R
     {
         return (*reinterpret_cast<X*>(x))(static_cast<T&&>(u)...);
     }
 
     template <typename X>
-    static void drop_impl(void* x)
+    static void drop_impl(void* IB_NONNULL x)
     {
         delete reinterpret_cast<X*>(x);
     }
@@ -114,8 +114,8 @@ class IB_GSL_OWNER [[nodiscard("if unused, the Box is dropped immediately")]] Bo
         .dtor = &Box::drop_impl<X>,
     };
 
-    const Vtbl* m_vptr;
-    void* m_impl;
+    const Vtbl* IB_NULLABLE m_vptr;
+    void* IB_NULLABLE m_impl;
 
 public:
     Box() : m_vptr{nullptr}, m_impl{nullptr} {}

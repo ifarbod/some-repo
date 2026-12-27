@@ -9,8 +9,8 @@
 namespace ib::sys::posix
 {
 
-auto load_library(const char* path) -> void*;
-void unload_library(void* handle);
-auto get_symbol(void* handle, const char* name) -> void*;
+auto load_library(const char* IB_NULLABLE path) -> void* IB_NULLABLE;
+void unload_library(void* IB_NULLABLE handle);
+auto get_symbol(void* IB_NULLABLE handle, const char* IB_NULLABLE name) -> void* IB_NULLABLE;
 
 }  // namespace ib::sys::posix

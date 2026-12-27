@@ -12,10 +12,10 @@ namespace ib::ptr
 template <typename T>
 struct IB_GSL_POINTER Unique
 {
-    T* m_ptr = nullptr;
+    T* IB_NULLABLE m_ptr = nullptr;
 
 public:
-    Unique(T* ptr IB_LIFETIMEBOUND = nullptr) : m_ptr{ptr} {}
+    Unique(T* IB_NULLABLE ptr IB_LIFETIMEBOUND = nullptr) : m_ptr{ptr} {}
 
     Unique(Unique&& other) : m_ptr{other.m_ptr} { other.m_ptr = nullptr; }
 
@@ -29,11 +29,11 @@ public:
         return *this;
     }
 
-    auto ptr() const -> T* { return m_ptr; }
+    auto ptr() const -> T* IB_NULLABLE { return m_ptr; }
 
-    auto operator->() const -> const T* { return m_ptr; }
+    auto operator->() const -> const T* IB_NULLABLE { return m_ptr; }
 
-    auto operator->() -> T* { return m_ptr; }
+    auto operator->() -> T* IB_NULLABLE { return m_ptr; }
 
     auto operator*() const -> const T& { return *m_ptr; }
 
@@ -45,13 +45,13 @@ public:
 };
 
 template <typename T = void>
-inline auto null() -> T*
+inline auto null() -> T* IB_NULLABLE
 {
     return nullptr;
 }
 
 template <typename T, typename F>
-inline auto cast(F* ptr) -> T*
+inline auto cast(F* IB_NULLABLE ptr) -> T* IB_NULLABLE
 {
     if constexpr (__is_constructible(T*, F*))
     {
@@ -64,13 +64,13 @@ inline auto cast(F* ptr) -> T*
 }
 
 template <typename T>
-inline auto cast_mut(const T* ptr IB_LIFETIMEBOUND) -> T*
+inline auto cast_mut(const T* IB_NULLABLE ptr IB_LIFETIMEBOUND) -> T* IB_NULLABLE
 {
     return const_cast<T*>(ptr);
 }
 
 template <typename T>
-inline auto read(T* src IB_NOESCAPE) -> T
+inline auto read(T* IB_NONNULL src IB_NOESCAPE) -> T
 {
     if constexpr (__is_trivially_copyable(T))
     {
@@ -85,7 +85,7 @@ inline auto read(T* src IB_NOESCAPE) -> T
 }
 
 template <typename T>
-inline void write(T* dst IB_NOESCAPE, T val)
+inline void write(T* IB_NONNULL dst IB_NOESCAPE, T val)
 {
     if constexpr (__is_trivially_copyable(T))
     {
@@ -105,7 +105,7 @@ IB_WARNING_DISABLE_CLANG_PUSH("-Wlifetime-safety-invalidation")
 #endif
 #endif
 template <typename T>
-inline void drop_in_place(T* ptr IB_NOESCAPE, usize cnt = 1)
+inline void drop_in_place(T* IB_NONNULL ptr IB_NOESCAPE, usize cnt = 1)
 {
     for (auto i = 0UL; i < cnt; ++i)
     {
@@ -119,7 +119,7 @@ IB_WARNING_DISABLE_CLANG_POP
 #endif
 
 template <typename T>
-inline void write_bytes(T* dst IB_NOESCAPE, u8 val, usize cnt)
+inline void write_bytes(T* IB_NULLABLE dst IB_NOESCAPE, u8 val, usize cnt)
 {
     if (cnt == 0)
     {
@@ -130,7 +130,7 @@ inline void write_bytes(T* dst IB_NOESCAPE, u8 val, usize cnt)
 
 /// all ib type is memoveable, so we can just copy the bytes
 template <typename T>
-inline void copy(const T* src IB_NOESCAPE, T* dst IB_NOESCAPE, usize cnt)
+inline void copy(const T* IB_NULLABLE src IB_NOESCAPE, T* IB_NULLABLE dst IB_NOESCAPE, usize cnt)
 {
     if (cnt == 0 || src == dst)
     {
@@ -141,7 +141,7 @@ inline void copy(const T* src IB_NOESCAPE, T* dst IB_NOESCAPE, usize cnt)
 
 /// all ib type is memoveable, so we can just copy the bytes
 template <typename T>
-inline void copy_nonoverlapping(const T* src IB_NOESCAPE, T* dst IB_NOESCAPE, usize cnt)
+inline void copy_nonoverlapping(const T* IB_NULLABLE src IB_NOESCAPE, T* IB_NULLABLE dst IB_NOESCAPE, usize cnt)
 {
     if (cnt == 0)
     {
@@ -151,7 +151,7 @@ inline void copy_nonoverlapping(const T* src IB_NOESCAPE, T* dst IB_NOESCAPE, us
 }
 
 template <typename T>
-inline void shift_elements_left(T* ptr IB_NOESCAPE, usize len, usize offset)
+inline void shift_elements_left(T* IB_NULLABLE ptr IB_NOESCAPE, usize len, usize offset)
 {
     if (len == 0 || offset == 0)
     {
@@ -161,7 +161,7 @@ inline void shift_elements_left(T* ptr IB_NOESCAPE, usize len, usize offset)
 }
 
 template <typename T>
-inline void shift_elements_right(T* ptr IB_NOESCAPE, usize len, usize offset)
+inline void shift_elements_right(T* IB_NULLABLE ptr IB_NOESCAPE, usize len, usize offset)
 {
     if (len == 0 || offset == 0)
     {

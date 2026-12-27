@@ -2,18 +2,20 @@
 //
 // SPDX-License-Identifier: LicenseRef-Proprietary
 
+#include "ib/sys/posix/ffi.hpp"
+
 #include <dlfcn.h>
 
 namespace ib::sys::posix
 {
 
-auto load_library(const char* path) -> void*
+auto load_library(const char* path) -> void* IB_NULLABLE
 {
     const auto handle = ::dlopen(path, RTLD_LAZY | RTLD_LOCAL);
     return handle;
 }
 
-void unload_library(void* handle)
+void unload_library(void* IB_NULLABLE handle)
 {
     if (handle == nullptr)
     {
@@ -22,7 +24,7 @@ void unload_library(void* handle)
     static_cast<void>(::dlclose(handle));
 }
 
-auto get_symbol(void* handle, const char* name) -> void*
+auto get_symbol(void* handle, const char* name) -> void* IB_NULLABLE
 {
     if (handle == nullptr || name == nullptr)
     {

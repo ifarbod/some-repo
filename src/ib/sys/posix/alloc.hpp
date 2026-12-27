@@ -9,10 +9,10 @@
 namespace ib::sys::posix
 {
 
-auto alloc(mem::Layout layout) -> void*;
-auto alloc_zeroed(mem::Layout layout) -> void*;
+auto alloc(mem::Layout layout) -> void* IB_NULLABLE;
+auto alloc_zeroed(mem::Layout layout) -> void* IB_NULLABLE;
 
-void dealloc(void* ptr, mem::Layout layout);
-auto realloc(void* ptr, mem::Layout layout, usize new_size) -> void*;
+void dealloc(void* IB_NULLABLE ptr, mem::Layout layout);
+auto realloc(void* IB_NULLABLE ptr, mem::Layout layout, usize new_size) -> void* IB_NULLABLE;
 
 }  // namespace ib::sys::posix

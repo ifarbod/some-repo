@@ -15,37 +15,40 @@ using slice::Range;
 
 struct IB_GSL_POINTER Str
 {
-    const char* m_ptr = nullptr;
+    const char* IB_NULLABLE m_ptr = nullptr;
     usize m_len = 0;
 
 public:
     constexpr Str() = default;
 
-    constexpr Str(const char* s IB_LIFETIMEBOUND, usize n) : m_ptr{s}, m_len{n} {}
+    constexpr Str(const char* IB_NULLABLE s IB_LIFETIMEBOUND, usize n) : m_ptr{s}, m_len{n} {}
 
-    constexpr Str(const char* s IB_LIFETIMEBOUND) : m_ptr{s}, m_len{s == nullptr ? 0 : __builtin_strlen(s)} {}
+    constexpr Str(const char* IB_NULLABLE s IB_LIFETIMEBOUND)
+        : m_ptr{s}, m_len{s == nullptr ? 0 : __builtin_strlen(s)}
+    {
+    }
 
     static constexpr auto from_utf8(Slice<const u8> s) -> Str
     {
         return Str{reinterpret_cast<const char*>(s.m_ptr), s.m_len};
     }
 
-    static constexpr auto from_cstr(const char* s) -> Str
+    static constexpr auto from_cstr(const char* IB_NULLABLE s) -> Str
     {
         const auto n = s ? __builtin_strlen(s) : 0;
         return Str{s, n};
     }
 
 public:
-    constexpr auto ptr() const -> const char* { return m_ptr; }
+    constexpr auto ptr() const -> const char* IB_NULLABLE { return m_ptr; }
 
     constexpr auto len() const -> usize { return m_len; }
 
-    constexpr auto as_ptr() const -> const char* { return m_ptr; }
+    constexpr auto as_ptr() const -> const char* IB_NULLABLE { return m_ptr; }
 
     constexpr auto as_str() const -> Str { return *this; }
 
-    constexpr auto data() const -> const char* { return m_ptr; }
+    constexpr auto data() const -> const char* IB_NULLABLE { return m_ptr; }
 
     constexpr auto size() const -> usize { return m_len; }
 

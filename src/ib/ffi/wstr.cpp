@@ -62,7 +62,7 @@ auto WCString::from_str(Str s) -> WCString
     return res;
 }
 
-auto WCString::as_ptr() const -> const wchar_t*
+auto WCString::as_ptr() const -> const wchar_t* IB_NULLABLE
 {
     return m_buf.as_ptr();
 }

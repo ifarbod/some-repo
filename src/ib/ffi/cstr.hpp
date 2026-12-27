@@ -11,10 +11,10 @@ namespace ib::ffi
 
 struct IB_GSL_POINTER CStr
 {
-    const char* m_inn;
+    const char* IB_NULLABLE m_inn;
 
 public:
-    CStr(const char* p IB_LIFETIMEBOUND) : m_inn{p} {}
+    CStr(const char* IB_NULLABLE p IB_LIFETIMEBOUND) : m_inn{p} {}
 
 public:
     auto to_str() const -> Str;
@@ -30,7 +30,7 @@ public:
     static auto from_str(Str s) -> CString;
 
 public:
-    auto as_ptr() const -> const char*;
+    auto as_ptr() const -> const char* IB_NULLABLE;
 
     void push_str(Str s);
     auto into_string() && -> String;

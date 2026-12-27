@@ -11,7 +11,7 @@ namespace ib::ffi
 
 struct IB_GSL_POINTER Func
 {
-    void (*m_func)();
+    void (* IB_NULLABLE m_func)();
 
 public:
     template <typename F>
@@ -24,7 +24,7 @@ public:
 class IB_GSL_OWNER Library
 {
     using Symbol = void (*)();
-    void* m_handle{nullptr};
+    void* IB_NULLABLE m_handle{nullptr};
 
 public:
     Library();

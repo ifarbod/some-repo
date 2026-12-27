@@ -34,12 +34,12 @@ struct Read
     struct Impl;
     struct Vtbl
     {
-        Result<usize> (*read)(void*, Slice<u8>);
+        Result<usize> (* IB_NONNULL read)(void* IB_NONNULL, Slice<u8>);
     };
 
     template <typename X>
     static constexpr auto VTBL = Vtbl{
-        .read = [](void* x, Slice<u8> buf) { return reinterpret_cast<X*>(x)->read(buf); },
+        .read = [](void* IB_NONNULL x, Slice<u8> buf) { return reinterpret_cast<X*>(x)->read(buf); },
     };
 
 public:
@@ -87,8 +87,8 @@ public:
 
 struct Read::Impl
 {
-    const Vtbl* m_vtbl;
-    void* m_impl;
+    const Vtbl* IB_NONNULL m_vtbl;
+    void* IB_NONNULL m_impl;
 
 public:
     auto read(Slice<u8> buf) -> Result<usize> { return (m_vtbl->read)(m_impl, buf); }
@@ -99,14 +99,14 @@ struct Write
     struct Impl;
     struct Vtbl
     {
-        Result<usize> (*write)(void*, Slice<const u8>);
-        Result<> (*flush)(void*);
+        Result<usize> (* IB_NONNULL write)(void* IB_NONNULL, Slice<const u8>);
+        Result<> (* IB_NONNULL flush)(void* IB_NONNULL);
     };
 
     template <typename X>
     static constexpr auto VTBL = Vtbl{
-        .write = [](void* x, Slice<const u8> buf) { return reinterpret_cast<X*>(x)->write(buf); },
-        .flush = [](void* x) { return reinterpret_cast<X*>(x)->flush(); },
+        .write = [](void* IB_NONNULL x, Slice<const u8> buf) { return reinterpret_cast<X*>(x)->write(buf); },
+        .flush = [](void* IB_NONNULL x) { return reinterpret_cast<X*>(x)->flush(); },
     };
 
 public:
@@ -132,8 +132,8 @@ public:
 
 struct Write::Impl
 {
-    const Vtbl* m_vtbl;
-    void* m_impl;
+    const Vtbl* IB_NONNULL m_vtbl;
+    void* IB_NONNULL m_impl;
 
 public:
     auto write(Slice<const u8> buf) -> Result<usize> { return (m_vtbl->write)(m_impl, buf); }
@@ -146,12 +146,12 @@ struct Seek
     struct Impl;
     struct Vtbl
     {
-        Result<u64> (*seek)(void*, SeekFrom);
+        Result<u64> (* IB_NONNULL seek)(void* IB_NONNULL, SeekFrom);
     };
 
     template <typename X>
     static constexpr auto VTBL = Vtbl{
-        .seek = [](void* x, auto... u) { return reinterpret_cast<X*>(x)->seek(u...); },
+        .seek = [](void* IB_NONNULL x, auto... u) { return reinterpret_cast<X*>(x)->seek(u...); },
     };
 
 public:
@@ -162,8 +162,8 @@ public:
 
 struct Seek::Impl
 {
-    const Vtbl* m_vtbl;
-    void* m_impl;
+    const Vtbl* IB_NONNULL m_vtbl;
+    void* IB_NONNULL m_impl;
 
 public:
     auto seek(SeekFrom pos) -> Result<u64> { return (m_vtbl->seek)(m_impl, pos); }

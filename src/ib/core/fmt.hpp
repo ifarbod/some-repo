@@ -19,19 +19,19 @@ struct Write
     struct Impl;
     struct Vtbl
     {
-        void (*write_str)(void*, Str);
+        void (* IB_NONNULL write_str)(void* IB_NONNULL, Str);
     };
 
     template <typename X>
     static constexpr auto VTBL = Vtbl{
-        .write_str = [](void* x, Str s) { return reinterpret_cast<X*>(x)->write_str(s); },
+        .write_str = [](void* IB_NONNULL x, Str s) { return reinterpret_cast<X*>(x)->write_str(s); },
     };
 };
 
 struct Write::Impl
 {
-    const Vtbl* m_vtbl;
-    void* m_impl;
+    const Vtbl* IB_NONNULL m_vtbl;
+    void* IB_NONNULL m_impl;
 
 public:
     void write_str(Str s) { return (m_vtbl->write_str)(m_impl, s); }
@@ -80,8 +80,8 @@ struct Debug
     }
 
     static void fmt(decltype(nullptr) val, Formatter& f);
-    static void fmt(const void* val, Formatter& f);
-    static void fmt(const char* val, Formatter& f);
+    static void fmt(const void* IB_NULLABLE val, Formatter& f);
+    static void fmt(const char* IB_NULLABLE val, Formatter& f);
 
     template <trait::class_ T>
     static void fmt([[maybe_unused]] const T& val, auto& f)

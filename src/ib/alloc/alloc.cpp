@@ -23,7 +23,7 @@ static auto current_hook() -> const Hook*
     return g_hook.load(sync::Ordering::Acquire);
 }
 
-auto set_hook(const Hook* hook) -> const Hook*
+auto set_hook(const Hook* IB_NULLABLE hook) -> const Hook* IB_NULLABLE
 {
     return g_hook.exchange(hook, sync::Ordering::AcqRel);
 }
@@ -47,7 +47,7 @@ static void notify_deallocate(Layout layout)
     }
 }
 
-void* System::allocate(Layout layout)
+void* IB_NULLABLE System::allocate(Layout layout)
 {
     if (layout.size == 0 || layout.size >= MAX_ALLOC_SIZE)
     {
@@ -59,7 +59,7 @@ void* System::allocate(Layout layout)
     return res;
 }
 
-void* System::allocate_zeroed(Layout layout)
+void* IB_NULLABLE System::allocate_zeroed(Layout layout)
 {
     if (layout.size == 0 || layout.size >= MAX_ALLOC_SIZE)
     {
@@ -84,7 +84,7 @@ static auto resize(void* ptr, Layout old_layout, Layout new_layout) -> void*
     return res;
 }
 
-void System::deallocate(void* ptr, Layout layout)
+void System::deallocate(void* IB_NULLABLE ptr, Layout layout)
 {
     if (ptr == nullptr)
     {
@@ -95,7 +95,7 @@ void System::deallocate(void* ptr, Layout layout)
     notify_deallocate(layout);
 }
 
-void* System::grow(void* ptr, Layout old_layout, Layout new_layout)
+void* IB_NULLABLE System::grow(void* IB_NULLABLE ptr, Layout old_layout, Layout new_layout)
 {
     if (old_layout.size >= new_layout.size)
     {
@@ -110,7 +110,7 @@ void* System::grow(void* ptr, Layout old_layout, Layout new_layout)
     return resize(ptr, old_layout, new_layout);
 }
 
-void* System::shrink(void* ptr, Layout old_layout, Layout new_layout)
+void* IB_NULLABLE System::shrink(void* IB_NULLABLE ptr, Layout old_layout, Layout new_layout)
 {
     if (old_layout.size <= new_layout.size)
     {

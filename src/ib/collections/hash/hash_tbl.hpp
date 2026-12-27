@@ -15,8 +15,8 @@ static constexpr u8 CTRL_DEL = 0xFFU;
 template <typename T>
 struct IB_GSL_POINTER Iter : iter::Iterator<T&>
 {
-    const u8* m_ctrl;
-    T* m_data;
+    const u8* IB_NULLABLE m_ctrl;
+    T* IB_NULLABLE m_data;
     usize m_cap = 0;
     usize m_idx = 0;
 
@@ -39,15 +39,15 @@ struct IB_GSL_POINTER Bucket
 {
     static constexpr auto INVALID_IDX = num::Int<usize>::MAX;
 
-    u8* m_ctrl;
-    T* m_data;
+    u8* IB_NULLABLE m_ctrl;
+    T* IB_NULLABLE m_data;
     usize m_mask;
     usize m_hidx;
 
 public:
     struct SearchResult
     {
-        T* ptr;
+        T* IB_NULLABLE ptr;
         usize idx;
     };
 
@@ -172,7 +172,7 @@ template <typename T, typename A = alloc::Global>
 class IB_GSL_OWNER HashTbl
 {
     static constexpr f64 LOAD_FACTOR = 0.75;
-    u8* m_ptr{nullptr};
+    u8* IB_NULLABLE m_ptr{nullptr};
     usize m_cap{0};
     usize m_len{0};
     usize m_rem{0};
@@ -242,7 +242,7 @@ public:
 
     auto cap() const -> usize { return m_cap; }
 
-    auto search(const auto& key) const -> T*
+    auto search(const auto& key) const -> T* IB_NULLABLE
     {
         if (m_len == 0)
         {
@@ -336,9 +336,9 @@ private:
         return mem::Layout{ctrl_size + data_size, ALIGN};
     }
 
-    auto ctrl() const -> u8* { return m_ptr; }
+    auto ctrl() const -> u8* IB_NULLABLE { return m_ptr; }
 
-    auto data() const -> T*
+    auto data() const -> T* IB_NULLABLE
     {
         const auto ctrl_size = num::align_up(m_cap, ALIGN);
         return ptr::cast<T>(m_ptr + ctrl_size);

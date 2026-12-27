@@ -11,7 +11,7 @@ namespace ib::sys::windows
 
 using max_align_t = double;  // see <cstddef>
 
-auto alloc(mem::Layout layout) -> void*
+auto alloc(mem::Layout layout) -> void* IB_NULLABLE
 {
     if (layout.size == 0)
     {
@@ -27,7 +27,7 @@ auto alloc(mem::Layout layout) -> void*
     return ::_aligned_malloc(aligned_size, layout.align);
 }
 
-auto alloc_zeroed(mem::Layout layout) -> void*
+auto alloc_zeroed(mem::Layout layout) -> void* IB_NULLABLE
 {
     if (layout.size == 0)
     {
@@ -48,7 +48,7 @@ auto alloc_zeroed(mem::Layout layout) -> void*
     return ptr;
 }
 
-void dealloc(void* ptr, mem::Layout layout)
+void dealloc(void* IB_NULLABLE ptr, mem::Layout layout)
 {
     if (ptr == nullptr)
     {
@@ -64,7 +64,7 @@ void dealloc(void* ptr, mem::Layout layout)
     ::_aligned_free(ptr);
 }
 
-auto realloc(void* ptr, mem::Layout layout, usize new_size) -> void*
+auto realloc(void* IB_NULLABLE ptr, mem::Layout layout, usize new_size) -> void* IB_NULLABLE
 {
     if (layout.size == new_size)
     {

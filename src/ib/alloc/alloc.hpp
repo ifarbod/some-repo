@@ -17,12 +17,12 @@ struct Allocator
 
 struct System
 {
-    void* allocate(Layout layout);
-    void* allocate_zeroed(Layout layout);
-    void deallocate(void* ptr, Layout layout);
+    void* IB_NULLABLE allocate(Layout layout);
+    void* IB_NULLABLE allocate_zeroed(Layout layout);
+    void deallocate(void* IB_NULLABLE ptr, Layout layout);
 
-    void* grow(void* ptr, Layout old_layout, Layout new_layout);
-    void* shrink(void* ptr, Layout old_layout, Layout new_layout);
+    void* IB_NULLABLE grow(void* IB_NULLABLE ptr, Layout old_layout, Layout new_layout);
+    void* IB_NULLABLE shrink(void* IB_NULLABLE ptr, Layout old_layout, Layout new_layout);
 };
 
 using Global = System;
@@ -41,14 +41,14 @@ using Global = System;
 // A hook must not allocate with the system allocator, which would call it again.
 struct Hook
 {
-    void (*on_allocate)(void* ctx, Layout layout) = nullptr;
-    void (*on_deallocate)(void* ctx, Layout layout) = nullptr;
-    void* ctx = nullptr;
+    void (* IB_NULLABLE on_allocate)(void* IB_NULLABLE ctx, Layout layout) = nullptr;
+    void (* IB_NULLABLE on_deallocate)(void* IB_NULLABLE ctx, Layout layout) = nullptr;
+    void* IB_NULLABLE ctx = nullptr;
 };
 
 // Sets the hook of the process and returns the one that was set before. Null is no hook, which is how a process
 // starts. `hook` has to stay alive for as long as it is set, and for as long as a thread may still be in a call
 // that began while it was.
-auto set_hook(const Hook* hook) -> const Hook*;
+auto set_hook(const Hook* IB_NULLABLE hook) -> const Hook* IB_NULLABLE;
 
 }  // namespace ib::alloc

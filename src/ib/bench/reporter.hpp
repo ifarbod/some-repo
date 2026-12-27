@@ -33,8 +33,8 @@ constexpr bool IS_DEBUG_BUILD = true;
 // What a report says about the run as a whole, before the first result.
 struct Context
 {
-    const CpuInfo* cpu_info = &CpuInfo::get();
-    const SystemInfo* sys_info = &SystemInfo::get();
+    const CpuInfo* IB_NONNULL cpu_info = &CpuInfo::get();
+    const SystemInfo* IB_NONNULL sys_info = &SystemInfo::get();
 
     // the width of the name column: the longest name that will be reported
     usize name_field_width = 0;
@@ -60,18 +60,18 @@ struct Reporter
     struct Impl;
     struct Vtbl
     {
-        bool (*report_context)(void*, const Context&);
-        void (*report_runs_config)(void*, f64, bool, IterationCount);
-        void (*report_runs)(void*, Slice<const Run>);
-        void (*finalize)(void*);
-        void (*list)(void*, Slice<const Instance>);
+        bool (* IB_NONNULL report_context)(void* IB_NONNULL, const Context&);
+        void (* IB_NONNULL report_runs_config)(void* IB_NONNULL, f64, bool, IterationCount);
+        void (* IB_NONNULL report_runs)(void* IB_NONNULL, Slice<const Run>);
+        void (* IB_NONNULL finalize)(void* IB_NONNULL);
+        void (* IB_NONNULL list)(void* IB_NONNULL, Slice<const Instance>);
     };
 
     template <typename X>
     static constexpr auto VTBL = Vtbl{
-        .report_context = [](void* x, const Context& context) { return static_cast<X*>(x)->report_context(context); },
+        .report_context = [](void* IB_NONNULL x, const Context& context) { return static_cast<X*>(x)->report_context(context); },
         .report_runs_config =
-            [](void* x, f64 min_time, bool has_explicit_iters, IterationCount iters)
+            [](void* IB_NONNULL x, f64 min_time, bool has_explicit_iters, IterationCount iters)
         {
             if constexpr (requires(X& reporter) { reporter.report_runs_config(min_time, has_explicit_iters, iters); })
             {
@@ -85,16 +85,16 @@ struct Reporter
                 static_cast<void>(iters);
             }
         },
-        .report_runs = [](void* x, Slice<const Run> reports) { static_cast<X*>(x)->report_runs(reports); },
-        .finalize = [](void* x) { static_cast<X*>(x)->finalize(); },
-        .list = [](void* x, Slice<const Instance> benchmarks) { static_cast<X*>(x)->list(benchmarks); },
+        .report_runs = [](void* IB_NONNULL x, Slice<const Run> reports) { static_cast<X*>(x)->report_runs(reports); },
+        .finalize = [](void* IB_NONNULL x) { static_cast<X*>(x)->finalize(); },
+        .list = [](void* IB_NONNULL x, Slice<const Instance> benchmarks) { static_cast<X*>(x)->list(benchmarks); },
     };
 };
 
 struct Reporter::Impl
 {
-    const Vtbl* m_vtbl;
-    void* m_impl;
+    const Vtbl* IB_NONNULL m_vtbl;
+    void* IB_NONNULL m_impl;
 
 public:
     // Called once, before any result. Returning false stops the run before it starts.

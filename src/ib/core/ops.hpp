@@ -59,10 +59,10 @@ struct FnMut;
 template <typename R, typename... T>
 struct IB_GSL_POINTER Fn<R(T...)>
 {
-    using mfn_t = R (*)(const void*, T&&...);
-    using pfn_t = R (*)(T...);
+    using mfn_t = R (* IB_NONNULL)(const void* IB_NONNULL, T&&...);
+    using pfn_t = R (* IB_NONNULL)(T...);
 
-    const void* m_self;
+    const void* IB_NULLABLE m_self;
     union
     {
         pfn_t m_pfn;
@@ -70,7 +70,7 @@ struct IB_GSL_POINTER Fn<R(T...)>
     };
 
     template <typename X>
-    static auto op_call(const void* p, T&&... t) -> R
+    static auto op_call(const void* IB_NONNULL p, T&&... t) -> R
     {
         return (*reinterpret_cast<const X*>(p))(static_cast<T&&>(t)...);
     }
@@ -93,10 +93,10 @@ public:
 template <typename R, typename... T>
 struct IB_GSL_POINTER FnMut<R(T...)>
 {
-    using mfn_t = R (*)(void*, T&&...);
-    using pfn_t = R (*)(T...);
+    using mfn_t = R (* IB_NONNULL)(void* IB_NONNULL, T&&...);
+    using pfn_t = R (* IB_NONNULL)(T...);
 
-    void* m_self;
+    void* IB_NULLABLE m_self;
     union
     {
         pfn_t m_pfn;
@@ -104,7 +104,7 @@ struct IB_GSL_POINTER FnMut<R(T...)>
     };
 
     template <typename X>
-    static auto op_call(void* p, T&&... t) -> R
+    static auto op_call(void* IB_NONNULL p, T&&... t) -> R
     {
         return (*reinterpret_cast<X*>(p))(static_cast<T&&>(t)...);
     }

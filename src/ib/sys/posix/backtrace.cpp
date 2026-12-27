@@ -64,7 +64,7 @@ static auto demangle(Slice<char> buf, const char* raw_name) -> bool
     return false;
 }
 
-auto StackFrame::from_addr(const void* addr) -> StackFrame
+auto StackFrame::from_addr(const void* IB_NULLABLE addr) -> StackFrame
 {
     auto dli = ::Dl_info{};
     if (!::dladdr(addr, &dli))

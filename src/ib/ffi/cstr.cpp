@@ -33,7 +33,7 @@ auto CString::from_str(Str s) -> CString
     return res;
 }
 
-auto CString::as_ptr() const -> const char*
+auto CString::as_ptr() const -> const char* IB_NULLABLE
 {
     const auto p = m_buf.as_ptr();
     return ptr::cast<const char>(p);

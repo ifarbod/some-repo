@@ -80,13 +80,13 @@ public:
 
     auto is_some() const -> bool { return m_tag; }
 
-    auto operator->() const IB_LIFETIMEBOUND->const T*
+    auto operator->() const IB_LIFETIMEBOUND -> const T* IB_NONNULL
     {
         ib::assert_(this->is_some(), "Option::operator->: deref None()");
         return &m_1;
     }
 
-    auto operator->() IB_LIFETIMEBOUND->T*
+    auto operator->() IB_LIFETIMEBOUND -> T* IB_NONNULL
     {
         ib::assert_(this->is_some(), "Option::operator->: deref None()");
         return &m_1;
@@ -240,13 +240,13 @@ public:
 template <typename T>
 class IB_GSL_POINTER Option<T&>
 {
-    T* m_1;
+    T* IB_NULLABLE m_1;
 
 public:
     constexpr Option() : m_1{nullptr} {}
     constexpr Option(None) : m_1{nullptr} {}
     constexpr Option(T& val IB_LIFETIMEBOUND) : m_1{&val} {}
-    constexpr Option(T* ptr IB_LIFETIMEBOUND) : m_1{ptr} {}
+    constexpr Option(T* IB_NULLABLE ptr IB_LIFETIMEBOUND) : m_1{ptr} {}
 
 public:
     explicit operator bool() const { return m_1 != nullptr; }
@@ -255,9 +255,9 @@ public:
 
     auto is_some() const -> bool { return m_1 != nullptr; }
 
-    auto operator->() const -> const T* { return m_1; }
+    auto operator->() const -> const T* IB_NULLABLE { return m_1; }
 
-    auto operator->() -> T* { return m_1; }
+    auto operator->() -> T* IB_NULLABLE { return m_1; }
 
     auto operator*() const -> const T& { return *m_1; }
 
@@ -411,9 +411,9 @@ template <typename T>
 Option(T) -> Option<T>;
 
 template <typename T>
-Option(T*) -> Option<T&>;
+Option(T* IB_NULLABLE) -> Option<T&>;
 
-Option(const char*) -> Option<str::Str>;
+Option(const char* IB_NULLABLE) -> Option<str::Str>;
 
 }  // namespace ib::option
 

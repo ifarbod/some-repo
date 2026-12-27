@@ -62,7 +62,7 @@ auto FileAttr::is_link() const -> bool
     return S_ISLNK(m_attr);
 }
 
-auto open(const char* path, fs::OpenOptions opts) -> io::Result<RawFd>
+auto open(const char* IB_NONNULL path, fs::OpenOptions opts) -> io::Result<RawFd>
 {
     const auto mode = 0666;
 
@@ -94,7 +94,7 @@ auto fstat(i32 fd) -> io::Result<fs::Metadata>
     return Ok{meta};
 }
 
-auto lstat(const char* path) -> io::Result<fs::Metadata>
+auto lstat(const char* IB_NONNULL path) -> io::Result<fs::Metadata>
 {
     struct stat st{};
     if (::lstat(path, &st) == -1)
@@ -108,7 +108,7 @@ auto lstat(const char* path) -> io::Result<fs::Metadata>
     return meta;
 }
 
-auto unlink(const char* path) -> io::Result<>
+auto unlink(const char* IB_NONNULL path) -> io::Result<>
 {
     if (::unlink(path) == -1)
     {
@@ -117,7 +117,7 @@ auto unlink(const char* path) -> io::Result<>
     return Ok{};
 }
 
-auto rename(const char* old_path, const char* new_path) -> io::Result<>
+auto rename(const char* IB_NONNULL old_path, const char* IB_NONNULL new_path) -> io::Result<>
 {
     if (::rename(old_path, new_path) == -1)
     {
@@ -126,7 +126,7 @@ auto rename(const char* old_path, const char* new_path) -> io::Result<>
     return Ok{};
 }
 
-auto mkdir(const char* path) -> io::Result<>
+auto mkdir(const char* IB_NONNULL path) -> io::Result<>
 {
     static constexpr auto DIR_MODE = 0755;
     if (::mkdir(path, DIR_MODE) == -1)
@@ -136,7 +136,7 @@ auto mkdir(const char* path) -> io::Result<>
     return Ok{};
 }
 
-auto rmdir(const char* path) -> io::Result<>
+auto rmdir(const char* IB_NONNULL path) -> io::Result<>
 {
     if (::rmdir(path) == -1)
     {
@@ -145,7 +145,7 @@ auto rmdir(const char* path) -> io::Result<>
     return Ok{};
 }
 
-auto ReadDir::open(const char* path) -> io::Result<ReadDir>
+auto ReadDir::open(const char* IB_NONNULL path) -> io::Result<ReadDir>
 {
     auto dir = ::opendir(path);
     if (!dir)

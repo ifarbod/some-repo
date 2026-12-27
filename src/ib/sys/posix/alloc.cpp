@@ -32,7 +32,7 @@ auto aligned_alloc_imp(usize align, usize size) -> void*
 
 }  // namespace
 
-auto alloc(mem::Layout layout) -> void*
+auto alloc(mem::Layout layout) -> void* IB_NULLABLE
 {
     if (layout.size == 0)
     {
@@ -48,7 +48,7 @@ auto alloc(mem::Layout layout) -> void*
     return aligned_alloc_imp(layout.align, aligned_size);
 }
 
-auto alloc_zeroed(mem::Layout layout) -> void*
+auto alloc_zeroed(mem::Layout layout) -> void* IB_NULLABLE
 {
     if (layout.size == 0)
     {
@@ -69,7 +69,7 @@ auto alloc_zeroed(mem::Layout layout) -> void*
     return ptr;
 }
 
-void dealloc(void* ptr, [[maybe_unused]] mem::Layout layout)
+void dealloc(void* IB_NULLABLE ptr, [[maybe_unused]] mem::Layout layout)
 {
     if (ptr == nullptr)
     {
@@ -79,7 +79,7 @@ void dealloc(void* ptr, [[maybe_unused]] mem::Layout layout)
     ::free(ptr);
 }
 
-auto realloc(void* ptr, mem::Layout layout, usize new_size) -> void*
+auto realloc(void* IB_NULLABLE ptr, mem::Layout layout, usize new_size) -> void* IB_NULLABLE
 {
     if (layout.size == new_size)
     {

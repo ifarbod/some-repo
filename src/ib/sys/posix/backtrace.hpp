@@ -11,17 +11,17 @@ namespace ib::sys::posix
 
 struct StackFrame
 {
-    const char* file = nullptr;
+    const char* IB_NULLABLE file = nullptr;
     char func[256] = {};
 
 public:
-    static auto from_addr(const void* addr) -> StackFrame;
+    static auto from_addr(const void* IB_NULLABLE addr) -> StackFrame;
 };
 
 struct Backtrace
 {
     static constexpr auto MAX_FRAME = 64U;
-    void* m_frames[MAX_FRAME];
+    void* IB_NULLABLE m_frames[MAX_FRAME];
     usize m_len = 0;
 
 public:

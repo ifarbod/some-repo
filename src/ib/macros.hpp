@@ -519,6 +519,19 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
 #define IB_LIFETIME_CAPTURE_BY_UNKNOWN
 #endif
 
+// MARK: nullability
+
+// clang's nullability annotations, at the raw pointer boundaries. the annotations are a contract: a pointer
+// marked nonnull may be assumed not to be null, one marked nullable has to be checked before it is used. other
+// compilers erase them.
+#if COMPILER(CLANG)
+#define IB_NONNULL _Nonnull
+#define IB_NULLABLE _Nullable
+#else
+#define IB_NONNULL
+#define IB_NULLABLE
+#endif
+
 // MARK: utils
 
 #define IB_DISCARD(expr) (static_cast<void>(expr))

@@ -29,7 +29,7 @@ class IB_GSL_OWNER [[nodiscard("if unused, the Arc is dropped immediately")]] Ar
             return val;
         }
     };
-    Inn* m_ptr{nullptr};
+    Inn* IB_NULLABLE m_ptr{nullptr};
 
 public:
     Arc() = default;
@@ -82,13 +82,13 @@ public:
     }
 
 public:
-    auto as_ptr() const IB_LIFETIMEBOUND -> const T* { return m_ptr ? &m_ptr->m_val : nullptr; }
+    auto as_ptr() const IB_LIFETIMEBOUND -> const T* IB_NULLABLE { return m_ptr ? &m_ptr->m_val : nullptr; }
 
     // trait: Deref<const T*>
-    auto operator->() const -> const T* { return &m_ptr->m_val; }
+    auto operator->() const -> const T* IB_NONNULL { return &m_ptr->m_val; }
 
     // trait: Deref<T*>
-    auto operator->() -> T* { return &m_ptr->m_val; }
+    auto operator->() -> T* IB_NONNULL { return &m_ptr->m_val; }
 
     // trait: Deref<const T&>
     auto operator*() const -> const T& { return m_ptr->m_val; }

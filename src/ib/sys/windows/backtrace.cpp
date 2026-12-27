@@ -18,7 +18,7 @@
 namespace ib::sys::windows
 {
 
-auto StackFrame::from_addr(const void* ptr) -> StackFrame
+auto StackFrame::from_addr(const void* IB_NULLABLE ptr) -> StackFrame
 {
     const auto proc = ::GetCurrentProcess();
     const auto addr = reinterpret_cast<ULONG_PTR>(ptr);
