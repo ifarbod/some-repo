@@ -84,7 +84,7 @@ auto Thread::new_(usize stack_size, Box<void()> obj) -> Thread
 
 auto this_thread::id() -> u32
 {
-#if OS(MACOS) || OS(IOS)
+#if OS(MACOS) || OS(IOS) || OS(TVOS)
     auto tid = uint64_t{0};
     ::pthread_threadid_np(nullptr, &tid);
     return u32(tid);
@@ -104,7 +104,7 @@ auto this_thread::id() -> u32
 
 auto this_thread::set_name(const char* name) -> bool
 {
-#if OS(MACOS) || OS(IOS)
+#if OS(MACOS) || OS(IOS) || OS(TVOS)
     const auto err = ::pthread_setname_np(name);
 #elif OS(NETBSD)
     // NetBSD's third argument is currently unused

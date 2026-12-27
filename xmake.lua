@@ -12,7 +12,7 @@ add_rules("plugin.compile_commands.autoupdate")
 
 set_languages("cxx26")
 
-set_allowedplats("windows", "mingw", "linux", "macosx", "iphoneos", "bsd", "cross", "android", "wasm")
+set_allowedplats("windows", "mingw", "linux", "macosx", "iphoneos", "appletvos", "bsd", "cross", "android", "wasm")
 set_defaultplat("windows")
 set_allowedarchs(
     "windows|x86",
@@ -38,6 +38,8 @@ set_allowedarchs(
     "iphoneos|x86_64",
     "iphoneos|arm64",
 
+    "appletvos|arm64",
+
     "bsd|x86_64",
     "bsd|arm64",
     "bsd|riscv64",
@@ -55,7 +57,7 @@ set_allowedarchs(
     "wasm|wasm32",
     "wasm|wasm64"
 )
-set_defaultarchs("windows|x64", "mingw|x86_64", "linux|x86_64", "macosx|arm64", "iphoneos|arm64", "bsd|x86_64", "android|arm64-v8a", "wasm|wasm32")
+set_defaultarchs("windows|x64", "mingw|x86_64", "linux|x86_64", "macosx|arm64", "iphoneos|arm64", "appletvos|arm64", "bsd|x86_64", "android|arm64-v8a", "wasm|wasm32")
 set_allowedmodes("debug", "releasedbg", "release")
 set_defaultmode("debug")
 
@@ -68,6 +70,8 @@ option("lto", { description = "Build using link time optimization", default = tr
 option("macos_sdk", { description = "Path to MacOSX.sdk, for cross-compiling macOS with clang from Windows or Linux" })
 
 option("iphoneos_sdk", { description = "Path to iPhoneOS.sdk, for cross-compiling iOS with clang from Windows or Linux" })
+
+option("appletvos_sdk", { description = "Path to AppleTVOS.sdk, for cross-compiling tvOS with clang from Windows or Linux" })
 
 -- MARK: toolchains
 
@@ -85,6 +89,9 @@ elseif has_config("iphoneos_sdk") then
     else
         apple_target = arch .. "-apple-ios17.5"
     end
+elseif has_config("appletvos_sdk") then
+    apple_sdk = get_config("appletvos_sdk")
+    apple_target = "arm64-apple-tvos15.0"
 end
 
 if apple_target then

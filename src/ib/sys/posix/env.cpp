@@ -9,7 +9,7 @@
 
 #include "ib/macros.hpp"
 
-#if OS(MACOS) || OS(IOS)
+#if OS(MACOS) || OS(IOS) || OS(TVOS)
 #include <mach-o/dyld.h>
 #endif
 
@@ -73,7 +73,7 @@ auto home_dir() -> String
 
 auto temp_dir() -> String
 {
-#if OS(MACOS) || OS(IOS)
+#if OS(MACOS) || OS(IOS) || OS(TVOS)
     char buf[PATH_MAX];
     if (::confstr(_CS_DARWIN_USER_TEMP_DIR, buf, sizeof(buf)) <= 0)
     {
@@ -99,7 +99,7 @@ auto temp_dir() -> String
 auto current_exe() -> String
 {
     char buf[1024];
-#if OS(MACOS) || OS(IOS)
+#if OS(MACOS) || OS(IOS) || OS(TVOS)
     auto size = uint32_t{sizeof(buf)};
     if (_NSGetExecutablePath(buf, &size) != 0)
     {

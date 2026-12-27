@@ -50,7 +50,7 @@ static auto make_lib_path(Str name) -> OsString
 {
 #if OS(WINDOWS)
     const auto builder = LibPathBuilder{{}, ".dll"};
-#elif OS(MACOS) || OS(IOS)
+#elif OS(MACOS) || OS(IOS) || OS(TVOS)
     const auto builder = LibPathBuilder{"lib", ".dylib"};
 #elif !OS(WINDOWS)
     const auto builder = LibPathBuilder{"lib", ".so"};

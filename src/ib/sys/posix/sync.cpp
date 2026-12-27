@@ -18,7 +18,7 @@ class CondAttr
     pthread_condattr_t m_raw;
 
 public:
-#if OS(MACOS) || OS(IOS)
+#if OS(MACOS) || OS(IOS) || OS(TVOS)
     static constexpr auto CLOCK_ID = CLOCK_REALTIME;
 #else
     static constexpr auto CLOCK_ID = CLOCK_MONOTONIC;
@@ -29,7 +29,7 @@ public:
     {
         static_cast<void>(::pthread_condattr_init(&m_raw));
 
-#if !(OS(MACOS) || OS(IOS))
+#if !(OS(MACOS) || OS(IOS) || OS(TVOS))
         static_cast<void>(::pthread_condattr_setclock(&m_raw, CLOCK_ID));
 #endif
     }
