@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 iFarbod
+#
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
+[package]
+name = "toml-driver"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# the versions of the pin in docs/TOML.md
+[dependencies]
+toml = "=1.2.3"
+toml_edit = { version = "=0.25.22", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+opt-level = 3
+lto = false
+codegen-units = 16
+panic = "unwind"
