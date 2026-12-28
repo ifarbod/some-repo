@@ -546,9 +546,8 @@ auto to_shortest(T val) -> Decimal
     using Fmt = Format<T>;
     constexpr auto HIDDEN_BIT = u64{1} << Fmt::MANT_BITS;
 
-    // MSVC does not take a dependent name in the cast
-    using Bits = Fmt::Bits;
-    const auto bits = u64{__builtin_bit_cast(Bits, val)};
+    // not in braces, MSVC does not parse the cast there
+    const u64 bits = __builtin_bit_cast(typename Fmt::Bits, val);
     const auto frac = bits & (HIDDEN_BIT - 1);
     const auto biased_exp = i32(bits >> Fmt::MANT_BITS) & Fmt::INF_EXP;
     ib::assert_(biased_exp != Fmt::INF_EXP, "flt::to_shortest: not a finite number");

@@ -263,7 +263,10 @@ IB_TEST(floats)
     const auto t = [](Str actual, f64 expected)
     {
         const auto doc = DocumentMut::from_str(string::format("foo = {}", actual).as_str()).unwrap();
-        ib::assert_eq(__builtin_bit_cast(u64, *doc["foo"].as_float()), __builtin_bit_cast(u64, expected));
+        // MSVC does not parse the cast as an argument
+        const auto actual_bits = __builtin_bit_cast(u64, *doc["foo"].as_float());
+        const auto expected_bits = __builtin_bit_cast(u64, expected);
+        ib::assert_eq(actual_bits, expected_bits);
     };
     t("1.0", 1.0);
     t("1.0e0", 1.0);
