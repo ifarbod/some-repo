@@ -105,6 +105,21 @@ inline auto builtin_nan(cstr_t) -> f64
     return u.m_f;
 }
 
+inline auto builtin_isfinite(f64 x) -> bool
+{
+    return !builtin_isnan(x) && !builtin_isinf(x);
+}
+
+inline auto builtin_signbit(f64 x) -> bool
+{
+    union
+    {
+        f64 m_f;
+        u64 m_i;
+    } u{x};
+    return (u.m_i >> 63) != 0;
+}
+
 }  // namespace ib::detail
 
 #define __builtin_memcpy ::memcpy
@@ -120,6 +135,10 @@ inline auto builtin_nan(cstr_t) -> f64
 #define __builtin_isnan ::ib::detail::builtin_isnan
 #define __builtin_isinf ::ib::detail::builtin_isinf
 #define __builtin_nan ::ib::detail::builtin_nan
+#define __builtin_isfinite ::ib::detail::builtin_isfinite
+#define __builtin_signbit ::ib::detail::builtin_signbit
+#define __builtin_copysign ::copysign
+#define __builtin_inf __builtin_huge_val
 #endif
 
 // Replacement allocation functions necessarily repeat the library's placement
