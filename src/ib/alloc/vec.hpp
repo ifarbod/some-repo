@@ -281,8 +281,18 @@ public:
     void extend_from_slice(Slice<const T> other)
     {
         this->reserve(other.m_len);
-        ptr::copy_nonoverlapping(other.m_ptr, m_buf.ptr() + m_len, other.m_len);
-        this->set_len(m_len + other.m_len);
+        if constexpr (requires(const T& x) { T(x.clone()); })
+        {
+            for (auto i = usize{0}; i < other.m_len; ++i)
+            {
+                this->push(other.m_ptr[i].clone());
+            }
+        }
+        else
+        {
+            ptr::copy_nonoverlapping(other.m_ptr, m_buf.ptr() + m_len, other.m_len);
+            this->set_len(m_len + other.m_len);
+        }
     }
 
     void retain(auto&& f)
