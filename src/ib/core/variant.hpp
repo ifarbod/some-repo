@@ -284,6 +284,9 @@ public:
     }
 
 public:
+    /// the index of the alternative that it holds
+    auto tag() const -> u32 { return m_tag; }
+
     template <typename U>
     auto is() const -> bool
     {

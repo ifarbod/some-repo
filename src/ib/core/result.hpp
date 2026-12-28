@@ -114,10 +114,10 @@ struct RawResult<T&, E>
 
 public:
     RawResult(T& t IB_LIFETIMEBOUND) : m_ok{t} {}
-    RawResult(E e) : m_err{e} {}
+    RawResult(E e) : m_err{mem::move(e)} {}
 
     RawResult(Ok<T&> ok) : m_ok{ok.m_ok} {}
-    RawResult(Err<E> err) : m_err{err.m_err} {}
+    RawResult(Err<E> err) : m_err{mem::move(err.m_err)} {}
 
 public:
     auto is_ok() const -> bool { return m_ok.m_ptr != nullptr; }
@@ -179,7 +179,7 @@ public:
 
     auto unwrap_unchecked() -> T { return mem::move(m_ok); }
 
-    auto unwrap_err_unchecked() -> E { return m_err; }
+    auto unwrap_err_unchecked() -> E { return mem::move(m_err); }
 
 public:
     auto unwrap() && -> T
@@ -355,7 +355,7 @@ public:
 
     auto unwrap_unchecked() -> T& { return m_ok; }
 
-    auto unwrap_err_unchecked() -> E { return m_err; }
+    auto unwrap_err_unchecked() -> E { return mem::move(m_err); }
 
 public:
     auto unwrap() -> T&
