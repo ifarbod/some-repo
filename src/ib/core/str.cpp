@@ -469,11 +469,13 @@ template struct FromStr<u8>;
 template struct FromStr<u16>;
 template struct FromStr<u32>;
 template struct FromStr<u64>;
+template struct FromStr<unsigned long>;
 
 template struct FromStr<i8>;
 template struct FromStr<i16>;
 template struct FromStr<i32>;
 template struct FromStr<i64>;
+template struct FromStr<long>;
 
 template struct FromStr<f32>;
 template struct FromStr<f64>;

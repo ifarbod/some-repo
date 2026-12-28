@@ -155,11 +155,13 @@ template void Serializer::serialize_num(i8);
 template void Serializer::serialize_num(i16);
 template void Serializer::serialize_num(i32);
 template void Serializer::serialize_num(i64);
+template void Serializer::serialize_num(long);
 
 template void Serializer::serialize_num(u8);
 template void Serializer::serialize_num(u16);
 template void Serializer::serialize_num(u32);
 template void Serializer::serialize_num(u64);
+template void Serializer::serialize_num(unsigned long);
 
 template void Serializer::serialize_num(f32);
 template void Serializer::serialize_num(f64);
