@@ -138,6 +138,8 @@ public:
         m_out.push_str(",\n");
     }
 
+    // MSVC LTCG reports C4702 here when the callback or print ends in a noreturn path
+    IB_WARNING_DISABLE_MSVC_PUSH(4702)
     void group(Str open, Str close, auto&& f)
     {
         m_out.push_str(open);
@@ -155,6 +157,7 @@ public:
         this->print(val);
         m_out.push_str(",\n");
     }
+    IB_WARNING_DISABLE_MSVC_POP
 
     void field(Str name, const auto& val)
     {

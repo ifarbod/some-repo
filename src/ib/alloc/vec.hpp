@@ -278,6 +278,8 @@ public:
 
     /// clones and appends all elements in a slice to the Vec
     /// @note: user must ensure that the slice does not overlap with the Vec's buffer.
+    // MSVC LTCG reports C4702 here when reserve is inlined next to a noreturn path
+    IB_WARNING_DISABLE_MSVC_PUSH(4702)
     void extend_from_slice(Slice<const T> other)
     {
         this->reserve(other.m_len);
@@ -294,6 +296,7 @@ public:
             this->set_len(m_len + other.m_len);
         }
     }
+    IB_WARNING_DISABLE_MSVC_POP
 
     void retain(auto&& f)
     {

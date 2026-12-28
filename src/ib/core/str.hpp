@@ -53,7 +53,10 @@ public:
 
     constexpr auto is_empty() const -> bool { return m_len == 0; }
 
+    // MSVC LTCG reports C4702 here when this is inlined next to a noreturn path
+    IB_WARNING_DISABLE_MSVC_PUSH(4702)
     constexpr auto as_bytes() const -> Slice<const u8> { return {ptr::cast<const u8>(m_ptr), m_len}; }
+    IB_WARNING_DISABLE_MSVC_POP
 
 public:
     constexpr auto operator[](usize idx) const -> char
