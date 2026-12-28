@@ -202,26 +202,28 @@ IB_TEST(implicit_tables)
             "[profile.dev]\n"
             "debug = true\n",
             "authors = []\nname = \"foo\"\nprofile = { dev = { debug = true } }\nversion = \"0.0.0\"\n");
-        return;
     }
-    t(
-        "\n"
-        "authors = []\n"
-        "name = \"foo\"\n"
-        "version = \"0.0.0\"\n"
-        "\n"
-        "[profile.dev]\n"
-        "debug = true\n", pick(
-        "authors = []\n"
-        "name = \"foo\"\n"
-        "version = \"0.0.0\"\n"
-        "\n"
-        "[profile.dev]\n"
-        "debug = true\n", 
-        "authors = []\n"
-        "name = \"foo\"\n"
-        "version = \"0.0.0\"\n"
-        "profile = { dev = { debug = true } }\n"));
+    else
+    {
+        t(
+            "\n"
+            "authors = []\n"
+            "name = \"foo\"\n"
+            "version = \"0.0.0\"\n"
+            "\n"
+            "[profile.dev]\n"
+            "debug = true\n", pick(
+            "authors = []\n"
+            "name = \"foo\"\n"
+            "version = \"0.0.0\"\n"
+            "\n"
+            "[profile.dev]\n"
+            "debug = true\n", 
+            "authors = []\n"
+            "name = \"foo\"\n"
+            "version = \"0.0.0\"\n"
+            "profile = { dev = { debug = true } }\n"));
+    }
 }
 
 }  // namespace ib::IB_TOML_CRATE::test::ser_to_string

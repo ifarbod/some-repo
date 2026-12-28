@@ -133,8 +133,8 @@ end
 local msvc_driver = get_config("toolchain")
 local is_msvc_driver = is_plat("windows") and (msvc_driver == nil or msvc_driver == "msvc")
 if is_msvc_driver then
-    -- mirror Microsoft's STL library build: /W4 with C4265 and C5038 promoted, and /WX
-    add_cxflags("/W4", "/WX", "/w14265", "/w15038", "/diagnostics:caret", { tools = { "cl" } })
+    add_cxflags("/W4", "/WX", "/w14265", "/w15038", "/diagnostics:caret", "/Zc:preprocessor", "/bigobj",
+        { tools = { "cl" } })
 else
     set_warnings("all", "extra", "pedantic")
 
