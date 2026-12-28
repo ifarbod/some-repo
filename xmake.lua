@@ -73,6 +73,8 @@ option("iphoneos_sdk", { description = "Path to iPhoneOS.sdk, for cross-compilin
 
 option("appletvos_sdk", { description = "Path to AppleTVOS.sdk, for cross-compiling tvOS with clang from Windows or Linux" })
 
+option("ibx_toml_preserve_order", { description = "Use insertion-ordered map for toml::Table, matching toml's preserve_order feature", default = false })
+
 -- MARK: toolchains
 
 -- xmake's clang toolchain passes neither a target triple nor a sysroot when cross-compiling Apple platforms
@@ -233,3 +235,60 @@ for _, pad in ipairs({ 0, 16, 32, 48 }) do
         add_executable_settings()
     end)
 end
+
+-- MARK: ibx
+
+-- extensions to ib, see docs/TOML.md
+target("ibx", function()
+    set_default(true)
+    set_kind("static")
+    add_deps("ib")
+
+    add_includedirs("ibx", { public = true })
+    add_files("ibx/**.cpp|**_test.cpp|**_bench.cpp")
+    add_headerfiles("ibx/**.hpp", { install = false })
+
+    if has_config("ibx_toml_preserve_order") then
+        add_defines("IB_TOML_PRESERVE_ORDER", { public = true })
+    end
+
+    if is_plat("android") then
+        add_cxflags("-fPIC")
+    end
+
+    if is_plat("wasm") then
+        add_cxflags("-pthread")
+    end
+end)
+
+target("ibx-test", function()
+    set_default(true)
+    set_kind("binary")
+    add_deps("ibx")
+
+    if is_plat("mingw") then
+        -- the tests of serde have more sections than a normal object file can have
+        add_cxflags("-Wa,-mbig-obj")
+    end
+
+    if is_plat("wasm") then
+        -- the tests nest values deeper than the default stack of 64 KB allows
+        add_ldflags("-sSTACK_SIZE=8MB", "-sINITIAL_MEMORY=256MB", { force = true })
+    end
+
+    -- app_test.cpp has the main function of the test runner
+    add_files("ibx/**_test.cpp", "src/ib/test/app_test.cpp")
+
+    add_executable_settings()
+end)
+
+-- built on demand: xmake build ibx-bench
+target("ibx-bench", function()
+    set_default(false)
+    set_kind("binary")
+    add_deps("ibx")
+
+    add_files("ibx/**_bench.cpp", "tools/bench/main.cpp")
+
+    add_executable_settings()
+end)
