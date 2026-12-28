@@ -190,7 +190,7 @@ IB_TEST(empty_table)
 
 IB_TEST(implicit_tables)
 {
-    if (IS_EDIT && !toml::Table::PRESERVES_ORDER)
+    if constexpr (IS_EDIT && !toml::Table::PRESERVES_ORDER)
     {
         // upstream runs the tests of toml_edit with `preserve_order`
         t(

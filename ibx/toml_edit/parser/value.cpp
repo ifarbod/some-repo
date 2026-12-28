@@ -103,7 +103,7 @@ auto on_scalar(const Event& event, Input& input) -> Value
             return formatted(i64{Option<i64>{val}.unwrap_or(num::Int<i64>::MAX)}, span);
         }
     }
-    __builtin_unreachable();
+    IB_UNREACHABLE();
 }
 
 }  // namespace ib::toml_edit::parser

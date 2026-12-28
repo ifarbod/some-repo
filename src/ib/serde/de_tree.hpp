@@ -260,9 +260,12 @@ public:
 
     auto deserialize_string() -> Result<String>
     {
-        if (N::DATETIME_IS_STR && m_node.kind() == Kind::Datetime)
+        if constexpr (N::DATETIME_IS_STR)
         {
-            return m_node.datetime_string();
+            if (m_node.kind() == Kind::Datetime)
+            {
+                return m_node.datetime_string();
+            }
         }
         if (m_node.kind() != Kind::String)
         {
@@ -448,11 +451,14 @@ public:
     }
 
 private:
-    static auto end_of(typename N::Seq& seq) -> Result<>
+    static auto end_of([[maybe_unused]] typename N::Seq& seq) -> Result<>
     {
-        if (N::REJECTS_REST && seq.next())
+        if constexpr (N::REJECTS_REST)
         {
-            return N::custom_error(serde::invalid_length(seq.len(), "fewer elements in array").as_str());
+            if (seq.next())
+            {
+                return N::custom_error(serde::invalid_length(seq.len(), "fewer elements in array").as_str());
+            }
         }
         return result::Ok{};
     }
