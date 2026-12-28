@@ -2440,7 +2440,7 @@ static constexpr File TOML_TEST[] = {
     {"invalid/encoding/bom-not-at-start-01.toml",
      {
         "# Contains UTF-8 BOM between = and 1\n"
-        "a=\357\273\2771\n",
+        "a=\357\273\277" "1\n",
         44}},
     {"invalid/encoding/bom-not-at-start-02.toml",
      {
@@ -2459,11 +2459,11 @@ static constexpr File TOML_TEST[] = {
         64}},
     {"invalid/encoding/utf16-bom.toml",
      {
-        "\376\377\000#\000 \000U\000T\000F\000-\0001\0006\000 \000w\000i\000t\000h\000 \000B\000O\000M\000\n",
+        "\376\377\000#\000 \000U\000T\000F\000-\000" "1\000" "6\000 \000w\000i\000t\000h\000 \000B\000O\000M\000\n",
         38}},
     {"invalid/encoding/utf16-comment.toml",
      {
-        "\000#\000 \000U\000T\000F\000-\0001\0006\000 \000w\000i\000t\000h\000o\000u\000t\000 \000B\000O\000M\000\n",
+        "\000#\000 \000U\000T\000F\000-\000" "1\000" "6\000 \000w\000i\000t\000h\000o\000u\000t\000 \000B\000O\000M\000\n",
         42}},
     {"invalid/encoding/utf16-key.toml",
      {

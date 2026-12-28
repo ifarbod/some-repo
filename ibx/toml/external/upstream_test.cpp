@@ -1328,7 +1328,7 @@ static constexpr UpstreamCase UPSTREAM[] = {
      {
         "TOML parse error at line 2, column 3\n"
         "  |\n"
-        "2 | a=\357\273\2771\n"
+        "2 | a=\357\273\277" "1\n"
         "  |   ^^^^\n"
         "string values must be quoted, expected literal string\n",
         117},
@@ -1372,7 +1372,7 @@ static constexpr UpstreamCase UPSTREAM[] = {
      {
         "TOML parse error at line 1, column 2\n"
         "  |\n"
-        "1 | \000#\000 \000U\000T\000F\000-\0001\0006\000 \000w\000i\000t\000h\000o\000u\000t\000 \000B\000O\000M\000\n"
+        "1 | \000#\000 \000U\000T\000F\000-\000" "1\000" "6\000 \000w\000i\000t\000h\000o\000u\000t\000 \000B\000O\000M\000\n"
         "  |  ^\n"
         "key with no value, expected `=`\n",
         126},

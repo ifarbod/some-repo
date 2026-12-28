@@ -8,6 +8,7 @@ usage: python tools/toml/embed.py [--check]
 --check writes nothing, and fails if a source is not up to date
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -58,6 +59,8 @@ def literal(data: bytes) -> str:
     # a lone \r splits too, which is fine. MSVC limits the length of a piece
     pieces = [line[i : i + 4000] for line in lines for i in range(0, len(line), 4000)] or [b""]
     escaped = ("".join(SIMPLE.get(b) or (chr(b) if 0x20 <= b < 0x7F else f"\\{b:03o}") for b in p) for p in pieces)
+    # MSVC warns about a digit after an octal escape
+    escaped = (re.sub(r"(?<!\\)((?:\\\\)*\\[0-7]{3})(?=[0-9])", r'\1" "', s) for s in escaped)
     # `??` could start a trigraph
     return "\n".join('        "' + s.replace("??", "?\\?") + '"' for s in escaped)
 
