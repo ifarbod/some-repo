@@ -116,54 +116,45 @@ struct EventReceiver
         }
     }
 
-#define IB_TOML_EVENT(NAME, KIND)                              \
-    .NAME = [](void* p, Span span,                             \
-                [[maybe_unused]]                               \
-                Dyn<ErrorSink>                                 \
-                    error)                                     \
-    {                                                          \
-        auto& x = *static_cast<X*>(p);                         \
-        if constexpr (requires { x.NAME(span, error); })       \
-        {                                                      \
-            x.NAME(span, error);                               \
-        }                                                      \
-        else                                                   \
-        {                                                      \
-            EventReceiver::push(x, EventKind::KIND, {}, span); \
-        }                                                      \
+#define IB_TOML_EVENT(NAME, KIND)                                                                   \
+    .NAME = [](void* p, Span span, [[maybe_unused]] Dyn<ErrorSink> error)                           \
+    {                                                                                               \
+        auto& x = *static_cast<X*>(p);                                                              \
+        if constexpr (requires(X& r, Span s, Dyn<ErrorSink> e) { r.NAME(s, e); })                   \
+        {                                                                                           \
+            x.NAME(span, error);                                                                    \
+        }                                                                                           \
+        else                                                                                        \
+        {                                                                                           \
+            EventReceiver::push(x, EventKind::KIND, {}, span);                                      \
+        }                                                                                           \
     }
-#define IB_TOML_OPEN_EVENT(NAME, KIND)                         \
-    .NAME = [](void* p, Span span,                             \
-                [[maybe_unused]]                               \
-                Dyn<ErrorSink>                                 \
-                    error) -> bool                             \
-    {                                                          \
-        auto& x = *static_cast<X*>(p);                         \
-        if constexpr (requires { x.NAME(span, error); })       \
-        {                                                      \
-            return x.NAME(span, error);                        \
-        }                                                      \
-        else                                                   \
-        {                                                      \
-            EventReceiver::push(x, EventKind::KIND, {}, span); \
-            return true;                                       \
-        }                                                      \
+#define IB_TOML_OPEN_EVENT(NAME, KIND)                                                              \
+    .NAME = [](void* p, Span span, [[maybe_unused]] Dyn<ErrorSink> error) -> bool                   \
+    {                                                                                               \
+        auto& x = *static_cast<X*>(p);                                                              \
+        if constexpr (requires(X& r, Span s, Dyn<ErrorSink> e) { r.NAME(s, e); })                   \
+        {                                                                                           \
+            return x.NAME(span, error);                                                             \
+        }                                                                                           \
+        else                                                                                        \
+        {                                                                                           \
+            EventReceiver::push(x, EventKind::KIND, {}, span);                                      \
+            return true;                                                                            \
+        }                                                                                           \
     }
-#define IB_TOML_ENCODED_EVENT(NAME, KIND)                            \
-    .NAME = [](void* p, Span span, Option<Encoding> encoding,        \
-                [[maybe_unused]]                                     \
-                Dyn<ErrorSink>                                       \
-                    error)                                           \
-    {                                                                \
-        auto& x = *static_cast<X*>(p);                               \
-        if constexpr (requires { x.NAME(span, encoding, error); })   \
-        {                                                            \
-            x.NAME(span, encoding, error);                           \
-        }                                                            \
-        else                                                         \
-        {                                                            \
-            EventReceiver::push(x, EventKind::KIND, encoding, span); \
-        }                                                            \
+#define IB_TOML_ENCODED_EVENT(NAME, KIND)                                                           \
+    .NAME = [](void* p, Span span, Option<Encoding> encoding, [[maybe_unused]] Dyn<ErrorSink> error) \
+    {                                                                                               \
+        auto& x = *static_cast<X*>(p);                                                              \
+        if constexpr (requires(X& r, Span s, Option<Encoding> enc, Dyn<ErrorSink> e) { r.NAME(s, enc, e); }) \
+        {                                                                                           \
+            x.NAME(span, encoding, error);                                                          \
+        }                                                                                           \
+        else                                                                                        \
+        {                                                                                           \
+            EventReceiver::push(x, EventKind::KIND, encoding, span);                                \
+        }                                                                                           \
     }
 
     template <typename X>
