@@ -24,7 +24,7 @@ struct ContextEntry
     String value;
 };
 
-#if defined(NDEBUG)
+#ifdef NDEBUG
 constexpr bool IS_DEBUG_BUILD = false;
 #else
 constexpr bool IS_DEBUG_BUILD = true;

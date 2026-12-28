@@ -284,7 +284,7 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
     IB_WARNING_DISABLE_CLANG("-Wdeprecated-declarations") \
     IB_WARNING_DISABLE_CLANG("-Wdeprecated-pragma")
 
-#elif defined(__SAFE_CXX__)
+#elifdef __SAFE_CXX__
 // safe-c refuses pragmas that lower diagnostics; its checks are the point, so the suppressions become no-ops
 
 #define IB_WARNING_PUSH
@@ -458,7 +458,7 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
 // MARK: lifetime safety
 
 // safe-c's escape hatch for low-level code that has to use raw pointers and pointer arithmetic
-#if defined(__SAFE_CXX__)
+#ifdef __SAFE_CXX__
 #define IB_UNSAFE __unsafe
 #else
 #define IB_UNSAFE

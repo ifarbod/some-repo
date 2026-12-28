@@ -119,7 +119,7 @@ public:
     }
 };
 
-#if defined(__SAFE_CXX__)
+#ifdef __SAFE_CXX__
 struct IB_UNSAFE Fmts
 #else
 struct IB_GSL_POINTER Fmts

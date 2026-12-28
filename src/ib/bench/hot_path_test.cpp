@@ -23,7 +23,7 @@
 // NOLINTBEGIN(cppcoreguidelines-macro-usage)
 #if defined(__SANITIZE_THREAD__) || defined(__SANITIZE_MEMORY__)
 #define IB_BENCH_TEST_REPLACES_NEW 0
-#elif defined(__has_feature)
+#elifdef __has_feature
 #if __has_feature(thread_sanitizer) || __has_feature(memory_sanitizer)
 #define IB_BENCH_TEST_REPLACES_NEW 0
 #endif

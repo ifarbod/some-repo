@@ -14,9 +14,9 @@
 // AddressSanitizer puts red zones around a block that is taken off the stack at run time, so the block is larger
 // than what was asked for, and by how much depends on its size.
 // NOLINTBEGIN(cppcoreguidelines-macro-usage)
-#if defined(__SANITIZE_ADDRESS__)
+#ifdef __SANITIZE_ADDRESS__
 #define IB_BENCH_TEST_PADS_THE_STACK 1
-#elif defined(__has_feature)
+#elifdef __has_feature
 #if __has_feature(address_sanitizer)
 #define IB_BENCH_TEST_PADS_THE_STACK 1
 #endif
@@ -648,7 +648,7 @@ static auto frame_at(usize offset) -> usize
 }
 
 // Fil-C implements `__builtin_alloca` as a heap allocation, so the offset does not move the stack there
-#if !defined(__FILC__)
+#ifndef __FILC__
 IB_TEST(runner_moves_the_frame_of_a_benchmark_down_the_stack)
 {
     const auto base = frame_at(0);
