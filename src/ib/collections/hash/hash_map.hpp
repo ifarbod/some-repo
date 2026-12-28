@@ -139,18 +139,27 @@ public:
         auto imp_res = des.deserialize_dict();
         _TRY(imp_res);
         auto imp = imp_res.unwrap_unchecked();
-        _TRY(imp.template for_each<V>(
-            [&](auto key, V val)
-            {
-                if constexpr (trait::same_<K, String>)
+        if constexpr (!trait::same_<K, String> && requires { imp.template for_each_entry<K, V>([](K, V) {}); })
+        {
+            auto entries_res =
+                imp.template for_each_entry<K, V>([&](K key, V val) { res.insert(mem::move(key), mem::move(val)); });
+            _TRY(entries_res);
+        }
+        else
+        {
+            _TRY(imp.template for_each<V>(
+                [&](auto key, V val)
                 {
-                    res.insert(String::from(key), mem::move(val));
-                }
-                else
-                {
-                    res.insert(key, mem::move(val));
-                }
-            }));
+                    if constexpr (trait::same_<K, String>)
+                    {
+                        res.insert(String::from(key), mem::move(val));
+                    }
+                    else
+                    {
+                        res.insert(key, mem::move(val));
+                    }
+                }));
+        }
         return res;
     }
 };

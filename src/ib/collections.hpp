@@ -4,5 +4,7 @@
 
 #pragma once
 
+#include "ib/collections/btree_map.hpp"
 #include "ib/collections/hash.hpp"
+#include "ib/collections/index_map.hpp"
 #include "ib/collections/queue.hpp"

@@ -50,6 +50,25 @@ public:
 public:
     // trait: fmt::Display
     void fmt(auto& f) const { f.debug_set().entries(m_inn.iter()).finish(); }
+
+    // trait: serde::Serialize
+    void serialize(auto& ser) const
+    {
+        auto imp = ser.serialize_seq();
+        m_inn.iter().for_each([&](const Entry& entry) { imp.serialize_element(entry.key); });
+    }
+
+    // trait: serde::Deserialize
+    template <typename D>
+    static auto deserialize(D& des) -> D::template Result<HashSet>
+    {
+        auto res = HashSet{};
+        auto imp_res = des.deserialize_seq();
+        _TRY(imp_res);
+        auto imp = imp_res.unwrap_unchecked();
+        _TRY(imp.template for_each<T>([&](T val) { res.insert(mem::move(val)); }));
+        return res;
+    }
 };
 
 }  // namespace ib::collections::hash
