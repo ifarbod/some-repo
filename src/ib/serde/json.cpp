@@ -82,6 +82,13 @@ auto to_str(Error e) -> Str
     return "json::Error::Unknown";
 }
 
+void Serializer::write_variant(Str variant)
+{
+    this->write_tok(Token::ObjectBegin);
+    this->serialize_str(variant);
+    this->write_tok(Token::Colon);
+}
+
 auto Serializer::as_str() const -> Str
 {
     return m_buf.as_str();
@@ -144,10 +151,12 @@ void Serializer::serialize_num(trait::num_ auto val)
     fmt::write(m_buf, "{}", val);
 }
 
+template void Serializer::serialize_num(i8);
 template void Serializer::serialize_num(i16);
 template void Serializer::serialize_num(i32);
 template void Serializer::serialize_num(i64);
 
+template void Serializer::serialize_num(u8);
 template void Serializer::serialize_num(u16);
 template void Serializer::serialize_num(u32);
 template void Serializer::serialize_num(u64);
@@ -160,6 +169,23 @@ void Serializer::serialize_str(Str val)
     fmt::write(m_buf, "\"{}\"", val);
 }
 
+void Serializer::serialize_char(char32_t val)
+{
+    auto buf = String{};
+    buf.push(val);
+    this->serialize_str(buf.as_str());
+}
+
+auto Serializer::serialize_tuple_variant(Str variant) -> SerializeSeq
+{
+    return SerializeSeq{*this, Option<Str>{variant}};
+}
+
+auto Serializer::serialize_struct_variant(Str variant) -> SerializeObj
+{
+    return SerializeObj{*this, Option<Str>{variant}};
+}
+
 auto Serializer::serialize_seq() -> SerializeSeq
 {
     return SerializeSeq{*this};
@@ -170,14 +196,16 @@ auto Serializer::serialize_obj() -> SerializeObj
     return SerializeObj{*this};
 }
 
-SerializeSeq::SerializeSeq(Serializer& ser) : m_ser{ser}
+SerializeSeq::SerializeSeq(Serializer& ser, Option<Str> variant) : m_ser{ser}, m_is_variant{variant.is_some()}
 {
+    m_is_variant ? m_ser.write_variant(*variant) : void();
     m_ser.write_tok(Token::ArrayBegin);
 }
 
 SerializeSeq::~SerializeSeq()
 {
     m_ser.write_tok(Token::ArrayEnd);
+    m_is_variant ? m_ser.write_tok(Token::ObjectEnd) : void();
 }
 
 void SerializeSeq::serialize_imp()
@@ -188,14 +216,16 @@ void SerializeSeq::serialize_imp()
     }
 }
 
-SerializeObj::SerializeObj(Serializer& ser) : m_ser{ser}
+SerializeObj::SerializeObj(Serializer& ser, Option<Str> variant) : m_ser{ser}, m_is_variant{variant.is_some()}
 {
+    m_is_variant ? m_ser.write_variant(*variant) : void();
     m_ser.write_tok(Token::ObjectBegin);
 }
 
 SerializeObj::~SerializeObj()
 {
     m_ser.write_tok(Token::ObjectEnd);
+    m_is_variant ? m_ser.write_tok(Token::ObjectEnd) : void();
 }
 
 void SerializeObj::serialize_key(Str key)
@@ -497,6 +527,127 @@ auto Deserializer::deserialize_dict() -> Result<DeserializeObj>
     return imp;
 }
 
+auto Deserializer::deserialize_struct(Str /* name */, Slice<const Str> /* fields */) -> Result<DeserializeObj>
+{
+    return this->deserialize_obj();
+}
+
+auto Deserializer::deserialize_enum(Str /* name */, Slice<const Str> variants) -> Result<DeserializeEnum>
+{
+    auto res = this->deserialize_content();
+    _TRY(res);
+    auto content = res.unwrap_unchecked();
+    auto name = Option<Str>{};
+    if (content.kind() == Kind::String)
+    {
+        name = Option<Str>{content.as_str()};
+    }
+    else if (content.kind() == Kind::Map && content.map().len() == 1)
+    {
+        name = Option<Str>{content.map()[0].key.as_str()};
+    }
+    for (auto i = usize{0}; name && i < variants.len(); ++i)
+    {
+        if (variants[i] == *name)
+        {
+            return DeserializeEnum{mem::move(content), i};
+        }
+    }
+    return Error::InvalidToken;
+}
+
+auto Deserializer::deserialize_content() -> Result<Content>
+{
+    auto tok_res = this->peek_tok();
+    _TRY(tok_res);
+    switch (tok_res.unwrap_unchecked())
+    {
+        case Token::Null:
+            _TRY(this->deserialize_null());
+            return Content{};
+        case Token::True:
+        case Token::False:
+        {
+            auto res = this->deserialize_bool();
+            _TRY(res);
+            return Content::from_bool(res.unwrap_unchecked());
+        }
+        case Token::Number:
+        {
+            auto res = this->deserialize_num();
+            _TRY(res);
+            const auto text = res.unwrap_unchecked();
+            if (const auto val = Int::from_str(text))
+            {
+                return Content::from_int(*val);
+            }
+            const auto val = flt::parse<f64>(text);
+            if (!val)
+            {
+                return Error::InvalidNumber;
+            }
+            return Content::from_float(*val);
+        }
+        case Token::String:
+        {
+            auto res = this->deserialize_string();
+            _TRY(res);
+            return Content::from_string(res.unwrap_unchecked());
+        }
+        case Token::ArrayBegin:
+        {
+            auto seq_res = this->deserialize_seq();
+            _TRY(seq_res);
+            auto seq = seq_res.unwrap_unchecked();
+            auto items = Vec<Content>{};
+            _TRY(seq.for_each<Content>([&](Content val) { items.push(mem::move(val)); }));
+            return Content::from_seq(mem::move(items));
+        }
+        case Token::ObjectBegin:
+        {
+            auto obj_res = this->deserialize_obj();
+            _TRY(obj_res);
+            auto obj = obj_res.unwrap_unchecked();
+            auto entries = Vec<Content::Entry>{};
+            _TRY(obj.for_each<Content>(
+                [&](Str key, Content val) { entries.push({String::from(key), mem::move(val)}); }));
+            return Content::from_map(mem::move(entries));
+        }
+        default:
+            return Error::InvalidToken;
+    }
+}
+
+auto Deserializer::deserialize_ignored() -> Result<IgnoredAny>
+{
+    _TRY(this->deserialize_content());
+    return IgnoredAny{};
+}
+
+auto Deserializer::deserialize_char() -> Result<char32_t>
+{
+    auto res = this->deserialize_str();
+    _TRY(res);
+    const auto val = serde::single_char(res.unwrap_unchecked());
+    if (!val)
+    {
+        return Error::InvalidString;
+    }
+    return char32_t(*val);
+}
+
+auto Deserializer::deserialize_string() -> Result<String>
+{
+    auto res = this->deserialize_str();
+    _TRY(res);
+    return String::from(res.unwrap_unchecked());
+}
+
+auto Deserializer::deserialize_unit() -> Result<>
+{
+    return this->deserialize_null();
+}
+
 Deserializer::DeserializeSeq::DeserializeSeq(Deserializer& inn) : m_des{inn} {}
 
 auto Deserializer::DeserializeSeq::end() -> Result<>
@@ -576,6 +727,14 @@ auto Deserializer::DeserializeObj::next_imp() -> Result<bool>
     }
     m_count += 1;
     return true;
+}
+
+auto Deserializer::DeserializeObj::next_name() -> Result<Option<String>>
+{
+    auto res = this->next_key();
+    _TRY(res);
+    const auto key = res.unwrap_unchecked();
+    return key ? Option<String>{String::from(*key)} : Option<String>{};
 }
 
 auto Deserializer::DeserializeObj::next_key() -> Result<Option<Str>>
