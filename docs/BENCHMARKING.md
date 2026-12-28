@@ -843,3 +843,66 @@ These are numbers of one machine. `docs/PLAN_bench.md`, Appendix C.4, says
 which toolchains built and ran any of this: Windows x64 and x86 and Linux
 x86_64, with clang. The other platforms are built and tested by CI, which does
 not build `ib-bench`.
+
+## TOML
+
+`xmake build ibx-bench` builds the suites of `ibx`: `ibx/toml/toml_bench.cpp`
+and `ibx/toml_edit/toml_edit_bench.cpp`. The documents are a manifest, tables of
+data, comments, and escaped strings, of about 64 bytes, 4 KB and 256 KB. The
+counter `allocs` is how many buffers the containers allocate in one call.
+
+### The comparison with other libraries
+
+[`tools/bench/toml`](../tools/bench/toml/README.md) runs the same operations with
+Rust's `toml` 1.2.3 and `toml_edit` 0.25.22, toml11 4.4.0 and toml++ 3.4.0. The
+operations are:
+
+| Operation | What is timed |
+| --- | --- |
+| `parse` | text to a table, and freeing it |
+| `serialize` | a table to text |
+| `de`, `ser` | text to structs, and back. The C++ libraries go through their table |
+| `access` | one integer, four keys deep |
+| `edit_parse`, `edit_format` | a document that keeps its format: reading and writing |
+| `edit_key` | setting one value, and writing the document |
+
+Measured on 2026-12-28 on a Core i7-12700H with Windows 11 (10.0.22631), with
+clang 23.1.5 at `-O3`, and rustc 1.101.0 (`x86_64-pc-windows-gnu`) at
+`opt-level = 3`. No side has link-time optimization. A cell is the median of
+three runs, and half of their spread. The files `cargo-*` are the manifests of
+upstream's own benchmarks.
+
+| Operation | ib | rust | toml11 | tomlplusplus |
+| --- | --- | --- | --- | --- |
+| parse config-64 | 2.2 us (±2%) | 1.3 us (±1%) | 61.2 us (±2%) | 1.7 us (±2%) |
+| parse cargo-cargo | 81.6 us (±3%) | 49.5 us (±3%) | 1.77 ms (±1%) | 69.1 us (±1%) |
+| parse cargo-tokio | 569.0 us (±4%) | 385.6 us (±4%) | 11.56 ms (±3%) | 454.1 us (±1%) |
+| parse cargo-web-sys | 1.62 ms (±1%) | 1.38 ms (±2%) | 30.65 ms (±1%) | 1.66 ms (±3%) |
+| parse config-4k | 180.4 us (±1%) | 124.3 us (±3%) | 3.87 ms (±1%) | 146.3 us (±3%) |
+| parse config-256k | 11.72 ms (±2%) | 7.99 ms (±1%) | 239.50 ms (±0%) | 8.78 ms (±1%) |
+| parse data-256k | 12.22 ms (±2%) | 7.89 ms (±0%) | 475.01 ms (±0%) | 11.50 ms (±1%) |
+| parse comments-256k | 2.31 ms (±2%) | 1.69 ms (±3%) | 83.57 ms (±0%) | 3.57 ms (±3%) |
+| parse escapes-256k | 6.03 ms (±3%) | 4.81 ms (±2%) | 127.57 ms (±4%) | 4.96 ms (±1%) |
+| serialize config-256k | 3.33 ms (±1%) | 5.37 ms (±1%) | 26.72 ms (±2%) | 3.47 ms (±2%) |
+| serialize data-256k | 2.58 ms (±1%) | 2.60 ms (±2%) | 27.61 ms (±1%) | 7.46 ms (±2%) |
+| de data-256k | 10.35 ms (±2%) | 6.79 ms (±0%) | 476.21 ms (±10%) | 12.71 ms (±1%) |
+| ser data-256k | 2.33 ms (±0%) | 2.48 ms (±3%) | 43.88 ms (±2%) | 10.58 ms (±2%) |
+| access config-4k | 104.3 ns (±2%) | 43.0 ns (±1%) | 32.4 ns (±1%) | 92.4 ns (±1%) |
+| edit_parse cargo-cargo | 126.1 us (±1%) | 85.8 us (±0%) |  |  |
+| edit_parse cargo-web-sys | 2.41 ms (±0%) | 1.50 ms (±3%) |  |  |
+| edit_parse config-4k | 249.9 us (±3%) | 188.7 us (±3%) |  |  |
+| edit_parse config-256k | 16.73 ms (±1%) | 11.84 ms (±1%) |  |  |
+| edit_format config-256k | 1.72 ms (±1%) | 2.06 ms (±6%) |  |  |
+| edit_key config-4k | 28.1 us (±4%) | 31.2 us (±1%) |  |  |
+| edit_key config-256k | 1.76 ms (±2%) | 2.12 ms (±1%) |  |  |
+
+- Parsing takes 1.2 to 1.7 times as long as in Rust, and between 0.65 and 1.3
+  times as long as in toml++. Most of it is building the trees: the
+  lexer and the parser are about an eighth of the time for `config-256k`.
+- Writing takes as long as in Rust or less, and less than in the C++ libraries.
+- `access` is more than twice as slow as in Rust.
+- toml11 is far behind in everything but `access`. It was built as a single
+  header with the flags of the others, and nothing was tuned for it.
+
+The numbers are from one machine and one day. With Linux, another allocator or
+another compiler they will differ.

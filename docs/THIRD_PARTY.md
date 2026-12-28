@@ -1,15 +1,16 @@
 # Third-party code and notices
 
 `ib` is proprietary. Two outside projects inform the benchmarking work, and one
-of them contributes code. This file records where that code came from, under
+of them contributes code. The TOML crates in `ibx/` are a port of a third one. This file records where that code came from, under
 which license it is used, and what was changed.
 
 | Project | Source | Pinned commit | License | Use in `ib` |
 | --- | --- | --- | --- | --- |
 | Google Benchmark | <https://github.com/google/benchmark> | `a6b4a9f00b36c19af9997d68a1cf6e0b5b3d032c` (`v1.10.0`, 2026-10-14) | Apache-2.0 | Ported into `ib::bench` |
 | EASTL | <https://github.com/electronicarts/EASTL> | `e323f67e5d93fdadcd44f7998069d804697b1945` | BSD-3-Clause | Reference for how benchmark suites are organized; no code copied |
+| toml-rs | <https://github.com/toml-rs/toml> | `4e78d0dd506df435fd16f08224f5d4d746c79b25` (`v0.25.22`, 2026-12-16) | MIT OR Apache-2.0 | Ported into `ibx/` |
 
-Neither project is tracked at its moving branch. Updating a pin is a deliberate
+No project is tracked at its moving branch. Updating a pin is a deliberate
 change to this file.
 
 ## Google Benchmark
@@ -141,3 +142,45 @@ erase, iterate, destroy) at several sizes, and a sink around every result. The
 `ib` suites are written from scratch against `ib` types; no EASTL source is
 copied, so the license text is included for reference rather than because a
 redistribution requires it.
+
+## toml-rs
+
+- Copyright: "Copyright (c) Individual contributors". Upstream source files
+  carry no header.
+- License: MIT or Apache-2.0, at the user's choice. The full texts are in
+  [`LICENSES/MIT.txt`](../LICENSES/MIT.txt) and
+  [`LICENSES/Apache-2.0.txt`](../LICENSES/Apache-2.0.txt).
+
+The crates and their tests are rewritten against `ib`. A ported file names the
+upstream file, both licenses, and says that it was modified. Files without an
+upstream counterpart keep the `LicenseRef-Proprietary` header.
+[`TOML_PARITY.md`](TOML_PARITY.md) has the file map.
+
+`ibx/toml_parser/testdata`, `ibx/toml_edit/testdata` and `ibx/toml/testdata`
+have files of upstream's tests as they are: snapshots and fixtures.
+`ibx/toml/external/upstream_test.cpp` is output of the Rust crates.
+
+## toml-test
+
+- Copyright: "Copyright (c) 2018 TOML authors"
+- License: MIT. The text is next to the files, in
+  [`ibx/toml_parser/testdata/toml-test/LICENSE`](../ibx/toml_parser/testdata/toml-test/LICENSE).
+
+The documents of the TOML test suite, from the crate `toml-test-data` 2.14.1.
+They are compiled into `ibx-test`, not into `ibx`.
+
+## toml11
+
+- Copyright: "Copyright (c) 2017 Toru Niina"
+- License: MIT, see [`LICENSES/MIT.txt`](../LICENSES/MIT.txt)
+- Version: v4.4.0, commit `be08ba2be2a964edcdb3d3e3ea8d100abc26f286`
+
+## toml++
+
+- Copyright: "Copyright (c) Mark Gillard <mark.gillard@outlook.com.au>"
+- License: MIT, see [`LICENSES/MIT.txt`](../LICENSES/MIT.txt)
+- Version: v3.4.0, commit `30172438cee64926dc41fdd9c11fb3ba5b2ba9de`
+
+Test cases of both are ported in `ibx/toml_parser/external` and
+`ibx/toml/external`. Nothing of the libraries themselves is in this repository;
+`tools/bench/toml/build.py` fetches them for the comparison.
