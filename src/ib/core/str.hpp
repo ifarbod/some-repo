@@ -170,6 +170,26 @@ struct FromStr
     static auto from_str(Str) -> Option<T>;
 };
 
+/// where a byte string stops being UTF-8
+struct Utf8Error
+{
+    /// the length of the valid part in front of the error
+    usize valid_up_to = 0;
+    /// the length of the invalid sequence. 0 if the input ends within a character
+    u8 error_len = 0;
+
+public:
+    // trait: fmt::Display
+    void fmt(fmt::Formatter& f) const;
+};
+
+/// none if `s` is UTF-8. overlong forms, surrogates and values above U+10FFFF are not
+auto validate_utf8(Slice<const u8> s) -> Option<Utf8Error>;
+
+/// parses digits with a sign in front of them, but without a prefix like `0x`. `radix` is at most 16.
+/// none if there is anything else, or if the value is out of range
+auto from_str_radix(Str s, u32 radix) -> Option<i64>;
+
 template <typename T>
 auto Str::parse() const -> Option<T>
 {

@@ -361,4 +361,66 @@ IB_TEST(hash)
     ib::assert_ne(hash_value, 0UL);
 }
 
+IB_TEST(from_str_radix)
+{
+    ib::assert_eq(str::from_str_radix("0", 10), Option<i64>{0});
+    ib::assert_eq(str::from_str_radix("+17", 10), Option<i64>{17});
+    ib::assert_eq(str::from_str_radix("dEad", 16), Option<i64>{0xDEAD});
+    ib::assert_eq(str::from_str_radix("-755", 8), Option<i64>{-493});
+    ib::assert_eq(str::from_str_radix("101", 2), Option<i64>{5});
+    ib::assert_eq(str::from_str_radix("9223372036854775807", 10), Option<i64>{num::Int<i64>::MAX});
+    ib::assert_eq(str::from_str_radix("-9223372036854775808", 10), Option<i64>{num::Int<i64>::MIN});
+    ib::assert_eq(str::from_str_radix("7fffffffffffffff", 16), Option<i64>{num::Int<i64>::MAX});
+
+    static constexpr const char* INVALID[] = {"", "+", "-", "--1", " 1", "1 ", "1_0", "0x1", "a", "9223372036854775808",
+        "-9223372036854775809", "18446744073709551617"};
+    for (const auto s : INVALID)
+    {
+        ib::assert_(str::from_str_radix(s, 10).is_none(), "`{}` was accepted", s);
+    }
+    ib::assert_eq(str::from_str_radix("2", 2), Option<i64>{});
+    ib::assert_eq(str::from_str_radix("8000000000000000", 16), Option<i64>{});
+}
+
+IB_TEST(validate_utf8)
+{
+    struct Case
+    {
+        Str input;
+        usize valid_up_to;
+        u32 error_len;
+    };
+    static constexpr const char* VALID[] = {"", "abc", "\xC2\x80", "\xDF\xBF", "\xE0\xA0\x80", "\xED\x9F\xBF",
+        "\xEE\x80\x80", "\xF0\x90\x80\x80", "a\xF4\x8F\xBF\xBF!"};
+    for (const auto s : VALID)
+    {
+        ib::assert_eq(str::validate_utf8(Str{s}.as_bytes()).is_none(), true);
+    }
+
+    // from Rust's `str::from_utf8`
+    static constexpr Case INVALID[] = {
+        {"a\x80", 1, 1},
+        {"\xC0\x80", 0, 1},
+        {"\xC1\xBF", 0, 1},
+        {"ab\xC3(", 2, 1},
+        {"\xE0\x9F\xBF", 0, 1},
+        {"\xE2\x82(", 0, 2},
+        {"\xED\xA0\x80", 0, 1},
+        {"\xF0\x8F\xBF\xBF", 0, 1},
+        {"\xF0\x9F\x98(", 0, 3},
+        {"\xF4\x90\x80\x80", 0, 1},
+        {"\xF5\x80\x80\x80", 0, 1},
+        {"\xFF", 0, 1},
+        {"a\xC3", 1, 0},
+        {"\xE2\x82", 0, 0},
+        {"\xF0\x9F\x98", 0, 0},
+    };
+    for (const auto& c : INVALID)
+    {
+        const auto error = str::validate_utf8(c.input.as_bytes()).unwrap();
+        ib::assert_eq(error.valid_up_to, c.valid_up_to);
+        ib::assert_eq(u32{error.error_len}, c.error_len);
+    }
+}
+
 }  // namespace ib::str::test
