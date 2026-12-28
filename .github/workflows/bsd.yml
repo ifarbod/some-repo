@@ -77,6 +77,7 @@ jobs:
           run: |
             uname -a
             ./build/bsd/${{ matrix.arch }}/${{ matrix.mode }}/ib-test
+            ./build/bsd/${{ matrix.arch }}/${{ matrix.mode }}/ibx-test
 
   openbsd:
     name: OpenBSD ${{ matrix.arch }} (${{ matrix.mode }})
@@ -124,6 +125,7 @@ jobs:
           run: |
             uname -a
             ./build/bsd/${{ matrix.arch }}/${{ matrix.mode }}/ib-test
+            ./build/bsd/${{ matrix.arch }}/${{ matrix.mode }}/ibx-test
 
   netbsd:
     name: NetBSD ${{ matrix.arch }} (${{ matrix.mode }})
@@ -175,3 +177,4 @@ jobs:
           run: |
             uname -a
             ./build/bsd/${{ matrix.arch }}/${{ matrix.mode }}/ib-test
+            ./build/bsd/${{ matrix.arch }}/${{ matrix.mode }}/ibx-test

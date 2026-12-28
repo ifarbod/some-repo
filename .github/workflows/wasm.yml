@@ -54,4 +54,6 @@ jobs:
         run: xmake -y -j$(nproc)
 
       - name: Test
-        run: node --no-warnings build/wasm/${{ matrix.arch }}/${{ matrix.mode }}/ib-test.js
+        run: |
+          node --no-warnings build/wasm/${{ matrix.arch }}/${{ matrix.mode }}/ib-test.js
+          node --no-warnings build/wasm/${{ matrix.arch }}/${{ matrix.mode }}/ibx-test.js

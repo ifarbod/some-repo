@@ -83,3 +83,4 @@ jobs:
           githubToken: ${{ github.token }}
           run: |
             ./build/linux/${{ matrix.arch }}/${{ matrix.mode }}/ib-test
+            ./build/linux/${{ matrix.arch }}/${{ matrix.mode }}/ibx-test

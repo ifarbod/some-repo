@@ -48,3 +48,4 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl spawn "$udid" ./build/iphoneos/${{ matrix.arch }}/${{ matrix.mode }}/ib-test
+          xcrun simctl spawn "$udid" ./build/iphoneos/${{ matrix.arch }}/${{ matrix.mode }}/ibx-test

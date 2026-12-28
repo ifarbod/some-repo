@@ -81,3 +81,6 @@ jobs:
             adb push build/android/${{ matrix.arch }}/${{ matrix.mode }}/ib-test /data/local/tmp/ib-test
             adb shell chmod +x /data/local/tmp/ib-test
             adb shell /data/local/tmp/ib-test
+            adb push build/android/${{ matrix.arch }}/${{ matrix.mode }}/ibx-test /data/local/tmp/ibx-test
+            adb shell chmod +x /data/local/tmp/ibx-test
+            adb shell /data/local/tmp/ibx-test

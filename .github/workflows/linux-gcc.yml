@@ -12,13 +12,15 @@ on:
 
 jobs:
   linux:
-    name: Linux ${{ matrix.arch }} (${{ matrix.mode }})
+    name: Linux ${{ matrix.arch }} (${{ matrix.mode }}${{ matrix.preserve_order == 'y' && ', preserve_order' || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         arch: [x86_64]
         mode: [releasedbg]
+        # the two orders of toml::Table
+        preserve_order: [n, y]
 
     steps:
       - name: Install dependencies
@@ -36,7 +38,7 @@ jobs:
           actions-cache-folder: .xmake-cache
 
       - name: Configure
-        run: xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=gcc-16
+        run: xmake f -y -c -p linux -a ${{ matrix.arch }} -m ${{ matrix.mode }} --toolchain=gcc-16 --ibx_toml_preserve_order=${{ matrix.preserve_order }}
 
       - name: Build
         run: xmake -y -j$(nproc)

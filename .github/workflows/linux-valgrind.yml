@@ -43,10 +43,12 @@ jobs:
 
       - name: Test (Valgrind)
         run: |
-          valgrind \
-            --tool=memcheck \
-            --leak-check=full \
-            --show-leak-kinds=all \
-            --track-origins=yes \
-            --error-exitcode=1 \
-            ./build/linux/${{ matrix.arch }}/${{ matrix.mode }}/ib-test
+          for test in ib-test ibx-test; do
+            valgrind \
+              --tool=memcheck \
+              --leak-check=full \
+              --show-leak-kinds=all \
+              --track-origins=yes \
+              --error-exitcode=1 \
+              ./build/linux/${{ matrix.arch }}/${{ matrix.mode }}/$test
+          done
