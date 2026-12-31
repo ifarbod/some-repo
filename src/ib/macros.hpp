@@ -519,6 +519,25 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
 #define IB_LIFETIME_CAPTURE_BY_UNKNOWN
 #endif
 
+// MARK: inlining
+
+// for functions that recurse: what is not inlined into them does not take a part of the stack for each level, and
+// neither do wrappers that have no frame of their own
+
+#if COMPILER(MSVC) || COMPILER(CLANG_CL)
+#define IB_NOINLINE __declspec(noinline)
+#else
+#define IB_NOINLINE [[gnu::noinline]]
+#endif
+
+#if COMPILER(CLANG)
+#define IB_ALWAYS_INLINE [[clang::always_inline]]
+#elif COMPILER(GCC)
+#define IB_ALWAYS_INLINE [[gnu::always_inline]] inline
+#else
+#define IB_ALWAYS_INLINE [[msvc::forceinline]]
+#endif
+
 // MARK: nullability
 
 // clang's nullability annotations, at the raw pointer boundaries. the annotations are a contract: a pointer

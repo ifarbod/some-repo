@@ -94,27 +94,41 @@ auto Unexpected::floating(f64 val) -> String
 auto Unexpected::string(Str val) -> String
 {
     auto res = String::from("string \"");
-    for (const auto c : val.as_bytes())
+    auto chars = val.chars();
+    while (const auto next = chars.next())
     {
+        const auto c = *next;
         switch (c)
         {
-            case '"':
+            case U'\0':
+                res.push_str("\\0");
+                break;
+            case U'"':
                 res.push_str("\\\"");
                 break;
-            case '\\':
+            case U'\\':
                 res.push_str("\\\\");
                 break;
-            case '\n':
+            case U'\n':
                 res.push_str("\\n");
                 break;
-            case '\r':
+            case U'\r':
                 res.push_str("\\r");
                 break;
-            case '\t':
+            case U'\t':
                 res.push_str("\\t");
                 break;
             default:
-                res.as_mut_vec().push(c);
+                if (chr::is_printable(c))
+                {
+                    res.push(c);
+                }
+                else
+                {
+                    res.push_str("\\u{");
+                    res.push_str(string::format("{x}", u32(c)).as_str());
+                    res.push_str("}");
+                }
                 break;
         }
     }

@@ -275,7 +275,7 @@ namespace detail
 {
 
 template <typename D, typename T, typename Access>
-auto read_field(Access& access, T& dst) -> typename D::template Result<>
+IB_ALWAYS_INLINE auto read_field(Access& access, T& dst) -> typename D::template Result<>
 {
     if constexpr (IsArray<T>::VALUE)
     {
@@ -296,11 +296,12 @@ auto read_field(Access& access, T& dst) -> typename D::template Result<>
     return result::Ok{};
 }
 
-template <typename D, typename Access, typename... T>
-auto read_fields(Access& access, bool deny_unknown, Slice<const Str> names, Field<T>... fields) ->
-    typename D::template Result<>
+/// the index of the next field that is in the input, none if there are no more.
+/// not a part of `read_fields`, that recurses: the name is only on the stack while it is read
+template <typename D, typename Access>
+IB_NOINLINE auto next_field(Access& access, bool deny_unknown, Slice<const Str> names, bool* seen) ->
+    typename D::template Result<Option<usize>>
 {
-    bool seen[sizeof...(T) + 1] = {};
     while (true)
     {
         auto key_res = access.next_name();
@@ -308,7 +309,7 @@ auto read_fields(Access& access, bool deny_unknown, Slice<const Str> names, Fiel
         const auto key = key_res.unwrap_unchecked();
         if (!key)
         {
-            break;
+            return Option<usize>{};
         }
 
         auto idx = usize{0};
@@ -327,35 +328,25 @@ auto read_fields(Access& access, bool deny_unknown, Slice<const Str> names, Fiel
         }
         if (seen[idx])
         {
-            return access.name_error(serde::duplicate_field(names[idx]).as_str());
+            if constexpr (requires { access.duplicate_field(names[idx]); })
+            {
+                return access.duplicate_field(names[idx]);
+            }
+            else
+            {
+                return access.name_error(serde::duplicate_field(names[idx]).as_str());
+            }
         }
         seen[idx] = true;
-
-        // one of them reads the value
-        auto error = Option<typename D::Error>{};
-        [[maybe_unused]]
-        auto pos = usize{0};
-        [[maybe_unused]]
-        const auto read = [&](auto& dst)
-        {
-            if (pos++ == idx)
-            {
-                auto res = read_field<D>(access, dst);
-                if (res.is_err())
-                {
-                    error = Option<typename D::Error>{res.unwrap_err_unchecked()};
-                }
-            }
-        };
-        (read(fields.dst), ...);
-        if (error)
-        {
-            return error.unwrap_unchecked();
-        }
+        return Option<usize>{idx};
     }
-    _TRY(access.end());
+}
 
-    const bool optional[sizeof...(T) + 1] = {(fields.has_default || IsOption<T>::VALUE)...};
+template <typename D, typename Access>
+IB_NOINLINE auto end_fields(Access& access, Slice<const Str> names, const bool* seen, const bool* optional) ->
+    typename D::template Result<>
+{
+    _TRY(access.end());
     for (auto i = usize{0}; i < names.len(); ++i)
     {
         if (!seen[i] && !optional[i])
@@ -366,6 +357,32 @@ auto read_fields(Access& access, bool deny_unknown, Slice<const Str> names, Fiel
     return result::Ok{};
 }
 
+template <typename D, typename Access, typename... T>
+IB_ALWAYS_INLINE auto read_fields(Access& access, bool deny_unknown, Slice<const Str> names, Field<T>... fields) ->
+    typename D::template Result<>
+{
+    bool seen[sizeof...(T) + 1] = {};
+    while (true)
+    {
+        auto idx_res = detail::next_field<D>(access, deny_unknown, names, seen);
+        _TRY(idx_res);
+        const auto idx = idx_res.unwrap_unchecked();
+        if (!idx)
+        {
+            break;
+        }
+
+        // one of them reads the value
+        typename D::template Result<> res = result::Ok{};
+        [[maybe_unused]]
+        auto pos = usize{0};
+        static_cast<void>(((pos++ == *idx && (res = detail::read_field<D>(access, fields.dst), true)) || ...));
+        _TRY(res);
+    }
+    const bool optional[sizeof...(T) + 1] = {(fields.has_default || IsOption<T>::VALUE)...};
+    return detail::end_fields<D>(access, names, seen, optional);
+}
+
 }  // namespace detail
 
 /// reads the fields of a struct:
@@ -374,7 +391,7 @@ auto read_fields(Access& access, bool deny_unknown, Slice<const Str> names, Fiel
 ///   _TRY(serde::deserialize_struct(des, {"Point"}, serde::field("x", res.x), serde::field("y", res.y)));
 ///   return res;
 template <typename D, typename... T>
-auto deserialize_struct(D& des, StructInfo info, Field<T>... fields) -> D::template Result<>
+IB_ALWAYS_INLINE auto deserialize_struct(D& des, StructInfo info, Field<T>... fields) -> D::template Result<>
 {
     const Str names[sizeof...(T) + 1] = {fields.name...};
     const auto all = Slice<const Str>{names, sizeof...(T)};
@@ -576,7 +593,7 @@ struct TupleReader<D, Tuple<T...>> : ReadTuple<D, T...>
 
 /// for the deserializers: the types that are made of others
 template <typename T, typename D>
-auto deserialize_builtin(D& des) -> D::template Result<T>
+IB_ALWAYS_INLINE auto deserialize_builtin(D& des) -> D::template Result<T>
 {
     if constexpr (trait::same_<T, char32_t>)
     {
