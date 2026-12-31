@@ -66,7 +66,7 @@ def main() -> int:
     for path in (fetch("toml-rs", args.toml_rs) / "crates/benchmarks/src").glob("Cargo.*.toml"):
         shutil.copy(path, OUT / f"{path.stem.lower().replace('.', '-')}.toml")
     jobs = {
-        "ib": [args.cxx, "-std=c++26", *flags, f"-I{ROOT / 'src'}", f"-I{ROOT / 'ibx'}", str(HERE / "ib.cpp"), *libs],
+        "ib": [args.cxx, "-std=c++26", *flags, f"-I{ROOT / 'src'}", f"-I{ROOT / 'src/ibx'}", str(HERE / "ib.cpp"), *libs],
         "toml11": [args.cxx, "-std=c++20", *flags, f"-I{toml11 / 'single_include'}", str(HERE / "toml11.cpp")],
         "tomlplusplus": [args.cxx, "-std=c++20", *flags, f"-I{tomlplusplus / 'include'}", str(HERE / "tomlplusplus.cpp")],
     }

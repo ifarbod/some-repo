@@ -18,5 +18,5 @@ Differences are printed but are not a failure: toml11 lets control characters
 in comments pass, for example, and toml++ 3.4.0 does not know TOML 1.1.
 
 `--write` stores what Rust's `toml` does with the documents of toml-test in
-`ibx/toml/external/upstream_test.cpp`. `ibx-test` checks against that, so
+`src/ibx/toml/external/upstream_test.cpp`. `ibx-test` checks against that, so
 neither a test nor CI needs the other libraries.

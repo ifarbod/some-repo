@@ -5,7 +5,7 @@
 
 usage: python tools/toml/diff/diff.py [--mutations 20000] [--seed 1] [--libraries rust,toml11,tomlplusplus] [--write]
 
---write stores what the Rust crates do with the documents of toml-test in ibx/toml/external/upstream_test.cpp
+--write stores what the Rust crates do with the documents of toml-test in src/ibx/toml/external/upstream_test.cpp
 """
 
 import argparse
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 DRIVERS = ROOT / "build" / "toml-compare"
-TESTS = ROOT / "ibx/toml_parser/testdata/toml-test/tests"
+TESTS = ROOT / "src/ibx/toml_parser/testdata/toml-test/tests"
 TOKENS = [b'"', b"'", b'"""', b"'''", b"[", b"]", b"[[", b"]]", b"{", b"}", b"=", b".", b",", b"#", b"\n", b"\r\n", b"\r",
           b"\\", b"\\u00e9", b"\\x4", b"_", b"-", b"+", b"0x", b"e5", b"inf", b"nan", b"1979-05-27", b"07:32", b" ", b"\t",
           b"a.b", b"9223372036854775808", b"\xc3\xa9", b"\x00", b"\x7f", b"\xef\xbb\xbf"]
@@ -151,7 +151,7 @@ def main() -> int:
             results[name] = [r for f in futures for r in f.result()]
 
     if args.write:
-        path = ROOT / "ibx/toml/external/upstream_test.cpp"
+        path = ROOT / "src/ibx/toml/external/upstream_test.cpp"
         path.write_text(expectations(corpus, results["rust"][: len(corpus)]), encoding="utf-8", newline="\n")
         print(f"wrote {path}")
 

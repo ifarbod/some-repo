@@ -1,8 +1,8 @@
 # TOML
 
-`ibx/` holds a TOML 1.1.0 stack that follows the crates of
+`src/ibx/` holds a TOML 1.1.0 stack that follows the crates of
 [toml-rs](https://github.com/toml-rs/toml). Every crate is a directory and a
-namespace: `ibx/toml_writer/` is `ib::toml_writer`.
+namespace: `src/ibx/toml_writer/` is `ib::toml_writer`.
 
 What is ported so far, and where it differs from upstream, is in
 [`TOML_PARITY.md`](TOML_PARITY.md).

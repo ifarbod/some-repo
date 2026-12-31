@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2] / "ibx"
+ROOT = Path(__file__).resolve().parents[2] / "src/ibx"
 
 # (crate, function, directory in the testdata of the crate, suffixes)
 SETS = [

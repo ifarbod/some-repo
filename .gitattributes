@@ -1,7 +1,7 @@
 # the tests have raw strings, which a compiler may take with the line breaks of the file
-ibx/**/*.cpp text eol=lf
-ibx/**/*.hpp text eol=lf
-ibx/**/*.inc text eol=lf
+src/ibx/**/*.cpp text eol=lf
+src/ibx/**/*.hpp text eol=lf
+src/ibx/**/*.inc text eol=lf
 
 # test data is compared byte by byte
-ibx/*/testdata/** -text
+src/ibx/*/testdata/** -text

@@ -244,9 +244,9 @@ target("ibx", function()
     set_kind("static")
     add_deps("ib")
 
-    add_includedirs("ibx", { public = true })
-    add_files("ibx/**.cpp|**_test.cpp|**_bench.cpp")
-    add_headerfiles("ibx/**.hpp", { install = false })
+    add_includedirs("src/ibx", { public = true })
+    add_files("src/ibx/**.cpp|**_test.cpp|**_bench.cpp")
+    add_headerfiles("src/ibx/**.hpp", { install = false })
 
     if has_config("ibx_toml_preserve_order") then
         add_defines("IB_TOML_PRESERVE_ORDER", { public = true })
@@ -277,7 +277,7 @@ target("ibx-test", function()
     end
 
     -- app_test.cpp has the main function of the test runner
-    add_files("ibx/**_test.cpp", "src/ib/test/app_test.cpp")
+    add_files("src/ibx/**_test.cpp", "src/ib/test/app_test.cpp")
 
     add_executable_settings()
 end)
@@ -288,7 +288,7 @@ target("ibx-bench", function()
     set_kind("binary")
     add_deps("ibx")
 
-    add_files("ibx/**_bench.cpp", "tools/bench/main.cpp")
+    add_files("src/ibx/**_bench.cpp", "tools/bench/main.cpp")
 
     add_executable_settings()
 end)

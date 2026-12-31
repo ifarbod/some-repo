@@ -846,8 +846,8 @@ not build `ib-bench`.
 
 ## TOML
 
-`xmake build ibx-bench` builds the suites of `ibx`: `ibx/toml/toml_bench.cpp`
-and `ibx/toml_edit/toml_edit_bench.cpp`. The documents are a manifest, tables of
+`xmake build ibx-bench` builds the suites of `ibx`: `src/ibx/toml/toml_bench.cpp`
+and `src/ibx/toml_edit/toml_edit_bench.cpp`. The documents are a manifest, tables of
 data, comments, and escaped strings, of about 64 bytes, 4 KB and 256 KB. The
 counter `allocs` is how many buffers the containers allocate in one call.
 

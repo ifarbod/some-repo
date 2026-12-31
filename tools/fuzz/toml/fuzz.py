@@ -43,7 +43,7 @@ def main() -> int:
 
     # the benchmarks are not used, and their `cpuid` does not compile with AddressSanitizer on Windows
     skip = {"bench", "posix" if windows else "windows"}
-    sources = [p for d in ("src/ib", "ibx") for p in sorted((ROOT / d).rglob("*.cpp"))
+    sources = [p for d in ("src/ib", "src/ibx") for p in sorted((ROOT / d).rglob("*.cpp"))
                if not p.name.endswith(("_test.cpp", "_bench.cpp")) and p.parent.name not in skip]
     objects = OUT / "obj" / "-".join(args.define or ["default"])
     objects.mkdir(parents=True, exist_ok=True)
@@ -66,7 +66,7 @@ def main() -> int:
     response.write_text("\n".join(f'"{o.as_posix()}"' for o, _ in built), encoding="utf-8")
     seeds = OUT / "seeds"
     seeds.mkdir(exist_ok=True)
-    tests = ROOT / "ibx/toml_parser/testdata/toml-test/tests"
+    tests = ROOT / "src/ibx/toml_parser/testdata/toml-test/tests"
     for path in tests.rglob("*.toml"):
         (seeds / path.relative_to(tests).as_posix().replace("/", "_")).write_bytes(path.read_bytes())
 
