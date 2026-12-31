@@ -259,4 +259,14 @@ IB_TEST(serde_reads_the_closing_bracket)
     }
 }
 
+IB_TEST(exponents)
+{
+    auto des = Deserializer::from_str("[1.2e3,5E-1,-1e+2]");
+    const auto vals = Vec<f64>::deserialize(des).unwrap();
+    ib::assert_eq(vals.len(), 3U);
+    ib::assert_eq(vals[0], 1200.0);
+    ib::assert_eq(vals[1], 0.5);
+    ib::assert_eq(vals[2], -100.0);
+}
+
 }  // namespace ib::serde::json::test

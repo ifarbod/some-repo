@@ -343,7 +343,7 @@ auto Deserializer::next_tok() -> Result<Str>
         for (auto idx = 1U; idx < m_buf.m_len; ++idx)
         {
             const auto c = m_buf[idx];
-            const auto is_num = ('0' <= c && c <= '9') || c == '+' || c == '-' || c == '.';
+            const auto is_num = ('0' <= c && c <= '9') || c == '+' || c == '-' || c == '.' || c == 'e' || c == 'E';
             if (!is_num)
             {
                 return idx;
