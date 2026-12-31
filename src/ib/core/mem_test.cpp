@@ -33,8 +33,12 @@ IB_TEST(layout_for_value)
     ib::assert_eq(Layout::for_value(b).align, alignof(u64));
 
     const auto c = Tuple{0U, 0ULL};
-    ib::assert_eq(Layout::for_value(c).size, sizeof(c));
-    ib::assert_eq(Layout::for_value(c).align, alignof(decltype(c)));
+    ib::assert_eq(Layout::for_value(c).size, sizeof(u64) * 2);
+    ib::assert_eq(Layout::for_value(c).align, alignof(u64));
+    
+    const auto d = RawBuf<u32>{};
+    ib::assert_eq(Layout::for_value(d).size, sizeof(usize) * 2);
+    ib::assert_eq(Layout::for_value(d).align, alignof(usize));
 }
 
 IB_TEST(layout_array)
