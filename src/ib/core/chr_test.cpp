@@ -110,4 +110,17 @@ IB_TEST(decode_utf16)
     ib::assert_eq(decode(u""), chr::INVALID);
 }
 
+IB_TEST(is_printable)
+{
+    for (const auto c : ib::Array{U' ', U'a', U'~', U'\u00E9', U'\u4F60', U'\U0001F600', U'\uFFFD'})
+    {
+        ib::assert_eq(chr::is_printable(c), true);
+    }
+    for (const auto c :
+        ib::Array{U'\0', U'\n', U'\x7F', U'\u00A0', U'\u00AD', U'\u0301', U'\u2028', U'\uE000', U'\U0010FFFF'})
+    {
+        ib::assert_eq(chr::is_printable(c), false);
+    }
+}
+
 }  // namespace ib::chr::test

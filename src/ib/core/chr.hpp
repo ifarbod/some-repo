@@ -36,6 +36,10 @@ auto decode_utf8(Slice<const u8> buf) -> Chars;
 auto encode_utf16(Slice<u16> buf, char32_t ch) -> Slice<u16>;
 auto decode_utf16(Slice<const u16> buf) -> U16Chars;
 
+/// false for what Rust's `{:?}` writes as `\u{..}`: control and combining characters, separators other than a space,
+/// and what is not assigned
+auto is_printable(char32_t ch) -> bool;
+
 constexpr auto is_number(char ch) -> bool
 {
     return '0' <= ch && ch <= '9';
