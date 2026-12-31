@@ -77,6 +77,23 @@ inline auto replace(T& dst, T src) -> T
     return tmp;
 }
 
+/// a type with a `clone`, or that can be copied
+template <typename T>
+concept clone_ = requires(const T& x) { T(x.clone()); } || __is_constructible(T, const T&);
+
+template <typename T>
+constexpr auto clone(const T& x) -> T
+{
+    if constexpr (requires { T(x.clone()); })
+    {
+        return T(x.clone());
+    }
+    else
+    {
+        return T(x);
+    }
+}
+
 template <typename T>
 inline auto take(T& dst) -> T
 {

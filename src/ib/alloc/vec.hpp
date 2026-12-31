@@ -264,7 +264,7 @@ public:
         {
             this->reserve(iter.len());
         }
-        iter.for_each([&](T val) { this->push(mem::move(val)); });
+        static_cast<decltype(iter)&&>(iter).for_each([&](T val) { this->push(mem::move(val)); });
     }
 
     void extend_with(usize cnt, const T& value)

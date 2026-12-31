@@ -13,6 +13,7 @@
 #include "ib/core/tuple.hpp"
 
 #ifndef __CUDACC__
+#include "ib/core/array.hpp"
 #include "ib/core/flt.hpp"
 #include "ib/core/fmt.hpp"
 #include "ib/core/hash.hpp"

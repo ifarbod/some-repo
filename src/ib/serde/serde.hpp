@@ -123,9 +123,6 @@ constexpr auto int_name() -> Str
     }
 }
 
-template <typename T, usize N>
-struct FixedArray;
-
 namespace detail
 {
 
@@ -196,8 +193,40 @@ struct IsArray : trait::const_t<false>
 template <typename T, usize N>
 struct IsArray<T[N]> : trait::const_t<true>
 {
-    using Fixed = FixedArray<T, N>;
+    using Fixed = Array<T, N>;
     static constexpr usize LEN = N;
+};
+
+template <typename T>
+struct ArrayReader : trait::const_t<false>
+{
+};
+
+template <typename T, usize N>
+struct ArrayReader<Array<T, N>> : trait::const_t<true>
+{
+    template <typename D>
+    static auto read(D& des) -> D::template Result<Array<T, N>>
+    {
+        auto res = array::detail::Partial<T, N>{};
+        auto seq_res = des.deserialize_seq();
+        _TRY(seq_res);
+        auto seq = seq_res.unwrap_unchecked();
+        while (res.len() < N)
+        {
+            auto item_res = seq.template next<T>();
+            _TRY(item_res);
+            auto item = item_res.unwrap_unchecked();
+            if (!item)
+            {
+                return D::custom_error(
+                    serde::invalid_length(res.len(), string::format("an array of length {}", N).as_str()).as_str());
+            }
+            res.push(mem::move(item->val));
+        }
+        _TRY(seq.end());
+        return res.finish();
+    }
 };
 
 }  // namespace detail
@@ -214,38 +243,6 @@ template <typename T>
 struct Element
 {
     T val;
-};
-
-/// a `T[N]` that a function can return
-template <typename T, usize N>
-struct FixedArray
-{
-    T items[N]{};
-
-public:
-    // trait: serde::Deserialize
-    template <typename D>
-    static auto deserialize(D& des) -> D::template Result<FixedArray>
-    {
-        auto res = FixedArray{};
-        auto seq_res = des.deserialize_seq();
-        _TRY(seq_res);
-        auto seq = seq_res.unwrap_unchecked();
-        for (auto i = usize{0}; i < N; ++i)
-        {
-            auto item_res = seq.template next<T>();
-            _TRY(item_res);
-            auto item = item_res.unwrap_unchecked();
-            if (!item)
-            {
-                return D::custom_error(
-                    serde::invalid_length(i, string::format("an array of length {}", N).as_str()).as_str());
-            }
-            res.items[i] = mem::move(item->val);
-        }
-        _TRY(seq.end());
-        return res;
-    }
 };
 
 /// a field of a struct, and where its value goes
@@ -287,7 +284,7 @@ auto read_field(Access& access, T& dst) -> typename D::template Result<>
         auto val = res.unwrap_unchecked();
         for (auto i = usize{0}; i < IsArray<T>::LEN; ++i)
         {
-            dst[i] = mem::move(val.items[i]);
+            dst[i] = mem::move(val[i]);
         }
     }
     else
@@ -489,10 +486,6 @@ void serialize_builtin(S& ser, const T& val)
         auto seq = ser.serialize_seq();
         val.for_each([&](const auto& x) { seq.serialize_element(x); });
     }
-    else if constexpr (requires { val.items; })
-    {
-        Slice{val.items}.serialize(ser);
-    }
     else
     {
         static_assert(false, "serde: the type is not serializable");
@@ -614,6 +607,10 @@ auto deserialize_builtin(D& des) -> D::template Result<T>
     else if constexpr (IsTuple<T>::VALUE)
     {
         return TupleReader<D, T>::read(des);
+    }
+    else if constexpr (ArrayReader<T>::VALUE)
+    {
+        return ArrayReader<T>::read(des);
     }
     else
     {
