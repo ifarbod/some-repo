@@ -30,7 +30,7 @@ def main() -> int:
     args = parser.parse_args()
 
     windows = os.name == "nt"
-    flags = ["-std=c++26", "-O1", "-g", "-Isrc", "-Iibx", "-DNOMINMAX", "-fno-omit-frame-pointer"]
+    flags = ["-std=c++26", "-O1", "-g", "-Isrc", "-Isrc/ibx", "-DNOMINMAX", "-fno-omit-frame-pointer"]
     flags += [f"-D{name}" for name in args.define]
     flags += ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined"]
     link = []
