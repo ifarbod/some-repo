@@ -906,3 +906,48 @@ upstream's own benchmarks.
 
 The numbers are from one machine and one day. With Linux, another allocator or
 another compiler they will differ.
+
+## JSON5
+
+[`tools/bench/json5`](../tools/bench/json5/README.md) runs the same operations with
+`ib::json5` and Rust's `json5` 1.3.9, and with `serde_json` 1.0.158 where the
+document is JSON:
+
+| Operation | What is timed |
+| --- | --- |
+| `parse` | text to any value, with the keys in their order, and freeing it |
+| `skip` | checking the syntax of the text |
+| `serialize` | any value to text |
+| `de`, `ser` | text to structs, and back |
+
+`config` has comments, keys without quotes and hexadecimal numbers, `data` is JSON,
+and `chromium` is the document of 180 KB in the tests of the crate.
+
+Measured on 2026-12-31 on the machine and with the compilers of the TOML table
+above. A cell is the median of three runs, and half of their spread.
+
+| Operation | ib | json5 | serde_json |
+| --- | --- | --- | --- |
+| parse config-64 | 1.8 us (±1%) | 989.3 ns (±1%) |  |
+| parse config-4k | 105.5 us (±1%) | 60.7 us (±0%) |  |
+| parse config-256k | 7.06 ms (±2%) | 3.93 ms (±1%) |  |
+| parse chromium | 2.22 ms (±2%) | 1.27 ms (±2%) |  |
+| parse data-4k | 134.8 us (±2%) | 62.9 us (±1%) | 39.1 us (±2%) |
+| parse data-256k | 9.25 ms (±0%) | 3.93 ms (±2%) | 2.46 ms (±2%) |
+| parse comments-256k | 1.36 ms (±0%) | 756.2 us (±0%) |  |
+| parse escapes-256k | 3.94 ms (±0%) | 7.98 ms (±4%) | 1.18 ms (±3%) |
+| skip config-256k | 1.52 ms (±0%) | 1.84 ms (±1%) |  |
+| skip data-256k | 1.54 ms (±2%) | 1.70 ms (±2%) | 268.5 us (±5%) |
+| serialize config-256k | 1.52 ms (±1%) | 2.81 ms (±2%) |  |
+| serialize chromium | 564.2 us (±1%) | 1.03 ms (±1%) |  |
+| serialize data-256k | 1.94 ms (±5%) | 3.45 ms (±0%) | 938.4 us (±0%) |
+| serialize escapes-256k | 1.25 ms (±8%) | 2.45 ms (±2%) | 284.3 us (±10%) |
+| de data-256k | 3.09 ms (±2%) | 2.44 ms (±0%) | 1.27 ms (±4%) |
+| ser data-256k | 1.76 ms (±1%) | 3.55 ms (±1%) | 854.8 us (±7%) |
+
+- Writing takes about half as long as with the crate.
+- The parser itself is a little faster than the crate's, as `skip` shows, but
+  `parse` takes 1.8 to 2.4 times as long. `skip` is a fifth of it: the rest is
+  building `serde::Content`, which is large and has a place for every kind of
+  value, and freeing it.
+- Structs take 1.3 times as long to read as with the crate.

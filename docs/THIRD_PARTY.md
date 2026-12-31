@@ -1,14 +1,17 @@
 # Third-party code and notices
 
 `ib` is proprietary. Two outside projects inform the benchmarking work, and one
-of them contributes code. The TOML crates in `src/ibx/` are a port of a third one. This file records where that code came from, under
-which license it is used, and what was changed.
+of them contributes code. The TOML crates and the JSON5 library in `src/ibx/` are
+ports of two more. This file records where that code came from, under which
+license it is used, and what was changed.
 
 | Project | Source | Pinned commit | License | Use in `ib` |
 | --- | --- | --- | --- | --- |
 | Google Benchmark | <https://github.com/google/benchmark> | `a6b4a9f00b36c19af9997d68a1cf6e0b5b3d032c` (`v1.10.0`, 2026-10-14) | Apache-2.0 | Ported into `ib::bench` |
 | EASTL | <https://github.com/electronicarts/EASTL> | `e323f67e5d93fdadcd44f7998069d804697b1945` | BSD-3-Clause | Reference for how benchmark suites are organized; no code copied |
 | toml-rs | <https://github.com/toml-rs/toml> | `4e78d0dd506df435fd16f08224f5d4d746c79b25` (`v0.25.22`, 2026-12-16) | MIT OR Apache-2.0 | Ported into `src/ibx/` |
+| json5-rs | <https://github.com/callum-oakley/json5-rs> | `7622a2bc3ccaf930f2b7281276000bdec1eec5b2` (`1.3.9`) | MIT | Ported into `src/ibx/json5` |
+| json5-tests | <https://github.com/json5/json5-tests> | `ceb24d4080137d70833f86c25659c1331b80a387` | MIT | Test documents in `src/ibx/json5/testdata/json5-tests` |
 
 No project is tracked at its moving branch. Updating a pin is a deliberate
 change to this file.
@@ -168,6 +171,33 @@ have files of upstream's tests as they are: snapshots and fixtures.
 
 The documents of the TOML test suite, from the crate `toml-test-data` 2.14.1.
 They are compiled into `ibx-test`, not into `ibx`.
+
+## json5-rs
+
+- Copyright: "Copyright (c) 2025 Callum Oakley"
+- License: MIT, and only that. The text is in
+  [`LICENSES/MIT.txt`](../LICENSES/MIT.txt), with the copyright line above.
+
+The crate and its tests are rewritten against `ib`. A ported file has the
+copyright line and the license of upstream, and says that it was modified. Files
+without an upstream counterpart keep the `LicenseRef-Proprietary` header.
+[`JSON5_PARITY.md`](JSON5_PARITY.md) has the file map.
+
+`src/ibx/json5/external/upstream_test.cpp` is output of the crate.
+
+`src/ibx/json5/testdata/chromium_example.json5` is a file that upstream's tests
+took from Chromium: "Copyright 2015 The Chromium Authors", BSD-3-Clause. The text
+is next to it, in
+[`chromium_example.LICENSE`](../src/ibx/json5/testdata/chromium_example.LICENSE).
+
+## json5-tests
+
+- Copyright: "Copyright (c) 2012-2016 Aseem Kishore, and others"
+- License: MIT. The text is next to the files, in
+  [`src/ibx/json5/testdata/json5-tests/LICENSE.md`](../src/ibx/json5/testdata/json5-tests/LICENSE.md).
+
+The official test suite of JSON5. The test documents are compiled into
+`ibx-test`, not into `ibx`.
 
 ## toml11
 

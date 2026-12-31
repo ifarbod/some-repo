@@ -7,12 +7,14 @@
 | Path | What it has |
 | --- | --- |
 | `src/ib/` | The library `ib`: `core`, `alloc`, `collections`, `serde`, `io`, `sync`, ... |
-| `src/ibx/` | The library `ibx`: the TOML crates, see [`docs/TOML.md`](docs/TOML.md) |
+| `src/ibx/` | The library `ibx`: the TOML crates, see [`docs/TOML.md`](docs/TOML.md), and JSON5, see [`docs/JSON5.md`](docs/JSON5.md) |
+| `examples/` | Small programs that use the public headers: `xmake build -g examples` |
 | `tools/` | Generators, comparisons with upstream, fuzz targets and benchmark drivers |
 | `bench/` | Benchmark baselines |
 | `docs/` | Documentation, and where ported code came from: [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md) |
 
-`src/` and `src/ibx/` are include directories: `"ib/core.hpp"`, `"toml.hpp"`, `"toml/de.hpp"`.
+`src/` and `src/ibx/` are include directories: `"ib/core.hpp"`, `"toml.hpp"`, `"toml/de.hpp"`,
+`"json5.hpp"`.
 
 ## Rules
 
