@@ -142,6 +142,12 @@ IB_TEST(access)
     ib::assert_eq(t, Tuple{5, 6.0, Str{"abc"}});
 }
 
+template <typename T>
+concept has_size = requires { tuple_size<T>::value; };
+
+static_assert(has_size<const Tuple<i32>&>);
+static_assert(!has_size<i32> && !has_size<const i32> && !has_size<const i32&>);
+
 IB_TEST(more_than_16)
 {
     const auto t = Tuple{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17};

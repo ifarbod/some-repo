@@ -169,6 +169,8 @@ concept tuple_ = detail::IS_TUPLE<T>;
 
 // MARK: traits
 
+// incomplete for all other types, also if they are const: with `using namespace ib` in the global namespace, GCC finds
+// this one when it looks for `std::tuple_size`, for the structured bindings of any type
 template <typename T>
 struct tuple_size;
 
@@ -179,16 +181,19 @@ struct tuple_size<Tuple<T...>>
 };
 
 template <typename T>
+    requires requires { tuple_size<T>::value; }
 struct tuple_size<const T> : tuple_size<T>
 {
 };
 
 template <typename T>
+    requires requires { tuple_size<T>::value; }
 struct tuple_size<T&> : tuple_size<T>
 {
 };
 
 template <typename T>
+    requires requires { tuple_size<T>::value; }
 struct tuple_size<T&&> : tuple_size<T>
 {
 };
