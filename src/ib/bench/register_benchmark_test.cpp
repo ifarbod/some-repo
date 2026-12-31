@@ -61,10 +61,8 @@ static void bm_extra_args(State& st, Str label)
 static void register_from_function(Registry& reg)
 {
     const Tuple<Str, Str> cases[] = {{"test1", "One"}, {"test2", "Two"}, {"test3", "Three"}};
-    for (const auto& name_label : cases)
+    for (const auto& [name, label] : cases)
     {
-        const auto& name = name_label.get<0>();
-        const auto& label = name_label.get<1>();
         reg.add(name, &bm_extra_args, label);
     }
 }

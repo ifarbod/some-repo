@@ -223,9 +223,7 @@ private:
     {
         s = s.trim_start_matches('-');
 
-        const auto a_b = s.split_once('=').unwrap_or({s, {}});
-        const auto a = a_b.get<0>();
-        const auto b = a_b.get<1>();
+        const auto [a, b] = s.split_once('=').unwrap_or({s, {}});
         return {a, b};
     }
 
@@ -243,9 +241,7 @@ private:
 
     auto parse_opt(Str s) -> Item*
     {
-        const auto key_val = parse_kv(s);
-        const auto key = key_val.get<0>();
-        const auto val = key_val.get<1>();
+        const auto [key, val] = parse_kv(s);
         if (auto item = this->find_item(key))
         {
             item->push_val(val);

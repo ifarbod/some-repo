@@ -270,17 +270,13 @@ IB_TEST(split_once)
 {
     const auto s = Str{"a,b;c"};
     {
-        const auto a_b = s.split_once(',').unwrap_or({{}, {}});
-        const auto a = a_b.get<0>();
-        const auto b = a_b.get<1>();
+        const auto [a, b] = s.split_once(',').unwrap_or({{}, {}});
         ib::assert_eq(a, "a");
         ib::assert_eq(b, "b;c");
     }
 
     {
-        const auto a_b = s.split_once(';').unwrap_or({{}, {}});
-        const auto a = a_b.get<0>();
-        const auto b = a_b.get<1>();
+        const auto [a, b] = s.split_once(';').unwrap_or({{}, {}});
         ib::assert_eq(a, "a,b");
         ib::assert_eq(b, "c");
     }

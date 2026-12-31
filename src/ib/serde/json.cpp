@@ -311,9 +311,7 @@ auto Deserializer::next_tok() -> Result<Str>
         {
             return Error::UnexpectedEof;
         }
-        const auto a_b = m_buf.split_at(n);
-        const auto a = a_b.get<0>();
-        const auto b = a_b.get<1>();
+        const auto [a, b] = m_buf.split_at(n);
         m_buf = b;
         return a;
     };

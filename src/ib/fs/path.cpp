@@ -34,9 +34,7 @@ public:
             return {};
         }
 
-        const auto a_b = m_str.split_once(is_path_delim).unwrap_or({m_str, {}});
-        const auto a = a_b.get<0>();
-        const auto b = a_b.get<1>();
+        const auto [a, b] = m_str.split_once(is_path_delim).unwrap_or({m_str, {}});
         m_str = b;
         return a.is_empty() ? Str{"/"} : a;
     }
@@ -54,9 +52,7 @@ public:
             return Str{"/"};
         }
 
-        const auto a_b = m_str.rsplit_once(is_path_delim).unwrap_or({{}, m_str});
-        const auto a = a_b.get<0>();
-        const auto b = a_b.get<1>();
+        const auto [a, b] = m_str.rsplit_once(is_path_delim).unwrap_or({{}, m_str});
         m_str = a.is_empty() ? Str{"/"} : a;
         return b;
     }

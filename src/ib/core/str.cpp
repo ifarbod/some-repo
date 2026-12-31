@@ -306,9 +306,7 @@ struct FromStr<T>
         }
 
         const auto radix = r.next_radix();
-        const auto uval_cnt = r.next_uint<u64>(radix);
-        const auto uval = uval_cnt.get<0>();
-        const auto cnt = uval_cnt.get<1>();
+        const auto [uval, cnt] = r.next_uint<u64>(radix);
         if (cnt == 0)
         {
             return {};
@@ -340,9 +338,7 @@ struct FromStr<T>
         auto r = NumReader{s.ptr(), s.ptr() + s.len()};
         const auto sign = r.next_sign();
         const auto radix = r.next_radix();
-        const auto uval_cnt = r.next_uint<u64>(radix);
-        const auto uval = uval_cnt.get<0>();
-        const auto cnt = uval_cnt.get<1>();
+        const auto [uval, cnt] = r.next_uint<u64>(radix);
         if (cnt == 0 || !r.is_empty())
         {
             return {};

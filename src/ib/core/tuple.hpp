@@ -14,9 +14,8 @@
 /// ones of empty types take no space. they are accessed with `t.get<0>()` or `get<0>(t)`, or by their type with
 /// `get<T>(t)`. the approach is the one of libCat, EASTL and Ladybird's AK.
 ///
-/// structured bindings are not supported: for a class with its members in several bases, they need specializations of
-/// `std::tuple_size` and `std::tuple_element`. these are declared in <utility>, and the library uses no header of the
-/// standard library. use `apply`, `tie` or `get`.
+/// `const auto [a, b] = t` works too: for that `std::tuple_size` and `std::tuple_element` are specialized at the end of
+/// this file, without a header of the standard library.
 namespace ib::tuple
 {
 
@@ -671,3 +670,51 @@ using tuple::tuple_element_t;
 using tuple::tuple_size;
 using tuple::tuple_size_v;
 }  // namespace ib
+
+// MARK: structured bindings
+
+// the language looks for these two templates in `std`. they are only declared here, so that <utility> is not needed,
+// and a file can still include it. libc++ has them in an inline namespace, which is only known after one of its
+// headers: with libc++, include the headers of the standard library first
+#if defined(_LIBCPP_BEGIN_NAMESPACE_STD)
+_LIBCPP_BEGIN_NAMESPACE_STD
+#else
+namespace std
+{
+#endif
+
+template <typename T>
+struct tuple_size;
+
+template <usize I, typename T>
+struct tuple_element;
+
+template <typename... T>
+struct tuple_size<ib::tuple::Tuple<T...>>
+{
+    static constexpr usize value = sizeof...(T);
+};
+
+template <typename... T>
+struct tuple_size<const ib::tuple::Tuple<T...>>
+{
+    static constexpr usize value = sizeof...(T);
+};
+
+template <usize I, typename... T>
+struct tuple_element<I, ib::tuple::Tuple<T...>>
+{
+    using type = ib::tuple::tuple_element_t<I, ib::tuple::Tuple<T...>>;
+};
+
+template <usize I, typename... T>
+struct tuple_element<I, const ib::tuple::Tuple<T...>>
+{
+    using type = ib::tuple::tuple_element_t<I, const ib::tuple::Tuple<T...>>;
+};
+
+#if defined(_LIBCPP_BEGIN_NAMESPACE_STD)
+_LIBCPP_END_NAMESPACE_STD
+#else
+}  // namespace std
+#endif

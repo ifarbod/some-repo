@@ -179,9 +179,7 @@ auto find_cpuinfo_value(Str text, Str key) -> Option<Str>
 {
     while (!text.is_empty())
     {
-        const auto line_rest = text.split_once('\n').unwrap_or({text, Str{}});
-        const auto line = line_rest.get<0>();
-        const auto rest = line_rest.get<1>();
+        const auto [line, rest] = text.split_once('\n').unwrap_or({text, Str{}});
         text = rest;
 
         if (!starts_with_ignoring_case(line, key))

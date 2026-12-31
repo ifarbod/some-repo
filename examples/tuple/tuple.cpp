@@ -45,7 +45,11 @@ static void unpack()
     io::println("the area of {}x{}: {}", rect.width, rect.height, area);
     ib::assert_eq(area, rect.width * rect.height);
 
-    // several variables at once
+    // or variables
+    const auto [width, height] = Tuple{3, 4};
+    ib::assert_eq(width * height, area);
+
+    // variables that are there already
     auto a = 1;
     auto b = 2;
     tie(a, b) = Tuple{b, a};

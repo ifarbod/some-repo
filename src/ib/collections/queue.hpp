@@ -133,9 +133,7 @@ public:
         {
             return;
         }
-        auto s1_s2 = this->as_mut_slices();
-        auto s1 = s1_s2.template get<0>();
-        auto s2 = s1_s2.template get<1>();
+        auto [s1, s2] = this->as_mut_slices();
         ptr::drop_in_place(s1.m_ptr, s1.m_len);
         ptr::drop_in_place(s2.m_ptr, s2.m_len);
         m_len = 0;
@@ -200,9 +198,7 @@ public:
     using Iter = queue::Iter<const T>;
     auto iter() const -> Iter
     {
-        const auto s1_s2 = this->as_slices();
-        const auto s1 = s1_s2.template get<0>();
-        const auto s2 = s1_s2.template get<1>();
+        const auto [s1, s2] = this->as_slices();
         return Iter{{}, s1.iter(), s2.iter()};
     }
 

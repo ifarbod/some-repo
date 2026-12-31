@@ -297,6 +297,50 @@ IB_TEST(for_each)
     ib::assert_(get<0>(t).is_empty(), "it was moved");
 }
 
+IB_TEST(tuple_struct)
+{
+    const auto t = Tuple{1, 2.0};
+    auto [a, b] = t;
+    ib::assert_eq(a, 1);
+    ib::assert_eq(b, 2.0);
+}
+
+IB_TEST(bindings)
+{
+    // a copy, or the elements themselves
+    auto t = Tuple{1, String::from("a"), Empty{}};
+    {
+        auto& [x, name, empty] = t;
+        x = 5;
+        name.push_str("b");
+        static_assert(trait::same_<decltype(x), i32> && trait::same_<decltype(empty), Empty>);
+    }
+    ib::assert_eq(get<0>(t), 5);
+    ib::assert_eq(get<1>(t), "ab");
+    {
+        const auto& [x, name, empty] = t;
+        ib::assert_eq(&name, &get<1>(t));
+        static_assert(trait::same_<decltype(x), const i32> && trait::same_<decltype(empty), const Empty>);
+    }
+
+    // what can only be moved
+    auto [ptr, n] = Tuple{Box<i32>::new_(3), 4};
+    ib::assert_eq(*ptr + n, 7);
+
+    // a reference stays one, also if the tuple is const
+    auto target = 1;
+    const auto [ref, val] = Tuple<i32&, i32>{target, 2};
+    ref = val;
+    ib::assert_eq(target, 2);
+
+    auto sum = 0;
+    for (const auto& [x, y] : Array{Tuple{1, 2}, Tuple{3, 4}})
+    {
+        sum += x * y;
+    }
+    ib::assert_eq(sum, 14);
+}
+
 IB_TEST(compare)
 {
     ib::assert_ne(Tuple{1, 2}, Tuple{1, 3});

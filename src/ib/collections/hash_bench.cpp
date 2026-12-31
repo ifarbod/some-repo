@@ -217,7 +217,8 @@ static void hash_map_iterate(State& state)
         auto it = map.iter();
         while (const auto entry = it.next())
         {
-            sum += entry->get<1>();
+            const auto& [key, val] = *entry;
+            sum += val;
         }
         bench::do_not_optimize(sum);
     }
