@@ -69,9 +69,10 @@ public:
         {
             return {};
         }
+        // only with `__int128`. the shift is 64, a constant would be a warning without it
         if constexpr (sizeof(T) > 8)
         {
-            return serde::Int{serde::u128{abs.hi} << 64 | abs.lo, this->is_neg()}.template to<T>();
+            return serde::Int{serde::u128{abs.hi} << (sizeof(T) * 4) | abs.lo, this->is_neg()}.template to<T>();
         }
         else
         {

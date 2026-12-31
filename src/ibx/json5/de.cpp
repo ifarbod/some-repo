@@ -51,11 +51,13 @@ auto Wide::push_digit(u32 radix, u32 digit) -> bool
 template <trait::flt_ T>
 auto Wide::to_flt() const -> T
 {
-    if (hi == 0)
+    if ((hi | lo) == 0)
     {
-        return T(lo);
+        return T(0);
     }
-    // the upper 64 bits, the lowest one says whether there is anything below: it is rounded only once then
+    // rounded here, to the bits that a float has: the conversion of 64 bits to a `f32` rounds twice on some machines
+    constexpr auto DROP = sizeof(T) == 4 ? 64 - 24 : 64 - 53;
+    constexpr auto HALF = u64{1} << (DROP - 1);
     auto upper = hi;
     auto rest = lo;
     auto exp = 64;
@@ -64,10 +66,21 @@ auto Wide::to_flt() const -> T
         upper = upper << 1 | rest >> 63;
         rest <<= 1;
     }
-    auto res = T(upper | (rest != 0 ? 1U : 0U));
-    for (; exp > 0; --exp)
+    const auto below = upper & (2 * HALF - 1);
+    auto mant = upper >> DROP;
+    if (below > HALF || (below == HALF && (rest != 0 || mant % 2 != 0)))
+    {
+        mant += 1;
+    }
+
+    auto res = T(mant);
+    for (exp += DROP; exp > 0; --exp)
     {
         res *= T(2);
+    }
+    for (; exp < 0; ++exp)
+    {
+        res /= T(2);
     }
     return res;
 }

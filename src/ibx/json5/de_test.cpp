@@ -172,6 +172,11 @@ IB_TEST(parse_wide_number_to_float)
     ib::assert_eq(parse<f64>("-0x20000000000003000000000000000"), -0x1.0000000000002p113);
     ib::assert_eq(parse<f32>("0x10000010000000000000000000"), 0x1p100F);
     ib::assert_eq(parse<f32>("0x10000010000000000000000001"), 0x1.000002p100F);
+    ib::assert_eq(parse<f32>("0x1000001000000001"), 0x1.000002p60F);
+    ib::assert_eq(parse<f32>("0x1000001000000000"), 0x1p60F);
+    ib::assert_eq(parse<f32>("0x1000003000000000"), 0x1.000004p60F);
+    ib::assert_eq(parse<f64>("0xffffffffffffffff"), 0x1p64);
+    ib::assert_eq(parse<f64>("0x1"), 1.0);
 }
 
 IB_TEST(parse_invalid_number)
