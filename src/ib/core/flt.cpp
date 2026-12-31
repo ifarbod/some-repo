@@ -154,7 +154,8 @@ auto schubfach(u64 c, i32 q, bool is_lower_closer) -> Decimal
     }
 
     const auto mid = 4 * s + 2;
-    const auto round_up = vb > mid || (vb == mid && (s & 1) != 0);
+    // a tie is rounded up like in Rust, and not to the even digit
+    const auto round_up = vb >= mid;
     return {s + (round_up ? 1 : 0), k};
 }
 

@@ -18,7 +18,8 @@ struct Decimal
     i32 m_exp;
 };
 
-/// the shortest decimal that parses back to `val`, and the closest one to `val` among those.
+/// the shortest decimal that parses back to `val`, and the closest one to `val` among those, or the larger one if there
+/// are two.
 /// the sign is ignored, `val` has to be finite
 template <trait::flt_ T>
 auto to_shortest(T val) -> Decimal;

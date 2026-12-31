@@ -133,6 +133,10 @@ IB_TEST(shortest_f32)
 {
     ib::assert_eq(Shortest{0.1F}.as_str(), "0.1");
     ib::assert_eq(Shortest{16777216.0F}.as_str(), "16777216");
+    // halfway between two decimals of this length: up, as in Rust
+    ib::assert_eq(Shortest{1068130.25F}.as_str(), "1068130.3");
+    ib::assert_eq(Shortest{-3101244.25F}.as_str(), "-3101244.3");
+    ib::assert_eq(Shortest{1300552114805835.25}.as_str(), "1300552114805835.3");
     ib::assert_eq(Shortest{3.4028235e38F}.as_str(), "340282350000000000000000000000000000000");
 }
 
