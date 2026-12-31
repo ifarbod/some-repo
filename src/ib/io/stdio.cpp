@@ -35,7 +35,9 @@ public:
             return m_inn.write_str(s);
         }
 
-        const auto [a, b] = s.split_at(*p + 1);
+        const auto a_b = s.split_at(*p + 1);
+        const auto a = a_b.get<0>();
+        const auto b = a_b.get<1>();
         _TRY(m_inn.write_str(a));
         _TRY(m_inn.flush());
         _TRY(m_inn.write_str(b));

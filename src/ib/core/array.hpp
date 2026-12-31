@@ -43,27 +43,6 @@ struct Storage<T, 0>
     };
 };
 
-template <typename F, usize... I>
-constexpr auto with_indices(F&& f, trait::Type<Ints<usize, I...>>) -> decltype(auto)
-{
-    return f.template operator()<I...>();
-}
-
-#if COMPILER(GCC) && !COMPILER(CLANG)
-template <usize N>
-using Indices = Ints<usize, __integer_pack(N)...>;
-#else
-template <usize N>
-using Indices = __make_integer_seq<Ints, usize, N>;
-#endif
-
-/// calls `f.template operator()<0, 1, .., N - 1>()`
-template <usize N, typename F>
-constexpr auto with_indices(F&& f) -> decltype(auto)
-{
-    return detail::with_indices(f, trait::Type<Indices<N>>{});
-}
-
 /// an array that is filled one element after another, and that may stay incomplete
 template <typename T, usize N>
 struct Partial
@@ -108,7 +87,7 @@ public:
         }
         else
         {
-            return detail::with_indices<N>([&]<usize... I>() { return Array<T, N>{{mem::move(m_buf[I])...}}; });
+            return ops::with_indices<N>([&]<usize... I>() { return Array<T, N>{{mem::move(m_buf[I])...}}; });
         }
     }
 };
@@ -170,7 +149,7 @@ public:
     /// the elements are `f(0)`, `f(1)`, ..
     static constexpr auto from_fn(auto&& f) -> Array
     {
-        return detail::with_indices<N>([&]<usize... I>() { return Array{{f(I)...}}; });
+        return ops::with_indices<N>([&]<usize... I>() { return Array{{f(I)...}}; });
     }
 
     /// every element is a clone of `val`
@@ -666,20 +645,7 @@ private:
         return {reinterpret_cast<Array<T, M>*>(p), N / M};
     }
 
-    static constexpr void swap_at(T* a, T* b)
-    {
-        // `mem::swap` is not constexpr
-        if consteval
-        {
-            auto tmp = static_cast<T&&>(*a);
-            *a = static_cast<T&&>(*b);
-            *b = static_cast<T&&>(tmp);
-        }
-        else
-        {
-            mem::swap(*a, *b);
-        }
-    }
+    static constexpr void swap_at(T* a, T* b) { mem::swap(*a, *b); }
 
     constexpr void reverse_range(usize start, usize end)
     {
@@ -735,6 +701,15 @@ public:
         }
     }
 };
+
+/// an array of the elements of a tuple, which all have the same type
+template <typename T, typename... U>
+constexpr auto from_tuple(Tuple<T, U...> val) -> Array<T, 1 + sizeof...(U)>
+{
+    static_assert((trait::same_<T, U> && ...), "array::from_tuple: the elements have different types");
+    return ops::with_indices<1 + sizeof...(U)>(
+        [&]<usize... I>() { return Array<T, 1 + sizeof...(U)>{{mem::move(val).template get<I>()...}}; });
+}
 
 /// an array of `f(0)`, `f(1)`, ..
 template <usize N, typename F>

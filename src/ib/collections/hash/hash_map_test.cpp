@@ -91,7 +91,8 @@ IB_TEST(map_iter)
     t.iter().for_each(
         [&](Tuple<const u32&, const u32&> kv)
         {
-            const auto& [k, v] = kv;
+            const auto& k = kv.get<0>();
+            const auto& v = kv.get<1>();
             ib::assert_eq(t.get(k), Option{v});
             key_sum += k;
             cnt += 1;
@@ -109,7 +110,8 @@ IB_TEST(map_iter)
     t.iter().for_each(
         [&](Tuple<const u32&, const u32&> kv)
         {
-            const auto& [k, v] = kv;
+            const auto& k = kv.get<0>();
+            const auto& v = kv.get<1>();
             ib::assert_eq(k % 2, 1U);
             ib::assert_eq(t.get(k), Option{v});
             cnt += 1;
@@ -130,7 +132,8 @@ IB_TEST(map_iter_mut)
     t.iter_mut().for_each(
         [](Tuple<const u32&, u32&> kv)
         {
-            auto& [k, v] = kv;
+            auto& k = kv.get<0>();
+            auto& v = kv.get<1>();
             v = k * 10;
         });
 
@@ -143,7 +146,8 @@ IB_TEST(map_iter_mut)
     t.iter_mut().for_each(
         [](Tuple<const u32&, u32&> kv)
         {
-            auto& [k, v] = kv;
+            auto& k = kv.get<0>();
+            auto& v = kv.get<1>();
             if (k % 2 == 0)
             {
                 v += 1;
@@ -164,12 +168,7 @@ IB_TEST(map_iter_mut_string)
         t.insert(i, String::from("v"));
     }
 
-    t.iter_mut().for_each(
-        [](Tuple<const u32&, String&> kv)
-        {
-            auto& [k, v] = kv;
-            v.push_str("!");
-        });
+    t.iter_mut().for_each([](Tuple<const u32&, String&> kv) { kv.get<1>().push_str("!"); });
 
     for (auto i = 0U; i < 10U; ++i)
     {

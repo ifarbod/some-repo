@@ -29,9 +29,9 @@ auto InlineTable::Iter::next() -> Option<Tuple<Str, const Value&>>
 {
     while (auto entry = m_inn.next())
     {
-        if (const auto val = entry->m_1.as_value())
+        if (const auto val = entry->get<1>().as_value())
         {
-            return Tuple<Str, const Value&>{entry->m_0.get(), *val};
+            return Tuple<Str, const Value&>{entry->get<0>().get(), *val};
         }
     }
     return {};
@@ -42,9 +42,9 @@ auto InlineTable::IterMut::next() -> Option<Tuple<KeyMut, Value&>>
     while (auto entry = m_items.get_index_mut(m_idx))
     {
         ++m_idx;
-        if (auto val = entry->m_1.as_value_mut())
+        if (auto val = entry->get<1>().as_value_mut())
         {
-            return Tuple<KeyMut, Value&>{KeyMut{entry->m_0}, *val};
+            return Tuple<KeyMut, Value&>{KeyMut{entry->get<0>()}, *val};
         }
     }
     return {};
@@ -90,7 +90,7 @@ void InlineTable::sort_values()
     m_items.iter_mut().for_each(
         [&](auto& entry)
         {
-            if (auto table = entry.m_1.as_inline_table_mut(); table && table->is_dotted())
+            if (auto table = entry.template get<1>().as_inline_table_mut(); table && table->is_dotted())
             {
                 table->sort_values();
             }
@@ -100,7 +100,7 @@ void InlineTable::sort_values()
 auto InlineTable::key(Str key) const -> Option<const Key&>
 {
     const auto entry = m_items.get_key_value(key);
-    return entry ? Option<const Key&>{entry->m_0} : Option<const Key&>{};
+    return entry ? Option<const Key&>{entry->get<0>()} : Option<const Key&>{};
 }
 
 auto InlineTable::key_mut(Str key) -> Option<KeyMut>
@@ -202,8 +202,8 @@ auto InlineTable::insert(Str key, Value val) -> Option<Value>
 {
     if (auto entry = detail::get_key_value_raw(m_items, key))
     {
-        entry->m_0.fmt();
-        auto old = mem::replace(entry->m_1, Item{mem::move(val)});
+        entry->get<0>().fmt();
+        auto old = mem::replace(entry->get<1>(), Item{mem::move(val)});
         if (old.is_none())
         {
             return {};
@@ -226,17 +226,17 @@ auto InlineTable::remove(Str key) -> Option<Value>
     {
         return {};
     }
-    return mem::move(entry->m_1);
+    return mem::move(entry->get<1>());
 }
 
 auto InlineTable::remove_entry(Str key) -> Option<Tuple<Key, Value>>
 {
     auto entry = m_items.shift_remove_entry(key);
-    if (!entry || entry->m_1.is_none())
+    if (!entry || entry->get<1>().is_none())
     {
         return {};
     }
-    return Tuple<Key, Value>{mem::move(entry->m_0), mem::move(entry->m_1).into_value().unwrap()};
+    return Tuple<Key, Value>{mem::move(entry->get<0>()), mem::move(entry->get<1>()).into_value().unwrap()};
 }
 
 auto InlineTable::operator[](Str key) const -> const Value&

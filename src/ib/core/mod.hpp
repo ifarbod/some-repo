@@ -19,6 +19,13 @@ IB_WARNING_DISABLE_CLANG("-Wgnu-statement-expression")
 #define IB_NO_UNIQUE_ADDRESS
 #endif
 
+// MSVC only lays out the first empty base without a size of its own, unless it is asked for the others
+#if COMPILER(MSVC)
+#define IB_EMPTY_BASES __declspec(empty_bases)
+#else
+#define IB_EMPTY_BASES
+#endif
+
 namespace ib
 {
 

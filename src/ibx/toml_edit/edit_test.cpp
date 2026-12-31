@@ -986,11 +986,11 @@ IB_TEST(test_set_position)
     {
         for (auto iter = root.iter_mut(); auto entry = iter.next();)
         {
-            if (entry->m_0 == "dependencies")
+            if (entry->get<0>() == "dependencies")
             {
-                auto& tab = *entry->m_1.as_table_mut();
+                auto& tab = *entry->get<1>().as_table_mut();
                 tab.set_position(isize{0});
-                tab.iter_mut().next()->m_1.as_table_mut()->set_position(isize{5});
+                tab.iter_mut().next()->get<1>().as_table_mut()->set_position(isize{5});
             }
         }
     };
@@ -1044,7 +1044,7 @@ IB_TEST(test_multiple_zero_positions)
     {
         for (auto iter = root.iter_mut(); auto entry = iter.next();)
         {
-            entry->m_1.as_table_mut()->set_position(isize{0});
+            entry->get<1>().as_table_mut()->set_position(isize{0});
         }
     };
     edit(*doc);
@@ -1068,7 +1068,7 @@ IB_TEST(test_multiple_max_usize_positions)
     {
         for (auto iter = root.iter_mut(); auto entry = iter.next();)
         {
-            entry->m_1.as_table_mut()->set_position(num::Int<isize>::MAX);
+            entry->get<1>().as_table_mut()->set_position(num::Int<isize>::MAX);
         }
     };
     edit(*doc);
@@ -1154,7 +1154,7 @@ IB_TEST(test_format_array)
     {
         for (auto iter = root.iter_mut(); auto entry = iter.next();)
         {
-            if (auto x = entry->m_1.as_array_mut())
+            if (auto x = entry->get<1>().as_array_mut())
             {
                 x->fmt();
             }

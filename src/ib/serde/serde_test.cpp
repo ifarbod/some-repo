@@ -75,8 +75,8 @@ public:
                 auto val = access.template tuple_variant<i64, i64>();
                 _TRY(val);
                 const auto tuple = val.unwrap_unchecked();
-                res.a = tuple.m_0;
-                res.b = tuple.m_1;
+                res.a = tuple.template get<0>();
+                res.b = tuple.template get<1>();
                 break;
             }
             case Kind::Named:
@@ -136,7 +136,7 @@ IB_TEST(json_data_model)
     ib::assert_eq(config.shapes.len(), 4U);
     ib::assert_eq(config.shapes[2].b, 2);
     ib::assert_eq(config.shapes[3].name, "n");
-    ib::assert_eq(config.pair.m_1, 1.5);
+    ib::assert_eq(config.pair.get<1>(), 1.5);
     ib::assert_eq(config.bytes[1], 255);
     ib::assert_eq(config.level, 7);
     ib::assert_eq(json::to_string(config), JSON);
@@ -177,9 +177,9 @@ IB_TEST(content)
 
     using Items = Tuple<u8, f32, String, Option<i32>, bool>;
     const auto items = serde::from_content<Items, json::Deserializer>(val.map()[0].val).unwrap();
-    ib::assert_eq(items.m_1, -2.5F);
-    ib::assert_eq(items.m_2, "s");
-    ib::assert_eq(items.m_3.is_none(), true);
+    ib::assert_eq(items.get<1>(), -2.5F);
+    ib::assert_eq(items.get<2>(), "s");
+    ib::assert_eq(items.get<3>().is_none(), true);
 }
 
 IB_TEST(int)

@@ -96,9 +96,10 @@ inline void check_external(Slice<const ExternalCase> cases, auto&& parse, auto&&
             expected.entries.iter().for_each(
                 [&](const auto& entry)
                 {
-                    const auto val = at_path(*actual, entry.m_0.as_str());
-                    ib::assert_(val.is_some(), "{}: no {}", test.name, entry.m_0);
-                    val->check(entry.m_1, string::format("{}: {}", test.name, entry.m_0).as_str());
+                    const auto val = at_path(*actual, entry.template get<0>().as_str());
+                    ib::assert_(val.is_some(), "{}: no {}", test.name, entry.template get<0>());
+                    val->check(
+                        entry.template get<1>(), string::format("{}: {}", test.name, entry.template get<0>()).as_str());
                 });
         }
         const Option<Decoded> again = rewrite(test.input);

@@ -138,7 +138,7 @@ public:
         {
             return {};
         }
-        return this->remove_at(pos).m_1;
+        return this->remove_at(pos).template get<1>();
     }
 
     auto shift_remove_entry(const auto& key) -> Option<Tuple<K, V>>

@@ -57,10 +57,10 @@ IB_TEST(get_array_of_arrays)
 {
     const auto val = Value{toml::array(toml::array(42, 54), toml::array("foo", "bar", "baz"))};
     const auto res = val.try_into<Tuple<Vec<i32>, Vec<String>>>().unwrap();
-    ib::assert_eq(res.m_0.len(), 2U);
-    ib::assert_eq(res.m_0[1], 54);
-    ib::assert_eq(res.m_1.len(), 3U);
-    ib::assert_eq(res.m_1[2], "baz");
+    ib::assert_eq(res.get<0>().len(), 2U);
+    ib::assert_eq(res.get<0>()[1], 54);
+    ib::assert_eq(res.get<1>().len(), 3U);
+    ib::assert_eq(res.get<1>()[2], "baz");
 }
 
 IB_TEST(get_table_like)

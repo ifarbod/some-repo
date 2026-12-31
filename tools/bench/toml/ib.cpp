@@ -112,9 +112,9 @@ static void tagged(std::string& out, const toml::Table& table)
     {
         out += first ? "" : ",";
         first = false;
-        put_str(out, entry->m_0.as_str());
+        put_str(out, entry->get<0>().as_str());
         out += ':';
-        tagged(out, entry->m_1);
+        tagged(out, entry->get<1>());
     }
     out += '}';
 }

@@ -29,9 +29,9 @@ auto Table::Iter::next() -> Option<Tuple<Str, const toml_edit::Item&>>
 {
     while (auto entry = m_inn.next())
     {
-        if (m_with_none || !entry->m_1.is_none())
+        if (m_with_none || !entry->get<1>().is_none())
         {
-            return Tuple<Str, const toml_edit::Item&>{entry->m_0.get(), entry->m_1};
+            return Tuple<Str, const toml_edit::Item&>{entry->get<0>().get(), entry->get<1>()};
         }
     }
     return {};
@@ -42,9 +42,9 @@ auto Table::IterMut::next() -> Option<Tuple<KeyMut, toml_edit::Item&>>
     while (auto entry = m_items.get_index_mut(m_idx))
     {
         ++m_idx;
-        if (m_with_none || !entry->m_1.is_none())
+        if (m_with_none || !entry->get<1>().is_none())
         {
-            return Tuple<KeyMut, toml_edit::Item&>{KeyMut{entry->m_0}, entry->m_1};
+            return Tuple<KeyMut, toml_edit::Item&>{KeyMut{entry->get<0>()}, entry->get<1>()};
         }
     }
     return {};
@@ -64,7 +64,7 @@ auto Table::clone() const -> Table
 
 auto Table::into_inline_table() && -> InlineTable
 {
-    m_items.iter_mut().for_each([](auto& entry) { entry.m_1.make_value(); });
+    m_items.iter_mut().for_each([](auto& entry) { entry.template get<1>().make_value(); });
     auto res = InlineTable{};
     detail::Access::items(res) = mem::move(m_items);
     res.fmt();
@@ -90,7 +90,7 @@ void Table::sort_values()
     m_items.iter_mut().for_each(
         [&](auto& entry)
         {
-            if (auto table = entry.m_1.as_table_mut(); table && table->is_dotted())
+            if (auto table = entry.template get<1>().as_table_mut(); table && table->is_dotted())
             {
                 table->sort_values();
             }
@@ -100,7 +100,7 @@ void Table::sort_values()
 auto Table::key(Str key) const -> Option<const Key&>
 {
     const auto entry = m_items.get_key_value(key);
-    return entry ? Option<const Key&>{entry->m_0} : Option<const Key&>{};
+    return entry ? Option<const Key&>{entry->get<0>()} : Option<const Key&>{};
 }
 
 auto Table::key_mut(Str key) -> Option<KeyMut>
@@ -192,8 +192,8 @@ auto Table::insert(Str key, Item item) -> Option<Item>
 {
     if (auto entry = detail::get_key_value_raw(m_items, key))
     {
-        entry->m_0.fmt();
-        return mem::replace(entry->m_1, mem::move(item));
+        entry->get<0>().fmt();
+        return mem::replace(entry->get<1>(), mem::move(item));
     }
     return m_items.insert(Key{key}, mem::move(item));
 }
@@ -202,8 +202,8 @@ auto Table::insert_formatted(const Key& key, Item item) -> Option<Item>
 {
     if (auto entry = detail::get_key_value_raw(m_items, key.get()))
     {
-        entry->m_0 = key.clone();
-        return mem::replace(entry->m_1, mem::move(item));
+        entry->get<0>() = key.clone();
+        return mem::replace(entry->get<1>(), mem::move(item));
     }
     return m_items.insert(key.clone(), mem::move(item));
 }

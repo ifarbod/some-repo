@@ -311,14 +311,14 @@ private:
         if constexpr (IS_STRUCT)
         {
             auto obj = ser.serialize_struct_variant(name);
-            obj.serialize_entry("first", val.m_0);
-            obj.serialize_entry("second", val.m_1);
+            obj.serialize_entry("first", val.template get<0>());
+            obj.serialize_entry("second", val.template get<1>());
         }
         else
         {
             auto seq = ser.serialize_tuple_variant(name);
-            seq.serialize_element(val.m_0);
-            seq.serialize_element(val.m_1);
+            seq.serialize_element(val.template get<0>());
+            seq.serialize_element(val.template get<1>());
         }
     }
 
@@ -576,8 +576,8 @@ public:
 IB_TEST(homogeneous_tuple_struct)
 {
     auto literal = Object{};
-    literal.obj.m_0 = vec_of(s("foo"));
-    literal.obj.m_2 = vec_of(s("bar"), s("baz"));
+    literal.obj.get<0>() = vec_of(s("foo"));
+    literal.obj.get<2>() = vec_of(s("bar"), s("baz"));
     equivalent(
         literal, toml::table("obj", toml::array(toml::array("foo"), toml::array(), toml::array("bar", "baz"))));
 }

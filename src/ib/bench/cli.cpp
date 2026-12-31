@@ -161,12 +161,12 @@ static auto add_context(Vec<ContextEntry>& context, Str list) -> bool
         }
 
         const auto kv = pair.split_once('=');
-        if (kv.is_none() || kv->m_1.contains('='))
+        if (kv.is_none() || kv->get<1>().contains('='))
         {
             return false;
         }
-        const auto key = kv->m_0;
-        const auto value = kv->m_1;
+        const auto key = kv->get<0>();
+        const auto value = kv->get<1>();
 
         auto pos = usize{0};
         auto is_new = true;

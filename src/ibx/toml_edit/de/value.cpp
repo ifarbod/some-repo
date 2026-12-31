@@ -17,7 +17,7 @@ auto ItemNode::Map::next() -> Option<serde::NodeEntry<ItemNode>>
     {
         return {};
     }
-    return serde::NodeEntry<ItemNode>{entry->m_0.get(), entry->m_0.span(), ItemNode{entry->m_1}};
+    return serde::NodeEntry<ItemNode>{entry->get<0>().get(), entry->get<0>().span(), ItemNode{entry->get<1>()}};
 }
 
 auto ItemNode::kind() const -> serde::Kind

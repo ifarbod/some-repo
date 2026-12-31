@@ -39,8 +39,8 @@ inline auto to_decoded(const Value& val) -> Decoded
         case Value::Kind::InlineTable:
         {
             auto res = Decoded{};
-            val.as_inline_table()->iter().for_each(
-                [&](const auto& x) { res.entries.insert(String::from(x.m_0), test::to_decoded(x.m_1)); });
+            val.as_inline_table()->iter().for_each([&](const auto& x)
+                { res.entries.insert(String::from(x.template get<0>()), test::to_decoded(x.template get<1>())); });
             return res;
         }
     }
@@ -67,7 +67,8 @@ inline auto to_decoded(const Item& item) -> Decoded
 inline auto to_decoded(const Table& table) -> Decoded
 {
     auto res = Decoded{};
-    table.iter().for_each([&](const auto& x) { res.entries.insert(String::from(x.m_0), test::to_decoded(x.m_1)); });
+    table.iter().for_each([&](const auto& x)
+        { res.entries.insert(String::from(x.template get<0>()), test::to_decoded(x.template get<1>())); });
     return res;
 }
 
@@ -85,7 +86,8 @@ inline auto from_decoded(const Decoded& decoded) -> Value
     if (decoded.kind == Decoded::Kind::Table)
     {
         auto res = InlineTable{};
-        decoded.entries.iter().for_each([&](const auto& x) { res.insert(x.m_0.as_str(), test::from_decoded(x.m_1)); });
+        decoded.entries.iter().for_each(
+            [&](const auto& x) { res.insert(x.template get<0>().as_str(), test::from_decoded(x.template get<1>())); });
         return res;
     }
 

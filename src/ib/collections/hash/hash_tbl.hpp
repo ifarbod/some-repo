@@ -249,7 +249,9 @@ public:
             return nullptr;
         }
 
-        const auto [h1, h2] = this->hidx(key);
+        const auto h1_h2 = this->hidx(key);
+        const auto h1 = h1_h2.template get<0>();
+        const auto h2 = h1_h2.template get<1>();
         return this->bucket(h1).search_key(h2, key).ptr;
     }
 
@@ -257,7 +259,9 @@ public:
     {
         this->reserve(1);
 
-        const auto [h1, h2] = this->hidx(entry.key);
+        const auto h1_h2 = this->hidx(entry.key);
+        const auto h1 = h1_h2.template get<0>();
+        const auto h2 = h1_h2.template get<1>();
         auto bkt = this->bucket(h1);
         if (auto res = bkt.try_insert(h2, mem::move(entry)))
         {
@@ -273,7 +277,9 @@ public:
     {
         this->reserve(1);
 
-        const auto [h1, h2] = this->hidx(entry.key);
+        const auto h1_h2 = this->hidx(entry.key);
+        const auto h1 = h1_h2.template get<0>();
+        const auto h2 = h1_h2.template get<1>();
         auto bkt = this->bucket(h1);
         if (auto res = bkt.insert(h2, mem::move(entry)))
         {
@@ -291,7 +297,9 @@ public:
             return {};
         }
 
-        const auto [h1, h2] = this->hidx(key);
+        const auto h1_h2 = this->hidx(key);
+        const auto h1 = h1_h2.template get<0>();
+        const auto h2 = h1_h2.template get<1>();
         auto ret = this->bucket(h1).remove(h2, key);
         if (ret)
         {
@@ -393,7 +401,9 @@ private:
             return false;
         }
 
-        const auto [h1, h2] = this->hidx(entry.key);
+        const auto h1_h2 = this->hidx(entry.key);
+        const auto h1 = h1_h2.template get<0>();
+        const auto h2 = h1_h2.template get<1>();
         const auto ret = this->bucket(h1).insert_new(h2, mem::move(entry));
         if (ret)
         {

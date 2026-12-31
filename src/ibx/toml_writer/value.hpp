@@ -80,9 +80,9 @@ void write_toml_value(const T& value, auto& writer)
             {
                 writer.write_str(is_first ? " " : ", ");
                 is_first = false;
-                toml_writer::write_toml_key(kv.m_0, writer);
+                toml_writer::write_toml_key(kv.template get<0>(), writer);
                 writer.write_str(" = ");
-                toml_writer::write_toml_value(kv.m_1, writer);
+                toml_writer::write_toml_value(kv.template get<1>(), writer);
             });
         writer.write_str(is_first ? "}" : " }");
     }

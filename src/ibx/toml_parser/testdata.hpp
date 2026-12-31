@@ -42,11 +42,11 @@ inline auto is_toml_1_1(Str path) -> bool
     auto list = testdata::find(testdata::toml_test(), "files-toml-1.1.0");
     while (const auto parts = list.split_once('\n'))
     {
-        if (parts->m_0 == path)
+        if (parts->get<0>() == path)
         {
             return true;
         }
-        list = parts->m_1;
+        list = parts->get<1>();
     }
     return list == path;
 }

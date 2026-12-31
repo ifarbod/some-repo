@@ -158,13 +158,13 @@ void visit_table_like(auto& v, TableLikeRef node)
 {
     for (auto iter = node.iter(); const auto entry = iter.next();)
     {
-        if constexpr (requires { v.visit_table_like_kv(entry->m_0, entry->m_1); })
+        if constexpr (requires { v.visit_table_like_kv(entry->get<0>(), entry->get<1>()); })
         {
-            v.visit_table_like_kv(entry->m_0, entry->m_1);
+            v.visit_table_like_kv(entry->get<0>(), entry->get<1>());
         }
         else
         {
-            visit::visit_table_like_kv(v, entry->m_0, entry->m_1);
+            visit::visit_table_like_kv(v, entry->get<0>(), entry->get<1>());
         }
     }
 }

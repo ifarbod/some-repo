@@ -67,7 +67,7 @@ public:
     {
         for (auto&& entry : entries)
         {
-            this->insert_entry(mem::move(entry.m_0), mem::move(entry.m_1));
+            this->insert_entry(mem::move(entry.template get<0>()), mem::move(entry.template get<1>()));
         }
     }
 

@@ -118,7 +118,7 @@ public:
         {
             return {};
         }
-        return this->remove_at(pos).m_1;
+        return this->remove_at(pos).template get<1>();
     }
 
     auto remove_entry(const auto& key) -> Option<Tuple<K, V>>
@@ -243,7 +243,7 @@ public:
         while (auto x = a.next())
         {
             const auto y = b.next();
-            if (!(x->m_0 == y->m_0) || !(x->m_1 == y->m_1))
+            if (!(x->template get<0>() == y->template get<0>()) || !(x->template get<1>() == y->template get<1>()))
             {
                 return false;
             }

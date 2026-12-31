@@ -56,7 +56,7 @@ static void finish_value(KeyPath key, Option<Spanned<DeValue>> val, DeTable& res
     }
     if (const auto existing = table->get_key_value(*key.key))
     {
-        return input.duplicate_key(*key.key, parser::to_span(existing->m_0.span()));
+        return input.duplicate_key(*key.key, parser::to_span(existing->get<0>().span()));
     }
     table->insert(mem::move(*key.key), mem::move(*val));
 }

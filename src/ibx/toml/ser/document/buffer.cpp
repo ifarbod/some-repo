@@ -20,7 +20,7 @@ void Buffer::clear()
 auto Buffer::to_string() const -> String
 {
     auto len = m_output.len();
-    m_insertions.iter().for_each([&](const auto& x) { len += x.m_1.len() + 1; });
+    m_insertions.iter().for_each([&](const auto& x) { len += x.template get<1>().len() + 1; });
     auto res = String{};
     res.as_mut_vec().reserve(len);
 
@@ -30,9 +30,9 @@ auto Buffer::to_string() const -> String
         [&](const auto& x)
         {
             res.push_str(is_leading ? "\n" : "");
-            res.push_str(m_output.as_str()[{start, x.m_0.offset}]);
-            res.push_str(x.m_1.as_str());
-            start = x.m_0.offset;
+            res.push_str(m_output.as_str()[{start, x.template get<0>().offset}]);
+            res.push_str(x.template get<1>().as_str());
+            start = x.template get<0>().offset;
             is_leading = start == 0;
         });
     res.push_str(is_leading && !m_output.is_empty() ? "\n" : "");

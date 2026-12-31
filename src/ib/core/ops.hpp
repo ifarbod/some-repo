@@ -50,6 +50,33 @@ template <u32 N>
 using IdxsFor = __make_integer_seq<Ints, u32, N>;
 #endif
 
+/// the indices 0, 1, .., N - 1
+#if COMPILER(GCC) && !COMPILER(CLANG)
+template <usize N>
+using IndicesFor = Ints<usize, __integer_pack(N)...>;
+#else
+template <usize N>
+using IndicesFor = __make_integer_seq<Ints, usize, N>;
+#endif
+
+namespace detail
+{
+
+template <typename F, usize... I>
+constexpr auto with_indices(F&& f, trait::Type<Ints<usize, I...>>) -> decltype(auto)
+{
+    return f.template operator()<I...>();
+}
+
+}  // namespace detail
+
+/// calls `f.template operator()<0, 1, .., N - 1>()`
+template <usize N, typename F>
+constexpr auto with_indices(F&& f) -> decltype(auto)
+{
+    return detail::with_indices(f, trait::Type<IndicesFor<N>>{});
+}
+
 template <typename>
 struct Fn;
 

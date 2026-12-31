@@ -22,8 +22,8 @@ void walk_values(const Table& table, bool with_tables, KeyPath& path, auto& f)
 {
     for (auto iter = Access::items(table).iter(); const auto entry = iter.next();)
     {
-        const auto& item = entry->m_1;
-        path.push(&entry->m_0);
+        const auto& item = entry->get<1>();
+        path.push(&entry->get<0>());
         if (const auto inner = item.as_table())
         {
             if (with_tables || inner->is_dotted())
@@ -44,8 +44,8 @@ void walk_values(const InlineTable& table, KeyPath& path, auto& f)
 {
     for (auto iter = Access::items(table).iter(); const auto entry = iter.next();)
     {
-        const auto& item = entry->m_1;
-        path.push(&entry->m_0);
+        const auto& item = entry->get<1>();
+        path.push(&entry->get<0>());
         if (const auto inner = item.as_table())
         {
             detail::walk_values(*inner, true, path, f);

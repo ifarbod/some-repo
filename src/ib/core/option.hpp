@@ -62,7 +62,15 @@ public:
         {
             if (m_tag == other.m_tag)
             {
-                m_tag ? mem::swap(m_1, other.m_1) : void();
+                if constexpr (trait::assigns_through_<T>)
+                {
+                    // refers to something else afterwards, a swap would exchange the values that it refers to
+                    m_tag ? (mem::drop(m_1), ptr::write(&m_1, mem::move(other.m_1))) : void();
+                }
+                else
+                {
+                    m_tag ? mem::swap(m_1, other.m_1) : void();
+                }
             }
             else
             {

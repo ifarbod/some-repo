@@ -117,7 +117,9 @@ auto regist_test(Str type, Loc loc, void (*fun)()) -> bool
 {
     static auto& ctx = TestManager::instance();
 
-    const auto [mod_name, fun_name] = unpack_mod_fun(type);
+    const auto names = unpack_mod_fun(type);
+    const auto mod_name = names.get<0>();
+    const auto fun_name = names.get<1>();
     ctx.regist(TestFn{mod_name, fun_name, loc, fun});
     return true;
 }

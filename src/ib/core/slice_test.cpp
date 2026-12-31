@@ -73,14 +73,18 @@ IB_TEST(split_at)
     const i32 v[] = {1, 2, 3};
     const auto a = Slice{v};
 
-    const auto [b, c] = a.split_at(1);
+    const auto b_c = a.split_at(1);
+    const auto b = b_c.get<0>();
+    const auto c = b_c.get<1>();
     ib::assert_eq(b.len(), 1U);
     ib::assert_eq(b[0], 1);
     ib::assert_eq(c.len(), 2U);
     ib::assert_eq(c[0], 2);
     ib::assert_eq(c[1], 3);
 
-    const auto [d, e] = a.split_at(3);
+    const auto d_e = a.split_at(3);
+    const auto d = d_e.get<0>();
+    const auto e = d_e.get<1>();
     ib::assert_eq(d.len(), 3U);
     ib::assert_eq(d[0], 1);
     ib::assert_eq(d[1], 2);

@@ -334,21 +334,25 @@ Args::Args(const Fmts& fmts, const auto&... args) : m_fmts{fmts}, m_args{&args..
     static_assert(sizeof...(args) <= MAX_LEN, "fmt::Args: too many arguments, should(<= 16)");
 
 #if !defined(__INTELLISENSE__) && !defined(__clang_analyzer__)
-    using args_t = decltype(tuple::bind(args...));
     m_fmt = [](const Args& self, fmt::Formatter& f)
     {
         const auto& self_fmts = self.m_fmts;
-        const auto& bound_args = *reinterpret_cast<const args_t*>(self.m_args);
-        bound_args.for_each(
-            [&, idx = 0U](const auto& val) mutable
+        [[maybe_unused]]
+        const auto write = [&](usize idx, const auto& val)
+        {
+            if (idx >= self_fmts.m_len)
             {
-                if (idx >= self_fmts.m_len)
-                {
-                    return;
-                }
-                const auto [fill, spec] = self_fmts.m_vals[idx++];
-                f.write_str({fill.m_ptr, fill.m_len});
-                f.write_arg(spec, val);
+                return;
+            }
+            const auto [fill, spec] = self_fmts.m_vals[idx];
+            f.write_str({fill.m_ptr, fill.m_len});
+            f.write_arg(spec, val);
+        };
+        ops::with_indices<sizeof...(args)>(
+            [&]<usize... I>()
+            {
+                // the types are the ones of the arguments, which `m_args` has the addresses of
+                (write(I, *static_cast<decltype(&args)>(self.m_args[I])), ...);
             });
         f.write_str({self_fmts.m_tail.m_ptr, self_fmts.m_tail.m_len});
     };

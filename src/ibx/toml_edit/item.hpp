@@ -314,7 +314,7 @@ void InlineTable::sort_values_by(auto&& f)
     m_items.iter_mut().for_each(
         [&](auto& entry)
         {
-            if (auto table = entry.m_1.as_inline_table_mut(); table && table->is_dotted())
+            if (auto table = entry.template get<1>().as_inline_table_mut(); table && table->is_dotted())
             {
                 table->sort_values_by(f);
             }
@@ -345,7 +345,7 @@ void Table::sort_values_by(auto&& f)
     m_items.iter_mut().for_each(
         [&](auto& entry)
         {
-            if (auto table = entry.m_1.as_table_mut(); table && table->is_dotted())
+            if (auto table = entry.template get<1>().as_table_mut(); table && table->is_dotted())
             {
                 table->sort_values_by(f);
             }

@@ -13,9 +13,9 @@ namespace ib::toml_parser::test
 
 static void assert_final_depth(Str input, u32 max_depth, i64 expected)
 {
-    auto ignore = Ignore{};
-    auto guard = RecursionGuard{ignore, max_depth};
-    toml_parser::parse_document(*Source{input}.lex().into_vec(), guard, ignore);
+    auto ignored = Ignore{};
+    auto guard = RecursionGuard{ignored, max_depth};
+    toml_parser::parse_document(*Source{input}.lex().into_vec(), guard, ignored);
     ib::assert_eq(guard.depth(), expected);
 }
 
@@ -73,9 +73,9 @@ IB_TEST(receivers)
 IB_TEST(validate_whitespace)
 {
     const auto source = Source{"a = 1 # \x01\r"};
-    auto ignore = Ignore{};
+    auto ignored = Ignore{};
     auto error = Vec<ParseError>{};
-    auto receiver = ValidateWhitespace{ignore, source};
+    auto receiver = ValidateWhitespace{ignored, source};
     toml_parser::parse_document(*source.lex().into_vec(), receiver, error);
     ib::assert_eq(error.len(), usize{2});
     ib::assert_eq(error[0].description(), "invalid comment character");
@@ -88,9 +88,9 @@ IB_TEST(debug_log)
     const auto source = Source{"[a]\nb.c = [1, }"};
     auto out = String{};
     auto log = DebugLog{out};
-    auto ignore = Ignore{};
-    auto receiver = DebugEventReceiver{ignore, log};
-    auto error = DebugErrorSink{ignore, log};
+    auto ignored = Ignore{};
+    auto receiver = DebugEventReceiver{ignored, log};
+    auto error = DebugErrorSink{ignored, log};
     toml_parser::parse_document(*source.lex().into_vec(), receiver, error);
     ib::assert_eq(out, "[: Some(0..1)\n"
                        " <key>: Some(1..2)\n"

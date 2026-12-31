@@ -14,7 +14,7 @@ namespace ib::collections::test
 static auto keys_of(const auto& map) -> String
 {
     auto res = String{};
-    map.iter().for_each([&](const auto& kv) { fmt::write(res, "{} ", kv.m_0); });
+    map.iter().for_each([&](const auto& kv) { fmt::write(res, "{} ", kv.template get<0>()); });
     return res;
 }
 
@@ -136,10 +136,12 @@ IB_TEST(index_map_sort_stable)
         {
             if (prev)
             {
-                ib::assert_(*prev % 3 < kv.m_0 % 3 || (*prev % 3 == kv.m_0 % 3 && *prev < kv.m_0), "not stable");
+                ib::assert_(*prev % 3 < kv.template get<0>() % 3 ||
+                                (*prev % 3 == kv.template get<0>() % 3 && *prev < kv.template get<0>()),
+                    "not stable");
             }
-            prev = kv.m_0;
-            ib::assert_eq(m.get(kv.m_0).unwrap(), "v");
+            prev = kv.template get<0>();
+            ib::assert_eq(m.get(kv.template get<0>()).unwrap(), "v");
         });
 }
 
@@ -207,15 +209,15 @@ static void test_model(u64 seed)
     auto sum = u64{0};
     while (auto kv = fwd.next())
     {
-        ib::assert_eq(kv->m_1, model[kv->m_0]);
-        sum += kv->m_0;
+        ib::assert_eq(kv->template get<1>(), model[kv->template get<0>()]);
+        sum += kv->template get<0>();
         cnt += 1;
     }
     ib::assert_eq(cnt, len);
     auto bwd = m.iter();
     while (auto kv = bwd.next_back())
     {
-        sum -= kv->m_0;
+        sum -= kv->template get<0>();
         cnt -= 1;
     }
     ib::assert_eq(cnt, 0U);
@@ -250,7 +252,7 @@ IB_TEST(btree_map_sorted)
         auto it = m.iter();
         for (auto i = 0U; i < 1000; ++i)
         {
-            ib::assert_eq(it.next()->m_0, i);
+            ib::assert_eq(it.next()->get<0>(), i);
         }
         m.retain([](u32 k, u32&) { return k % 100 == 7; });
         ib::assert_eq(keys_of(m), "7 107 207 307 407 507 607 707 807 907 ");

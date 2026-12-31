@@ -30,11 +30,11 @@ IB_TEST(borrowed_unless_changed)
 {
     const auto decode = [](Str input) -> CowStr
     {
-        auto ignore = Ignore{};
+        auto ignored = Ignore{};
         auto output = CowStr{};
         const auto source = Source{input};
         const auto token = source.lex().next().unwrap();
-        IB_DISCARD(source.get(token).unwrap().decode_scalar(output, ignore));
+        IB_DISCARD(source.get(token).unwrap().decode_scalar(output, ignored));
         return output;
     };
     ib::assert_eq(decode("'abc'").is_borrowed(), true);

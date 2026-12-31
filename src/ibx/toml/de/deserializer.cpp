@@ -17,8 +17,8 @@ auto DeValueNode::Map::next() -> Option<serde::NodeEntry<DeValueNode>>
     {
         return {};
     }
-    const auto& key = entry->m_0;
-    return serde::NodeEntry<DeValueNode>{key.as_str(), key.span(), DeValueNode{entry->m_1}, key->is_borrowed()};
+    const auto& key = entry->get<0>();
+    return serde::NodeEntry<DeValueNode>{key.as_str(), key.span(), DeValueNode{entry->get<1>()}, key->is_borrowed()};
 }
 
 auto DeValueNode::kind() const -> serde::Kind

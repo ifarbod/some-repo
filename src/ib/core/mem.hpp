@@ -35,7 +35,7 @@ public:
 };
 
 template <typename T>
-inline auto move(T& x IB_LIFETIMEBOUND) -> T&&
+constexpr auto move(T& x IB_LIFETIMEBOUND) -> T&&
 {
     return static_cast<T&&>(x);
 }
@@ -49,7 +49,7 @@ IB_NO_THREAD_SAFETY_ANALYSIS inline void drop(T& x)
 }
 
 template <typename T>
-inline void swap(T& x, T& y)
+constexpr void swap(T& x, T& y)
 {
     if constexpr (requires { x.swap(y); })
     {
@@ -70,7 +70,7 @@ inline void assign(T& dst, T src)
 }
 
 template <typename T>
-inline auto replace(T& dst, T src) -> T
+constexpr auto replace(T& dst, T src) -> T
 {
     auto tmp = static_cast<T&&>(dst);
     dst = static_cast<T&&>(src);
@@ -95,7 +95,7 @@ constexpr auto clone(const T& x) -> T
 }
 
 template <typename T>
-inline auto take(T& dst) -> T
+constexpr auto take(T& dst) -> T
 {
     auto res = static_cast<T&&>(dst);
     dst = T{};

@@ -519,7 +519,9 @@ public:
         }
 
         const auto chunksz = m_v.m_len < m_chunk_size ? m_v.m_len : m_chunk_size;
-        const auto [fst, snd] = m_v.split_at(chunksz);
+        const auto fst_snd = m_v.split_at(chunksz);
+        const auto fst = fst_snd.template get<0>();
+        const auto snd = fst_snd.template get<1>();
         m_v = snd;
         return fst;
     }

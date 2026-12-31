@@ -144,13 +144,13 @@ void visit_table_like_mut(auto& v, TableLikeMut node)
 {
     for (auto iter = node.iter_mut(); auto entry = iter.next();)
     {
-        if constexpr (requires { v.visit_table_like_kv_mut(entry->m_0, entry->m_1); })
+        if constexpr (requires { v.visit_table_like_kv_mut(entry->get<0>(), entry->get<1>()); })
         {
-            v.visit_table_like_kv_mut(entry->m_0, entry->m_1);
+            v.visit_table_like_kv_mut(entry->get<0>(), entry->get<1>());
         }
         else
         {
-            visit_mut::visit_table_like_kv_mut(v, entry->m_0, entry->m_1);
+            visit_mut::visit_table_like_kv_mut(v, entry->get<0>(), entry->get<1>());
         }
     }
 }

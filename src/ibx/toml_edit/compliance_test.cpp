@@ -114,7 +114,8 @@ IB_TEST(encoder)
         {
             const auto expected = expected_of(path, files);
             auto root = Table{};
-            expected.entries.iter().for_each([&](const auto& x) { root.insert(x.m_0.as_str(), from_decoded(x.m_1)); });
+            expected.entries.iter().for_each(
+                [&](const auto& x) { root.insert(x.template get<0>().as_str(), from_decoded(x.template get<1>())); });
             const auto text = DocumentMut{mem::move(root)}.to_string();
 
             auto doc = DocumentMut::from_str(text.as_str());

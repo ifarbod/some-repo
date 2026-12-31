@@ -45,9 +45,9 @@ void clear_decor(KeyValuePairs& items)
     items.iter_mut().for_each(
         [&](auto& entry)
         {
-            if (auto val = entry.m_1.as_value_mut())
+            if (auto val = entry.template get<1>().as_value_mut())
             {
-                auto key = detail::key_mut(items, entry.m_0.get());
+                auto key = detail::key_mut(items, entry.template get<0>().get());
                 key->leaf_decor_mut().clear();
                 key->dotted_decor_mut().clear();
                 val->decor_mut().clear();
@@ -60,8 +60,8 @@ void despan(KeyValuePairs& items, const Arc<String>& input)
     for (auto i = usize{0}; i < items.len(); ++i)
     {
         auto entry = items.get_index_mut(i);
-        entry->m_0.despan(input);
-        entry->m_1.despan(input);
+        entry->get<0>().despan(input);
+        entry->get<1>().despan(input);
     }
 }
 
@@ -74,23 +74,23 @@ auto get_key_value_raw(KeyValuePairs& items, Str key) -> Option<Tuple<Key&, Item
 auto get_key_value(const KeyValuePairs& items, Str key) -> Option<Tuple<const Key&, const Item&>>
 {
     const auto entry = items.get_key_value(key);
-    return entry && !entry->m_1.is_none() ? entry : Option<Tuple<const Key&, const Item&>>{};
+    return entry && !entry->get<1>().is_none() ? entry : Option<Tuple<const Key&, const Item&>>{};
 }
 
 auto get_key_value_mut(KeyValuePairs& items, Str key) -> Option<Tuple<KeyMut, Item&>>
 {
     auto entry = detail::get_key_value_raw(items, key);
-    if (!entry || entry->m_1.is_none())
+    if (!entry || entry->get<1>().is_none())
     {
         return {};
     }
-    return Tuple<KeyMut, Item&>{KeyMut{entry->m_0}, entry->m_1};
+    return Tuple<KeyMut, Item&>{KeyMut{entry->get<0>()}, entry->get<1>()};
 }
 
 auto key_mut(KeyValuePairs& items, Str key) -> Option<KeyMut>
 {
     auto entry = detail::get_key_value_raw(items, key);
-    return entry ? Option<KeyMut>{KeyMut{entry->m_0}} : Option<KeyMut>{};
+    return entry ? Option<KeyMut>{KeyMut{entry->get<0>()}} : Option<KeyMut>{};
 }
 
 namespace
@@ -178,12 +178,12 @@ void collect_tables(const Table& table, KeyPath& path, bool is_array, isize& las
 
     for (auto iter = Access::items(table).iter(); const auto entry = iter.next();)
     {
-        path.push(&entry->m_0);
-        if (const auto inner = entry->m_1.as_table())
+        path.push(&entry->get<0>());
+        if (const auto inner = entry->get<1>().as_table())
         {
             collect_tables(*inner, path, false, last_position, out);
         }
-        else if (const auto tables = entry->m_1.as_array_of_tables())
+        else if (const auto tables = entry->get<1>().as_array_of_tables())
         {
             for (auto inner_iter = tables->iter(); const auto element = inner_iter.next();)
             {

@@ -47,7 +47,7 @@ IB_TEST(reserve)
         q.push(i);
     }
     auto sb = q.as_slices();
-    ib::assert_eq(sa.m_0.m_ptr, sb.m_0.m_ptr);
+    ib::assert_eq(sa.get<0>().m_ptr, sb.get<0>().m_ptr);
 }
 
 IB_TEST(iter)

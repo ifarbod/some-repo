@@ -70,7 +70,9 @@ static void str_split(State& state)
         auto rest = text.as_str();
         while (const auto parts = rest.split_once(','))
         {
-            const auto& [field, tail] = *parts;
+            const auto& field_tail = *parts;
+            const auto& field = field_tail.get<0>();
+            const auto& tail = field_tail.get<1>();
             fields += field.len();
             rest = tail;
         }

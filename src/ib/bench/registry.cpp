@@ -171,7 +171,7 @@ auto Benchmark::ranges(Slice<const Tuple<i64, i64>> specs) -> Benchmark&
     for (const auto& spec : specs)
     {
         auto arglist = Vec<i64>{};
-        detail::add_range(arglist, spec.m_0, spec.m_1, m_range_multiplier);
+        detail::add_range(arglist, spec.get<0>(), spec.get<1>(), m_range_multiplier);
         arglists.push(mem::move(arglist));
     }
 

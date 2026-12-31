@@ -94,7 +94,12 @@ inline void print_debug(Printer& p, const KeyValuePairs& items)
     {
         return p.name("{}");
     }
-    p.group("{", "}", [&] { items.iter().for_each([&](const auto& entry) { p.entry(entry.m_0, entry.m_1); }); });
+    p.group("{", "}",
+        [&]
+        {
+            items.iter().for_each(
+                [&](const auto& entry) { p.entry(entry.template get<0>(), entry.template get<1>()); });
+        });
 }
 
 inline void print_debug(Printer& p, const Array& val)

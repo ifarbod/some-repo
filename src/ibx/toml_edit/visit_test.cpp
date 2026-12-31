@@ -177,7 +177,7 @@ IB_TEST(visit_correct)
     visitor.names.iter().for_each(
         [&](const auto& entry)
         {
-            names.push_str(entry.m_0);
+            names.push_str(entry.template get<0>());
             names.push_str(" ");
         });
     ib::assert_eq(names, "atty cargo-platform cargo-test-macro flate2 fwdansi miniz_oxide pretty_env_logger winapi ");

@@ -119,7 +119,7 @@ public:
     auto remove(const auto& key) -> Option<V>
     {
         auto res = this->remove_entry(key);
-        return res ? Option<V>{mem::move(res->m_1)} : Option<V>{};
+        return res ? Option<V>{mem::move(res->template get<1>())} : Option<V>{};
     }
 
     auto remove_entry(const auto& key) -> Option<Tuple<K, V>>
@@ -148,12 +148,12 @@ public:
 
     auto keys() const
     {
-        return m_map.iter().map([](Tuple<const K&, const V&> x) -> const K& { return x.m_0; });
+        return m_map.iter().map([](Tuple<const K&, const V&> x) -> const K& { return x.template get<0>(); });
     }
 
     auto values() const
     {
-        return m_map.iter().map([](Tuple<const K&, const V&> x) -> const V& { return x.m_1; });
+        return m_map.iter().map([](Tuple<const K&, const V&> x) -> const V& { return x.template get<1>(); });
     }
 
     /// moves every entry out, in order: `f(K, V)`

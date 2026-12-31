@@ -85,10 +85,10 @@ public:
         ib::assert_(entries.len() == expected.entries.len(), "{}: another number of keys", path);
         for (auto iter = expected.entries.iter(); const auto entry = iter.next();)
         {
-            const auto val = entries.get(entry->m_0);
-            const auto val_path = string::format("{}.{}", path, entry->m_0);
+            const auto val = entries.get(entry->get<0>());
+            const auto val_path = string::format("{}.{}", path, entry->get<0>());
             ib::assert_(val.is_some(), "{}: it is missing", val_path);
-            val->check(entry->m_1, val_path.as_str());
+            val->check(entry->get<1>(), val_path.as_str());
         }
     }
 

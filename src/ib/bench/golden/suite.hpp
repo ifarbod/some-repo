@@ -50,8 +50,12 @@ inline void assert_text_eq(Str actual, Str expected, ib::test::Loc loc = ib::tes
     auto line_no = usize{1};
     while (!a.is_empty() || !e.is_empty())
     {
-        const auto [a_line, a_rest] = a.split_once('\n').unwrap_or({a, Str{}});
-        const auto [e_line, e_rest] = e.split_once('\n').unwrap_or({e, Str{}});
+        const auto a_parts = a.split_once('\n').unwrap_or({a, Str{}});
+        const auto a_line = a_parts.get<0>();
+        const auto a_rest = a_parts.get<1>();
+        const auto e_parts = e.split_once('\n').unwrap_or({e, Str{}});
+        const auto e_line = e_parts.get<0>();
+        const auto e_rest = e_parts.get<1>();
         ib::assert_(a_line == e_line, "line {} differs (from {})\n  actual:   `{}`\n  expected: `{}`", line_no, loc,
             a_line, e_line);
         a = a_rest;

@@ -141,7 +141,7 @@ public:
     {
         ib::assert_(m_pos.found, "Entry::remove: the entry is vacant");
         m_pos.found = false;
-        return m_map.remove_at(m_pos).m_1;
+        return m_map.remove_at(m_pos).template get<1>();
     }
 
     auto and_modify(auto&& f) -> Entry&

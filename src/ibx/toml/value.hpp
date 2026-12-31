@@ -90,8 +90,12 @@ public:
     static auto from_map(const auto& map) -> Value
     {
         auto res = toml::Table{};
-        map.iter().for_each([&](const auto& x)
-            { res.insert(ib::String::from(str::AsStr::as_str(x.m_0)), Value{collections::detail::clone(x.m_1)}); });
+        map.iter().for_each(
+            [&](const auto& x)
+            {
+                res.insert(ib::String::from(str::AsStr::as_str(x.template get<0>())),
+                    Value{collections::detail::clone(x.template get<1>())});
+            });
         return res;
     }
 
@@ -265,8 +269,9 @@ public:
         auto next() -> Option<serde::NodeEntry<ValueNode>>
         {
             const auto entry = m_iter.next();
-            return entry ? Option<serde::NodeEntry<ValueNode>>{{entry->m_0.as_str(), {}, ValueNode{entry->m_1}}}
-                         : Option<serde::NodeEntry<ValueNode>>{};
+            return entry
+                       ? Option<serde::NodeEntry<ValueNode>>{{entry->get<0>().as_str(), {}, ValueNode{entry->get<1>()}}}
+                       : Option<serde::NodeEntry<ValueNode>>{};
         }
 
         auto len() const -> usize { return m_table->len(); }

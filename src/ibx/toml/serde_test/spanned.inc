@@ -83,10 +83,10 @@ static auto check_map(Str input, const SpannedMap& map) -> String
     map.iter().for_each(
         [&](const auto& x)
         {
-            const auto key = x.m_0.span();
-            const auto val = x.m_1.span();
-            ib::assert_eq(slice(input, key), x.m_0->as_str());
-            ib::assert_eq(slice(input, {val.m_start + 1, val.m_end - 1}), x.m_1->as_str());
+            const auto key = x.template get<0>().span();
+            const auto val = x.template get<1>().span();
+            ib::assert_eq(slice(input, key), x.template get<0>()->as_str());
+            ib::assert_eq(slice(input, {val.m_start + 1, val.m_end - 1}), x.template get<1>()->as_str());
             res.push_str(string::format("{}:{} ", show(key), show(val)).as_str());
         });
     return res;
@@ -145,8 +145,8 @@ IB_TEST(test_spanned_nested)
         foo.foo.iter().for_each(
             [&](const auto& x)
             {
-                ib::assert_eq(slice(input, x.m_0.span()), x.m_0->as_str());
-                res.push_str(string::format("{}( {}) ", show(x.m_0.span()), check_map(input, x.m_1)).as_str());
+                ib::assert_eq(slice(input, x.template get<0>().span()), x.template get<0>()->as_str());
+                res.push_str(string::format("{}( {}) ", show(x.template get<0>().span()), check_map(input, x.template get<1>())).as_str());
             });
         ib::assert_eq(res, spans);
     };

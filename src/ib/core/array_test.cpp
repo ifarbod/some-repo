@@ -145,18 +145,18 @@ IB_TEST(split_first_last)
     auto a = Array{1, 2, 3};
     {
         const auto x = a.split_first().unwrap();
-        ib::assert_eq(x.m_0, 1);
-        ib::assert_eq(x.m_1, a[Range{1, 3}]);
+        ib::assert_eq(x.get<0>(), 1);
+        ib::assert_eq(x.get<1>(), a[Range{1, 3}]);
         const auto y = a.split_last().unwrap();
-        ib::assert_eq(y.m_0, 3);
-        ib::assert_eq(y.m_1, a[Range{0, 2}]);
+        ib::assert_eq(y.get<0>(), 3);
+        ib::assert_eq(y.get<1>(), a[Range{0, 2}]);
     }
     {
         auto x = a.split_first_mut().unwrap();
-        x.m_0 = 7;
-        x.m_1[0] = 8;
+        x.get<0>() = 7;
+        x.get<1>()[0] = 8;
         auto y = a.split_last_mut().unwrap();
-        y.m_0 = 9;
+        y.get<0>() = 9;
         ib::assert_eq(a, Array{7, 8, 9});
     }
 }
@@ -164,18 +164,18 @@ IB_TEST(split_first_last)
 IB_TEST(split_at)
 {
     auto a = Array{1, 2, 3, 4, 5};
-    ib::assert_eq(a.split_at(2).m_0.len(), 2U);
-    ib::assert_eq(a.split_at(2).m_1.len(), 3U);
+    ib::assert_eq(a.split_at(2).get<0>().len(), 2U);
+    ib::assert_eq(a.split_at(2).get<1>().len(), 3U);
     auto parts = a.split_at_mut(4);
-    parts.m_1[0] = 0;
+    parts.get<1>()[0] = 0;
     ib::assert_eq(a[4], 0);
 
-    ib::assert_eq(a.split_array_ref<2>().m_0, Array{1, 2});
-    ib::assert_eq(a.split_array_ref<2>().m_1, Array{3, 4, 0});
-    ib::assert_eq(a.rsplit_array_ref<2>().m_0, Array{1, 2, 3});
-    ib::assert_eq(a.rsplit_array_ref<2>().m_1, Array{4, 0});
-    a.split_array_mut<1>().m_0[0] = 6;
-    a.rsplit_array_mut<1>().m_1[0] = 7;
+    ib::assert_eq(a.split_array_ref<2>().get<0>(), Array{1, 2});
+    ib::assert_eq(a.split_array_ref<2>().get<1>(), Array{3, 4, 0});
+    ib::assert_eq(a.rsplit_array_ref<2>().get<0>(), Array{1, 2, 3});
+    ib::assert_eq(a.rsplit_array_ref<2>().get<1>(), Array{4, 0});
+    a.split_array_mut<1>().get<0>()[0] = 6;
+    a.rsplit_array_mut<1>().get<1>()[0] = 7;
     ib::assert_eq(a, Array{6, 2, 3, 4, 7});
 }
 
@@ -184,18 +184,18 @@ IB_TEST(as_chunks)
     auto a = Array{1, 2, 3, 4, 5};
     {
         const auto x = a.as_chunks<2>();
-        ib::assert_eq(x.m_0.len(), 2U);
-        ib::assert_eq(x.m_0[1], Array{3, 4});
-        ib::assert_eq(x.m_1, a[Range{4, 5}]);
+        ib::assert_eq(x.get<0>().len(), 2U);
+        ib::assert_eq(x.get<0>()[1], Array{3, 4});
+        ib::assert_eq(x.get<1>(), a[Range{4, 5}]);
         const auto y = a.as_rchunks<2>();
-        ib::assert_eq(y.m_0, a[Range{0, 1}]);
-        ib::assert_eq(y.m_1[0], Array{2, 3});
+        ib::assert_eq(y.get<0>(), a[Range{0, 1}]);
+        ib::assert_eq(y.get<1>()[0], Array{2, 3});
     }
-    a.as_chunks_mut<2>().m_0[0].fill(0);
-    a.as_rchunks_mut<2>().m_1[1].fill(9);
+    a.as_chunks_mut<2>().get<0>()[0].fill(0);
+    a.as_rchunks_mut<2>().get<1>()[1].fill(9);
     ib::assert_eq(a, Array{0, 0, 3, 9, 9});
-    ib::assert_eq(a.as_chunks<6>().m_0.len(), 0U);
-    ib::assert_eq(a.as_chunks<6>().m_1.len(), 5U);
+    ib::assert_eq(a.as_chunks<6>().get<0>().len(), 0U);
+    ib::assert_eq(a.as_chunks<6>().get<1>().len(), 5U);
 }
 
 IB_TEST(change)
@@ -258,10 +258,10 @@ IB_TEST(map_and_zip)
 
     const auto pairs = a.zip(Array{'x', 'y', 'z'});
     static_assert(trait::same_<decltype(pairs), const Array<Tuple<i32, char>, 3>>);
-    ib::assert_eq(pairs[2].m_0, 3);
-    ib::assert_eq(pairs[2].m_1, 'z');
+    ib::assert_eq(pairs[2].get<0>(), 3);
+    ib::assert_eq(pairs[2].get<1>(), 'z');
     const auto owned = Array{String::from("a")}.zip(Array{String::from("b")});
-    ib::assert_eq(owned[0].m_1, "b");
+    ib::assert_eq(owned[0].get<1>(), "b");
 }
 
 IB_TEST(try_map)

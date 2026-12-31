@@ -214,9 +214,9 @@ IB_TEST(remove_value)
                     {
                         for (auto iter = table.iter(); const auto entry = iter.next();)
                         {
-                            if (entry->m_1.is_value())
+                            if (entry->get<1>().is_value())
                             {
-                                keys.push(String::from(entry->m_0));
+                                keys.push(String::from(entry->get<0>()));
                             }
                         }
                     });

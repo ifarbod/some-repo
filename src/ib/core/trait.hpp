@@ -71,6 +71,32 @@ template <typename T>
 concept tv_drop_ = __has_trivial_destructor(T);
 #endif
 
+template <typename T>
+inline constexpr bool IS_REF = false;
+template <typename T>
+inline constexpr bool IS_REF<T&> = true;
+template <typename T>
+inline constexpr bool IS_REF<T&&> = true;
+
+template <typename T>
+concept ref_ = IS_REF<T>;
+
+/// a `T` is constructed from values of these types
+template <typename T, typename... From>
+concept from_ = __is_constructible(T, From...);
+
+/// a value of type `From` is assigned to a `T`
+template <typename T, typename From>
+concept assign_ = __is_assignable(T, From);
+
+/// converts implicitly
+template <typename From, typename To>
+concept into_ = requires(void (*f)(To), From (*x)()) { f(x()); };
+
+/// a type of references, of which the assignment changes what they refer to, like `Tuple<T&>`
+template <typename T>
+concept assigns_through_ = requires { requires T::ASSIGNS_THROUGH; };
+
 template <typename Trait>
 struct IB_GSL_POINTER Dyn : Trait::Impl, Trait
 {

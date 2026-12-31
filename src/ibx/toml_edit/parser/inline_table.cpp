@@ -30,7 +30,7 @@ auto descend_path(InlineTable& root, Slice<const Key> path, Input& input) -> Inl
             Access::set_implicit(new_table, true);
             new_table.set_dotted(true);
             items.insert(key.clone(), Item{mem::move(new_table)});
-            table = &*items.get_index_mut(items.len() - 1)->m_1.as_inline_table_mut();
+            table = &*items.get_index_mut(items.len() - 1)->get<1>().as_inline_table_mut();
             continue;
         }
 
@@ -125,7 +125,7 @@ public:
         auto& items = Access::items(*table);
         if (const auto existing = items.get_key_value(last_key->get()))
         {
-            const auto old_span = parser::key_span(existing->m_0).unwrap_or(span);
+            const auto old_span = parser::key_span(existing->get<0>()).unwrap_or(span);
             input.report_error(ParseError{"duplicate key"}.with_unexpected(new_span).with_context(old_span));
             return;
         }

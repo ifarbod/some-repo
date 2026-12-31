@@ -116,7 +116,7 @@ public:
         }
         if (const auto existing = parent->get_key_value(*key.key))
         {
-            return input.duplicate_key(*key.key, parser::to_span(existing->m_0.span()));
+            return input.duplicate_key(*key.key, parser::to_span(existing->get<0>().span()));
         }
         parent->insert(mem::move(*key.key), mem::move(val));
     }
@@ -176,12 +176,12 @@ public:
             {
                 if (auto old = parent->remove_entry(*new_header.key.key))
                 {
-                    auto old_table = old->m_1->as_table_mut();
+                    auto old_table = old->get<1>()->as_table_mut();
                     // "Since tables cannot be defined more than once, redefining such tables using a [table] header is
                     // not allowed."
                     if (!old_table || !Access::is_implicit(*old_table) || Access::is_dotted(*old_table))
                     {
-                        input.duplicate_key(*new_header.key.key, parser::to_span(old->m_0.span()));
+                        input.duplicate_key(*new_header.key.key, parser::to_span(old->get<0>().span()));
                     }
                     if (old_table)
                     {

@@ -208,8 +208,8 @@ public:
                 auto val = access.template tuple_variant<i64, bool>();
                 _TRY(val);
                 const auto tuple = val.unwrap_unchecked();
-                res.value = tuple.m_0;
-                res.flag = tuple.m_1;
+                res.value = tuple.template get<0>();
+                res.flag = tuple.template get<1>();
                 break;
             }
             case Kind::NewType:

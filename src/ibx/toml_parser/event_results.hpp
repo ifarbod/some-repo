@@ -36,8 +36,8 @@ public:
             {
                 case EventKind::SimpleKey:
                 {
-                    auto ignore = Ignore{};
-                    raw.decode_key(ignore, errors);
+                    auto ignored = Ignore{};
+                    raw.decode_key(ignored, errors);
                     break;
                 }
                 case EventKind::Comment:

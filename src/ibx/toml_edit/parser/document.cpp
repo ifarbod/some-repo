@@ -89,7 +89,7 @@ auto descend_path(Table& root, Slice<const Key> path, bool dotted, Input& input)
             new_table.set_implicit(true);
             new_table.set_dotted(dotted);
             items.insert(key.clone(), Item{mem::move(new_table)});
-            table = &*items.get_index_mut(items.len() - 1)->m_1.as_table_mut();
+            table = &*items.get_index_mut(items.len() - 1)->get<1>().as_table_mut();
         }
         else if (auto tables = item->as_array_of_tables_mut())
         {
@@ -159,7 +159,7 @@ public:
         auto& items = Access::items(*parent);
         if (const auto existing = items.get_key_value(key.get()))
         {
-            return this->duplicate_key(key, parser::key_span(existing->m_0));
+            return this->duplicate_key(key, parser::key_span(existing->get<0>()));
         }
         items.insert(mem::move(key), Item{mem::move(val)});
     }
@@ -222,12 +222,12 @@ public:
             {
                 if (auto old = parent->remove_entry(new_header.key->get()))
                 {
-                    auto old_table = old->m_1.as_table_mut();
+                    auto old_table = old->get<1>().as_table_mut();
                     // "Since tables cannot be defined more than once, redefining such tables using a [table] header is
                     // not allowed."
                     if (!old_table || !old_table->is_implicit() || old_table->is_dotted())
                     {
-                        this->duplicate_key(*new_header.key, parser::key_span(old->m_0));
+                        this->duplicate_key(*new_header.key, parser::key_span(old->get<0>()));
                     }
                     if (old_table)
                     {
