@@ -292,3 +292,19 @@ target("ibx-bench", function()
 
     add_executable_settings()
 end)
+
+-- MARK: examples
+
+-- built on demand: xmake build -g examples, see examples/README.md
+for _, name in ipairs({ "array", "json5", "tuple" }) do
+    target("example-" .. name, function()
+        set_default(false)
+        set_group("examples")
+        set_kind("binary")
+        add_deps("ibx")
+
+        add_files("examples/" .. name .. "/*.cpp")
+
+        add_executable_settings()
+    end)
+end
