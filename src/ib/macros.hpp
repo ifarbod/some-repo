@@ -535,7 +535,8 @@ inline constexpr u32 IB_HOST_CACHE_LINE_SIZE = 64;
 #elif COMPILER(GCC)
 #define IB_ALWAYS_INLINE [[gnu::always_inline]] inline
 #else
-#define IB_ALWAYS_INLINE [[msvc::forceinline]]
+// MSVC warns about each call that it does not inline, with link time optimization also where it can't
+#define IB_ALWAYS_INLINE
 #endif
 
 // MARK: nullability
